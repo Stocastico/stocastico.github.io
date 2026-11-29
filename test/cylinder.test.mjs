@@ -82,3 +82,36 @@ test('snapTarget rounds to the nearest item and lets a flick carry one more', ()
   assert.equal(snapTarget(-3, 0, 10), 0); // clamped
   assert.equal(snapTarget(99, 5, 10), 9);
 });
+
+/* The reference keeps its cards' width and its gaps almost unstretched while
+   their height grows, which is the equidistant mapping (x = f·θ), not the
+   rectilinear one (x = f·tan θ), whose side cards fatten. Both are offered so
+   the look can be chosen by eye. */
+import { cylinderS } from '../js/cylinder.js';
+
+test('equidistant mapping: x is linear in the angle, height unchanged', () => {
+  near(cylinderX(300, R, F, 'equidistant'), F * (300 / R));
+  near(cylinderX(-300, R, F, 'equidistant'), -cylinderX(300, R, F, 'equidistant'));
+  near(cylinderScale(300, R), 1 / Math.cos(300 / R));
+});
+
+test('cylinderS inverts cylinderX in both mappings, inside the visible arc', () => {
+  for (const mode of ['tan', 'equidistant']) {
+    for (const s of [-800, -250, 0, 40, 500, 900]) {
+      near(cylinderS(cylinderX(s, R, F, mode), R, F, mode), s, 1e-6);
+    }
+  }
+});
+
+test('stripSpans takes the mapping too and still tiles contiguously', () => {
+  const spans = stripSpans({ width: 760, step: 4, offset: -300, radius: R, focal: F, mode: 'equidistant' });
+  for (let i = 1; i < spans.length; i++) near(spans[i].dx, spans[i - 1].dx + spans[i - 1].dw);
+  // linear mapping, f = R: a 4px strip is 4px wide on screen
+  near(spans[10].dw, 4);
+});
+
+test('snapTarget wraps instead of clamping when the carousel loops', () => {
+  assert.equal(snapTarget(-3, 0, 10, true), -3);
+  assert.equal(snapTarget(12.4, 0, 10, true), 12);
+  assert.equal(snapTarget(12.4, 1.2, 10, true), 13);
+});

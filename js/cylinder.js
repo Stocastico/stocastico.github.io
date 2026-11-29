@@ -18,9 +18,20 @@ export const MAX_ANGLE = 1.1;
 
 const clampAngle = (theta) => Math.max(-MAX_ANGLE, Math.min(MAX_ANGLE, theta));
 
-/* Screen x (from the centre) of the point at arc length s. */
-export function cylinderX(s, radius, focal) {
-  return focal * Math.tan(clampAngle(s / radius));
+/* Screen x (from the centre) of the point at arc length s.
+   'tan' is the true rectilinear view (x = f·tan θ): side cards fatten.
+   'equidistant' (x = f·θ) keeps widths and gaps close to flat while the
+   height still grows, which is what the reference looks like. */
+export function cylinderX(s, radius, focal, mode = 'tan') {
+  const theta = clampAngle(s / radius);
+  return mode === 'equidistant' ? focal * theta : focal * Math.tan(theta);
+}
+
+/* The inverse: the arc length that lands at screen x. Lets the backdrop band
+   be drawn column by column from the screen side. */
+export function cylinderS(x, radius, focal, mode = 'tan') {
+  const theta = mode === 'equidistant' ? x / focal : Math.atan(x / focal);
+  return clampAngle(theta) * radius;
 }
 
 /* Height multiplier of the point at arc length s. */
@@ -33,7 +44,7 @@ export function cylinderScale(s, radius) {
    Each span: source x / width in the card, destination x (from the centre) /
    width on screen, and the height multiplier at its middle. Strips that lie
    wholly beyond the visible arc are left out. */
-export function stripSpans({ width, step, offset, radius, focal }) {
+export function stripSpans({ width, step, offset, radius, focal, mode = 'tan' }) {
   const limit = radius * MAX_ANGLE;
   const out = [];
   for (let sx = 0; sx < width; sx += step) {
@@ -41,8 +52,8 @@ export function stripSpans({ width, step, offset, radius, focal }) {
     const s1 = offset + sx;
     const s2 = s1 + sw;
     if (s1 >= limit || s2 <= -limit) continue;
-    const x1 = cylinderX(s1, radius, focal);
-    const x2 = cylinderX(s2, radius, focal);
+    const x1 = cylinderX(s1, radius, focal, mode);
+    const x2 = cylinderX(s2, radius, focal, mode);
     out.push({ sx, sw, dx: x1, dw: x2 - x1, scale: cylinderScale((s1 + s2) / 2, radius) });
   }
   return out;
@@ -51,8 +62,10 @@ export function stripSpans({ width, step, offset, radius, focal }) {
 /* Where the carousel comes to rest. `position` is in item units (2.0 = item 2
    dead centre); `velocity` is items per frame-ish, and a flick moves the
    target by up to 0.6 of an item so a quick throw lands on the next card
-   rather than falling back. */
-export function snapTarget(position, velocity, count) {
+   rather than falling back. A looping carousel (`wrap`) has no ends to clamp
+   to: the result is a whole number that the caller reduces modulo `count`. */
+export function snapTarget(position, velocity, count, wrap = false) {
   const flick = Math.max(-1, Math.min(1, velocity)) * 0.6;
-  return Math.max(0, Math.min(count - 1, Math.round(position + flick)));
+  const target = Math.round(position + flick);
+  return wrap ? target : Math.max(0, Math.min(count - 1, target));
 }
