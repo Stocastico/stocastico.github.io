@@ -1,0 +1,58 @@
+/* Cylinder geometry for the project carousel (see js/cylinder-carousel.js).
+
+   The viewer stands on the axis of a cylinder and the cards are pasted on the
+   inside of it. A point at arc length s from straight ahead is at angle
+   θ = s / R; a flat screen at focal distance f shows it at x = f·tan θ, and
+   its height is stretched by 1 / cos θ (it is the same distance away as the
+   centre but the screen is not perpendicular to it). That is the whole effect:
+   the edges of a card bend away from the centre, the way the review's
+   reference does, and nothing is rotated, because a rotated rectangle is a
+   trapezoid and this is a curve.
+
+   Pure and DOM-free so test/cylinder.test.mjs can hold the invariants. */
+
+/* Never project past this angle: tan blows up at 90° and a strip that wide on
+   screen is noise. ~63° keeps the outermost visible strip about two and a half
+   times taller than the centre. */
+export const MAX_ANGLE = 1.1;
+
+const clampAngle = (theta) => Math.max(-MAX_ANGLE, Math.min(MAX_ANGLE, theta));
+
+/* Screen x (from the centre) of the point at arc length s. */
+export function cylinderX(s, radius, focal) {
+  return focal * Math.tan(clampAngle(s / radius));
+}
+
+/* Height multiplier of the point at arc length s. */
+export function cylinderScale(s, radius) {
+  return 1 / Math.cos(clampAngle(s / radius));
+}
+
+/* Slice a flat card into vertical strips and say where each one lands.
+   `offset` is the arc length from straight ahead to the card's left edge.
+   Each span: source x / width in the card, destination x (from the centre) /
+   width on screen, and the height multiplier at its middle. Strips that lie
+   wholly beyond the visible arc are left out. */
+export function stripSpans({ width, step, offset, radius, focal }) {
+  const limit = radius * MAX_ANGLE;
+  const out = [];
+  for (let sx = 0; sx < width; sx += step) {
+    const sw = Math.min(step, width - sx);
+    const s1 = offset + sx;
+    const s2 = s1 + sw;
+    if (s1 >= limit || s2 <= -limit) continue;
+    const x1 = cylinderX(s1, radius, focal);
+    const x2 = cylinderX(s2, radius, focal);
+    out.push({ sx, sw, dx: x1, dw: x2 - x1, scale: cylinderScale((s1 + s2) / 2, radius) });
+  }
+  return out;
+}
+
+/* Where the carousel comes to rest. `position` is in item units (2.0 = item 2
+   dead centre); `velocity` is items per frame-ish, and a flick moves the
+   target by up to 0.6 of an item so a quick throw lands on the next card
+   rather than falling back. */
+export function snapTarget(position, velocity, count) {
+  const flick = Math.max(-1, Math.min(1, velocity)) * 0.6;
+  return Math.max(0, Math.min(count - 1, Math.round(position + flick)));
+}

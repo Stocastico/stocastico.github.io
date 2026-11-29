@@ -11,6 +11,7 @@ Personal website of **Stefano Masneri** (Senior AI Engineer), hosted on GitHub P
 - **Three.js** (npm, bundled by Vite) — 3D globe (travel page only). The hero is Canvas2D, so the homepage ships no Three.js
 - **Node.js ^20.19 || >=22.12** — the range Vite 8 requires; scripts and tests use the built-in test runner, zero test dependencies. CI runs 24.
 - **Playwright** — E2E UI tests (dev dependency)
+- **Baseline target** — This project's Baseline target is Baseline 2026. Anything newer than that must degrade to a working page (the site already does so for scroll timelines, view transitions and masonry). Chrome's Modern Web Guidance is read on demand with `npx modern-web-guidance@latest search "<query>"` / `retrieve "<id>"`; it is deliberately not installed as a plugin
 
 ## Key Commands
 
