@@ -115,3 +115,51 @@ test('snapTarget wraps instead of clamping when the carousel loops', () => {
   assert.equal(snapTarget(12.4, 0, 10, true), 12);
   assert.equal(snapTarget(12.4, 1.2, 10, true), 13);
 });
+
+/* Motion. A drag released at speed has to carry on at that speed and settle on
+   a card, not stop dead and ease: the abrupt stop is what reads as cranky. A
+   critically damped spring has a closed form, so it is exact for any frame
+   time (a slow frame cannot make it overshoot or blow up). */
+import { springStep, momentumTarget } from '../js/cylinder.js';
+
+test('springStep: from rest it approaches the target and never overshoots', () => {
+  let s = { pos: 0, vel: 0 };
+  for (let i = 0; i < 240; i++) {
+    s = springStep(s.pos, s.vel, 1, 1 / 60, 9);
+    assert.ok(s.pos <= 1 + 1e-12, `overshot at step ${i}`);
+  }
+  near(s.pos, 1, 1e-6);
+  near(s.vel, 0, 1e-6);
+});
+
+test('springStep keeps the velocity it was given: a tiny step moves by vel·dt', () => {
+  const s = springStep(2, 3, 5, 1e-6, 9);
+  near(s.pos, 2 + 3e-6, 1e-9);
+  assert.ok(Math.abs(s.vel - 3) < 1e-3);
+});
+
+test('springStep is exact: one long step equals many short ones', () => {
+  let a = { pos: 0.3, vel: 1.7 };
+  for (let i = 0; i < 60; i++) a = springStep(a.pos, a.vel, 4, 1 / 60, 9);
+  const b = springStep(0.3, 1.7, 4, 1, 9);
+  near(a.pos, b.pos, 1e-9);
+  near(a.vel, b.vel, 1e-9);
+});
+
+test('springStep survives a huge frame time', () => {
+  const s = springStep(0, 50, 3, 10, 9);
+  assert.ok(Number.isFinite(s.pos) && Number.isFinite(s.vel));
+  near(s.pos, 3, 1e-6);
+});
+
+test('momentumTarget: a slow release settles on the nearest card, a flick carries on', () => {
+  assert.equal(momentumTarget(2.4, 0.1), 2);
+  assert.equal(momentumTarget(2.6, -0.1), 3);
+  assert.equal(momentumTarget(2.4, 2), 3); // 2.4 + 2·0.35 = 3.1
+  assert.equal(momentumTarget(2.6, -2), 2); // 2.6 - 0.7 = 1.9
+});
+
+test('momentumTarget never jumps more than a few cards, however hard the flick', () => {
+  assert.equal(momentumTarget(0, 1000), 3);
+  assert.equal(momentumTarget(0, -1000), -3);
+});

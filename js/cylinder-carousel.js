@@ -8,34 +8,48 @@
 
    Canvas2D, no Three.js. Each card is rendered once to an offscreen canvas
    (picture, year chip, personal outline, bottom strip — the project-card frame
-   of css/styles.css) and then drawn onto the cylinder in thin vertical strips.
-   The real DOM underneath is one <a> laid over the centre card and a caption,
-   so keyboard, screen reader and crawler get a link and a name, not a picture.
+   of css/styles.css) and then drawn onto the cylinder in thin vertical strips,
+   each snapped to whole device pixels so neighbours tile with no seam and no
+   double-blended overlap. The real DOM underneath is one <a> laid over the
+   centre card and a caption, so keyboard, screen reader and crawler get a link
+   and a name, not a picture.
+
+   Motion is a critically damped spring that inherits the speed a drag was
+   released at, so a flick carries on and settles instead of stopping dead.
 
    Still by default: nothing runs between gestures. The loop starts on input
    and stops when the carousel comes to rest. Reduced motion: no easing, the
    cards jump to where they land. */
 import { THEME, rgba } from './theme.js';
-import { cylinderX, cylinderS, cylinderScale, stripSpans, snapTarget } from './cylinder.js';
+import { cylinderX, cylinderS, cylinderScale, stripSpans, springStep, momentumTarget } from './cylinder.js';
 
-const STEP = 3; // px of the card per strip
+const STEP = 4; // px of the card per strip
 const GAP = 28; // px between cards, flat
-const EDGE_ANGLE = 0.9; // radians from the axis to the screen edge
 const CARD_RADIUS = 16;
-const DIM = 0.5; // how much a card at rest to the side is darkened
 const DRAG_SLOP = 6;
+const OMEGA = 10; // spring stiffness, rad/s: settles in about half a second
+const IDLE_MS = 110; // after the last wheel event, the carousel settles
+const DEFAULTS = { edgeAngle: 0.55, dim: 0.25 };
 
 const mod = (a, n) => ((a % n) + n) % n;
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export class CylinderCarousel {
-  /* items: [{ id, title, year, kind, url, img }]; opts.mode: 'tan' | 'equidistant' */
+  /* items: [{ id, title, year, kind, url, img }]
+     opts.mode:      'equidistant' (default) | 'tan'
+     opts.edgeAngle: radians from the axis to the screen edge; the curvature (0.55)
+     opts.dim:       0..1, how much the cards beside the centre are darkened (0.25)
+     opts.maxDpr:    cap on the canvas's pixel ratio (1.5) */
   constructor(root, items, opts = {}) {
     this.root = root;
     this.items = items;
     this.n = items.length;
     this.mode = opts.mode === 'tan' ? 'tan' : 'equidistant';
+    this.edgeAngle = opts.edgeAngle ?? DEFAULTS.edgeAngle;
+    this.dimAmount = opts.dim ?? DEFAULTS.dim;
+    this.maxDpr = opts.maxDpr ?? 1.5; // canvas cost scales with pixels; a photo this soft loses nothing
     this.pos = 0; // in items; 2.0 = item 2 dead centre; unbounded (it loops)
+    this.vel = 0; // items per second
     this.target = 0;
     this._raf = 0;
     this._last = 0;
@@ -43,8 +57,12 @@ export class CylinderCarousel {
     this._images = new Map();
     this._listeners = [];
     this._drag = null;
+    this._samples = [];
     this._wheelTimer = 0;
+    this._wheeling = false;
+    this._wheelAt = 0;
     this._dragged = false;
+    this._frames = []; // frame times (ms) while moving, for frameStats()
 
     this._build();
     this._on(root, 'pointerdown', (e) => this._down(e));
@@ -53,6 +71,10 @@ export class CylinderCarousel {
     this._on(root, 'pointercancel', (e) => this._up(e));
     this._on(root, 'wheel', (e) => this._wheel(e), { passive: false });
     this._on(root, 'keydown', (e) => this._key(e));
+    // A link is draggable by default: starting a drag on the centre card would
+    // hand the gesture to the browser's own link drag, which cancels the pointer
+    // and leaves the carousel stuck or jerking. Never let that start.
+    this._on(root, 'dragstart', (e) => e.preventDefault());
     this._on(this.link, 'click', (e) => {
       if (this._dragged) e.preventDefault();
     });
@@ -68,6 +90,21 @@ export class CylinderCarousel {
     items.forEach((it, i) => this._loadImage(i, it.img));
   }
 
+  /* Change the look without rebuilding: { edgeAngle, dim }. */
+  set(opts) {
+    if (opts.edgeAngle !== undefined) this.edgeAngle = opts.edgeAngle;
+    if (opts.dim !== undefined) this.dimAmount = opts.dim;
+    this._cards.clear();
+    this._layout();
+  }
+
+  /* Frame times seen while the carousel was moving: { n, avg, p95 } in ms. */
+  frameStats() {
+    const f = [...this._frames].sort((a, b) => a - b);
+    if (!f.length) return { n: 0, avg: 0, p95: 0 };
+    return { n: f.length, avg: f.reduce((s, x) => s + x, 0) / f.length, p95: f[Math.min(f.length - 1, Math.floor(f.length * 0.95))] };
+  }
+
   /* ---- DOM ---------------------------------------------------------- */
 
   _build() {
@@ -79,7 +116,7 @@ export class CylinderCarousel {
     r.tabIndex = 0;
     r.innerHTML = `
       <canvas class="cyl-canvas" aria-hidden="true"></canvas>
-      <a class="cyl-open" tabindex="-1"></a>
+      <a class="cyl-open" tabindex="-1" draggable="false"></a>
       <div class="cyl-bar">
         <button class="cyl-btn" type="button" aria-label="Previous project">←</button>
         <div class="cyl-caption" aria-live="polite"><strong class="cyl-title"></strong><span class="cyl-meta"></span></div>
@@ -115,7 +152,7 @@ export class CylinderCarousel {
   _layout() {
     const W = this.root.clientWidth;
     if (!W) return;
-    this.dpr = Math.min(2, window.devicePixelRatio || 1);
+    this.dpr = Math.min(this.maxDpr, window.devicePixelRatio || 1);
     this.W = W;
     // On a phone one card should own the screen; on a desktop the neighbours
     // need room to show.
@@ -123,8 +160,9 @@ export class CylinderCarousel {
     this.cardH = Math.round((this.cardW * 9) / 16);
     this.pitch = this.cardW + GAP;
     // R = F: the cylinder's radius is the focal distance, and the screen edge
-    // (W/2) sits EDGE_ANGLE from the axis.
-    this.R = this.F = this.mode === 'tan' ? W / 2 / Math.tan(EDGE_ANGLE) : W / 2 / EDGE_ANGLE;
+    // (W/2) sits edgeAngle from the axis.
+    const a = this.edgeAngle;
+    this.R = this.F = this.mode === 'tan' ? W / 2 / Math.tan(a) : W / 2 / a;
     // tall enough for the wall at the screen edge, where it has grown the most
     this.H = Math.round((this.cardH / 2 + 30) * 2 * cylinderScale(cylinderS(W / 2, this.R, this.F, this.mode), this.R) + 16);
     this.canvas.width = Math.round(W * this.dpr);
@@ -193,11 +231,15 @@ export class CylinderCarousel {
       bx.fillText('Personal', w - tw - 36 - pw - 16, h - 27);
     }
     // a darkened twin, crossfaded as a card leaves the centre
-    const [dim, dx] = make();
-    dx.drawImage(bright, 0, 0, w, h);
-    dx.globalCompositeOperation = 'source-atop';
-    dx.fillStyle = rgba(THEME.bg, DIM);
-    dx.fillRect(0, 0, w, h);
+    let dim = null;
+    if (this.dimAmount > 0) {
+      let dx;
+      [dim, dx] = make();
+      dx.drawImage(bright, 0, 0, w, h);
+      dx.globalCompositeOperation = 'source-atop';
+      dx.fillStyle = rgba(THEME.bg, this.dimAmount);
+      dx.fillRect(0, 0, w, h);
+    }
     c = { bright, dim };
     this._cards.set(i, c);
     return c;
@@ -227,10 +269,11 @@ export class CylinderCarousel {
       ctx.lineTo(cx + x, cy + half * cylinderScale(cylinderS(x, R, F, mode), R));
     }
     ctx.closePath();
-    ctx.fillStyle = rgba(THEME.bgAlt, 0.7);
+    ctx.fillStyle = rgba(THEME.bgAlt, 0.5);
     ctx.fill();
 
-    // the cards, drawn as vertical strips
+    // the cards, as vertical strips snapped to device pixels so they tile
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
     const base = Math.round(this.pos);
     const live = new Set();
     for (let j = base - 3; j <= base + 3; j++) {
@@ -242,17 +285,21 @@ export class CylinderCarousel {
       live.add(i);
       const card = this._card(i);
       if (!card) continue;
-      const t = Math.min(1, Math.abs(dist)); // 0 at the centre, 1 a card away
+      const t = card.dim ? Math.min(1, Math.abs(dist)) : 0; // 0 at the centre, 1 a card away
       for (const sp of spans) {
-        const dh = cardH * sp.scale;
-        const dy = cy - dh / 2;
+        const X1 = Math.round((cx + sp.dx) * dpr);
+        const X2 = Math.round((cx + sp.dx + sp.dw) * dpr);
+        if (X2 <= X1) continue;
+        const dh = cardH * sp.scale * dpr;
+        const dy = cy * dpr - dh / 2;
         const sx = sp.sx * dpr;
         const sw = sp.sw * dpr;
-        const args = [sx, 0, sw, cardH * dpr, cx + sp.dx, dy, sp.dw + 0.75, dh];
-        if (t > 0) ctx.drawImage(card.dim, ...args);
-        if (t < 1) {
+        if (t >= 1) ctx.drawImage(card.dim, sx, 0, sw, cardH * dpr, X1, dy, X2 - X1, dh);
+        else if (t <= 0) ctx.drawImage(card.bright, sx, 0, sw, cardH * dpr, X1, dy, X2 - X1, dh);
+        else {
+          ctx.drawImage(card.dim, sx, 0, sw, cardH * dpr, X1, dy, X2 - X1, dh);
           ctx.globalAlpha = 1 - t;
-          ctx.drawImage(card.bright, ...args);
+          ctx.drawImage(card.bright, sx, 0, sw, cardH * dpr, X1, dy, X2 - X1, dh);
           ctx.globalAlpha = 1;
         }
       }
@@ -294,27 +341,49 @@ export class CylinderCarousel {
   _schedule() {
     if (this._raf) return;
     this._last = performance.now();
+    this._first = true;
     this._raf = requestAnimationFrame((t) => this._tick(t));
   }
 
   _tick(t) {
     this._raf = 0;
-    const dt = Math.min(50, t - this._last);
+    const ms = t - this._last;
+    const dt = Math.min(0.05, ms / 1000);
     this._last = t;
-    if (!this._drag && this.target !== null) {
-      const diff = this.target - this.pos;
-      if (reduced() || Math.abs(diff) < 0.0005) this.pos = this.target;
-      else this.pos += diff * (1 - Math.exp(-dt / 110));
+    if (!this._first) {
+      this._frames.push(ms);
+      if (this._frames.length > 240) this._frames.shift();
+    }
+    this._first = false;
+
+    if (!this._drag && !this._wheeling && this.target !== null) {
+      if (reduced()) {
+        this.pos = this.target;
+        this.vel = 0;
+      } else {
+        const s = springStep(this.pos, this.vel, this.target, dt, OMEGA);
+        this.pos = s.pos;
+        this.vel = s.vel;
+        if (Math.abs(this.target - this.pos) < 5e-4 && Math.abs(this.vel) < 5e-3) {
+          this.pos = this.target;
+          this.vel = 0;
+        }
+      }
     }
     this._render();
-    const moving = this._drag || (this.target !== null && this.pos !== this.target);
-    if (moving) {
-      this._raf = requestAnimationFrame((tt) => this._tick(tt));
-    }
+    const moving = this._drag || this._wheeling || (this.target !== null && (this.pos !== this.target || this.vel !== 0));
+    if (moving) this._raf = requestAnimationFrame((tt) => this._tick(tt));
   }
 
   go(delta) {
     this.target = Math.round(this.target ?? this.pos) + delta;
+    this._schedule();
+  }
+
+  /* Let go of the carousel at `vel` items per second: carry on, then settle. */
+  _release(vel) {
+    this.vel = vel;
+    this.target = momentumTarget(this.pos, vel);
     this._schedule();
   }
 
@@ -323,7 +392,7 @@ export class CylinderCarousel {
   _down(e) {
     if (e.button !== 0 || e.target.closest('.cyl-bar')) return;
     this._dragged = false;
-    this._press = { id: e.pointerId, x: e.clientX, pos: this.pos, t: e.timeStamp, lastX: e.clientX, lastT: e.timeStamp, v: 0 };
+    this._press = { id: e.pointerId, x: e.clientX, pos: this.pos };
   }
 
   _move(e) {
@@ -336,13 +405,13 @@ export class CylinderCarousel {
       this.root.setPointerCapture(e.pointerId);
       this.root.classList.add('is-dragging');
       this.target = null;
+      this.vel = 0;
+      this._samples = [];
       this._schedule();
     }
     this.pos = p.pos - (e.clientX - p.x) / this.pitch;
-    const dt = Math.max(1, e.timeStamp - p.lastT);
-    p.v = 0.8 * p.v + 0.2 * (-(e.clientX - p.lastX) / this.pitch / dt) * 1000; // items per second
-    p.lastX = e.clientX;
-    p.lastT = e.timeStamp;
+    this._samples.push({ t: e.timeStamp, pos: this.pos });
+    while (this._samples.length > 2 && e.timeStamp - this._samples[0].t > 120) this._samples.shift();
   }
 
   _up(e) {
@@ -352,8 +421,15 @@ export class CylinderCarousel {
     if (this._drag) {
       this._drag = false;
       this.root.classList.remove('is-dragging');
-      this.target = snapTarget(this.pos, p.v / 3, this.n, true);
-      this._schedule();
+      // speed over the last ~100 ms, or none if the pointer had stopped
+      const s = this._samples;
+      let v = 0;
+      if (s.length > 1 && e.timeStamp - s[s.length - 1].t < 90) {
+        const a = s[0];
+        const b = s[s.length - 1];
+        v = (b.pos - a.pos) / Math.max(1, b.t - a.t) * 1000;
+      }
+      this._release(v);
       // a click follows a captured drag; swallow it
       setTimeout(() => (this._dragged = false), 0);
       return;
@@ -368,17 +444,40 @@ export class CylinderCarousel {
     }
   }
 
+  /* A trackpad sends a stream of small horizontal deltas (and its own
+     momentum): follow them 1:1, and settle once they stop. A mouse wheel sends
+     a notch per click (Shift + wheel, or a sideways wheel): one notch, one
+     card. A plain vertical mouse wheel is left alone, so the page still
+     scrolls. */
   _wheel(e) {
-    if (e.ctrlKey || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return; // vertical wheel scrolls the page
+    if (e.ctrlKey) return;
+    let d = e.deltaX;
+    if (!d && e.shiftKey) d = e.deltaY;
+    if (!d || (!e.shiftKey && Math.abs(e.deltaX) <= Math.abs(e.deltaY))) return;
     e.preventDefault();
+    const px = e.deltaMode === 1 ? d * 16 : e.deltaMode === 2 ? d * this.W : d;
+    const now = e.timeStamp;
+    // Chrome reports a notch as 100 device px, so 50 CSS px on a 2x display
+    const notch = e.deltaMode !== 0 || (Math.abs(px) * (window.devicePixelRatio || 1) >= 90 && now - this._wheelAt > 80);
+    this._wheelAt = now;
+    if (notch && !this._wheeling) {
+      this.go(Math.sign(px));
+      return;
+    }
+    this._wheeling = true;
     this.target = null;
-    this.pos += e.deltaX / this.pitch;
+    this.pos += px / this.pitch;
+    this._wheelV = 0.7 * (this._wheelV ?? 0) + 0.3 * ((px / this.pitch / Math.max(1, e.timeStamp - (this._wheelT ?? e.timeStamp - 16))) * 1000);
+    this._wheelT = e.timeStamp;
     this._schedule();
     clearTimeout(this._wheelTimer);
     this._wheelTimer = setTimeout(() => {
-      this.target = snapTarget(this.pos, 0, this.n, true);
-      this._schedule();
-    }, 140);
+      this._wheeling = false;
+      const v = this._wheelV ?? 0;
+      this._wheelV = 0;
+      this._wheelT = undefined;
+      this._release(v);
+    }, IDLE_MS);
   }
 
   _key(e) {

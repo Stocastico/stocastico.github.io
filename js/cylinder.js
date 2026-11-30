@@ -69,3 +69,23 @@ export function snapTarget(position, velocity, count, wrap = false) {
   const target = Math.round(position + flick);
   return wrap ? target : Math.max(0, Math.min(count - 1, target));
 }
+
+/* One step of a critically damped spring pulling `pos` toward `target`, with
+   the velocity it already has (items per second). The closed form is exact for
+   any dt, so a slow frame cannot make it overshoot or blow up, and splitting a
+   second into 60 steps or taking it in one lands in the same place.
+   x(t) = target + (A + B·t)·e^(−ωt), A = pos − target, B = vel + ω·A. */
+export function springStep(pos, vel, target, dt, omega) {
+  const a = pos - target;
+  const b = vel + omega * a;
+  const e = Math.exp(-omega * dt);
+  return { pos: target + (a + b * dt) * e, vel: (b - omega * (a + b * dt)) * e };
+}
+
+/* Where a release comes to rest: the nearest card to where the speed it was let
+   go at would carry it (`tau` seconds' worth), never more than `maxJump` cards
+   from here however hard it was thrown. */
+export function momentumTarget(pos, vel, tau = 0.35, maxJump = 3) {
+  const carry = Math.max(-maxJump, Math.min(maxJump, vel * tau));
+  return Math.round(pos + carry);
+}
