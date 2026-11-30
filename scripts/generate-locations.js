@@ -176,7 +176,7 @@ async function compileLocations(source, options) {
     try {
       coords = await geocodeWithCache(placeName, geocodeCache, ua);
     } catch (error) {
-      throw new Error(`Geocoding failed for ${locationHint}: ${error.message}`);
+      throw new Error(`Geocoding failed for ${locationHint}: ${error.message}`, { cause: error });
     }
     item.lat = roundCoord(coords.lat);
     item.lon = roundCoord(coords.lon);
