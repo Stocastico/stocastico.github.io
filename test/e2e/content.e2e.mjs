@@ -148,19 +148,21 @@ describe('reveal: degraded environments still show content', () => {
 });
 
 describe('content: the sections that carry the substance are populated', () => {
-  test('homepage renders cards, publications and the world map', async () => {
+  test('homepage renders the project carousel, publications and the world map', async () => {
     const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop });
     try {
       await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
       await scrollThrough(page);
       const counts = await page.evaluate(() => ({
-        projects: document.querySelectorAll('.project-card').length,
+        carousels: document.querySelectorAll('#projects-carousel.cyl canvas').length,
+        caption: (document.querySelector('#projects-carousel .cyl-title') || {}).textContent || '',
         publications: document.querySelectorAll('.pub-item').length,
         contacts: document.querySelectorAll('.contact-card').length,
         mapCountries: document.querySelectorAll('.world-map .wm-country').length,
         mapLand: document.querySelectorAll('.world-map .wm-land').length,
       }));
-      assert.ok(counts.projects >= 3, `project cards: ${counts.projects}`);
+      assert.equal(counts.carousels, 1, 'the projects carousel did not replace the server-rendered cards');
+      assert.ok(counts.caption.trim().length > 0, 'the carousel has no project name');
       assert.ok(counts.publications >= 3, `publication items: ${counts.publications}`);
       assert.ok(counts.contacts >= 3, `contact cards: ${counts.contacts}`);
       assert.ok(counts.mapCountries > 10, `highlighted countries: ${counts.mapCountries}`);
