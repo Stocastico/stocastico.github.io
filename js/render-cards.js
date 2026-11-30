@@ -90,7 +90,9 @@ export function thumbUrl(project) {
   return project && (project.bg || project.thumb) ? '/img/thumbs/' + project.id + '.webp' : null;
 }
 
-/* One project card. `i` only drives the staggered reveal delay. */
+/* One project card. `i` only drives the staggered reveal delay. `animate: false`
+   leaves the reveal attributes off: the homepage's no-JS fallback is a row of
+   cards that has to be visible without waiting for a scroll observer. */
 /* `level` sets the card title's heading rank, and it has to vary by page.
    These titles were a <span>, which left projects.html with exactly one
    heading — <h1> Portfolio — for fourteen projects, and the homepage with an
@@ -102,7 +104,7 @@ export function thumbUrl(project) {
    <h2> section title and want h3, while projects.html goes straight from
    <h1> Portfolio to the grid and wants h2. Hardcoding either one skips a level
    somewhere, which is its own failure. */
-export function projectCardHtml(project, i = 0, { level = 3 } = {}) {
+export function projectCardHtml(project, i = 0, { level = 3, animate = true } = {}) {
   const tagsHtml = (project.tags || [])
     .map((t) => '<span class="project-tag">' + escapeHtml(t) + '</span>')
     .join('');
@@ -144,7 +146,7 @@ export function projectCardHtml(project, i = 0, { level = 3 } = {}) {
      on the homepage cards too, where nothing reads them — one card builder,
      and an attribute costs less than a second code path. */
   const tagsAttr = ' data-tags="' + escapeHtml(tagSlugsFor(project.tags).join(' ')) + '"';
-  return '<a href="' + escapeHtml(project.url || '#') + '"' + hreflangAttr + ' class="project-card' + (personal ? ' is-personal' : '') + '"' + tagsAttr + ' data-animate data-delay="' + (i * 80) + '">' +
+  return '<a href="' + escapeHtml(project.url || '#') + '"' + hreflangAttr + ' class="project-card' + (personal ? ' is-personal' : '') + '"' + tagsAttr + (animate ? ' data-animate data-delay="' + (i * 80) + '"' : '') + '>' +
     thumbHtml +
     '<div class="project-card__body">' +
       '<h' + level + ' class="project-card__title">' + escapeHtml(project.title) + '</h' + level + '>' +

@@ -99,7 +99,7 @@ const TARGETS = {
        (carouselItems) and which replaces these cards on load. They are real
        links, so a visitor without JavaScript gets a scroll-snap row of them. */
     'generated:project-cards': () =>
-      PROJECTS.map((p, i) => projectCardHtml(p, i)),
+      PROJECTS.map((p, i) => projectCardHtml(p, i, { animate: false })),
     'generated:publication-items': () =>
       publicationsListLines(PUBLICATIONS.filter((p) => p.featured), { grouped: false }),
     'generated:contact-email': () => contactEmailLines(CONTACT_EMAIL),

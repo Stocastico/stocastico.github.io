@@ -41,7 +41,7 @@ const TAU = 0.22; // s: the reference's easing, 99% of a move in about a second
 const IDLE_MS = 110; // after the last wheel event, the carousel settles
 const AUTOPLAY_MS = 7000; // the reference advances every 7 s
 const CURVE_ROOM = 250; // px of curved width at which the full edgeScale is reached
-const DEFAULTS = { edgeScale: 1.35, edgeAngle: 0.55, dim: 0, cardFrac: 0.56, wall: false, autoplay: false };
+const DEFAULTS = { edgeScale: 1.35, edgeAngle: 0.55, dim: 0.6, cardFrac: 0.67, wall: false, autoplay: false };
 
 const mod = (a, n) => ((a % n) + n) % n;
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -52,8 +52,8 @@ export class CylinderCarousel {
                      (a true cylinder, curved everywhere; kept for comparison)
      opts.edgeScale: height multiplier at the screen edge in 'bend' (1.35). 1 = flat
      opts.edgeAngle: radians from the axis to the screen edge in 'cylinder' (0.55)
-     opts.dim:       0..1, how much the cards beside the centre are darkened (0)
-     opts.cardFrac:  the centre card's share of the width (0.56): how much of its
+     opts.dim:       0..1, how much the cards beside the centre are darkened (0.6)
+     opts.cardFrac:  the centre card's share of the width (0.67): how much of its
                      neighbours shows. Wider card, less neighbour
      opts.wall:      draw a faint band behind the cards that follows the curve (false)
      opts.autoplay:  advance by itself every `autoplay` ms (false; true = 7000).
@@ -117,10 +117,18 @@ export class CylinderCarousel {
       this._visible = entries.some((e) => e.isIntersecting);
     });
     this._io.observe(root);
-    document.fonts?.ready.then(() => {
-      this._cards.clear();
-      this._schedule();
-    });
+    // The year chip is drawn on a canvas, and drawing does not make the browser
+    // fetch a font: ask for the two faces, then redraw the cards that were
+    // built in the fallback.
+    Promise.all([document.fonts?.load('500 13px "JetBrains Mono"'), document.fonts?.load('500 12px Archivo')])
+      .catch(() => {})
+      .then(() => {
+        this._cards.clear();
+        this._schedule();
+      });
+    // A taller or shorter window changes the room a pinned carousel has, which
+    // the observer above cannot see when the carousel's own box is unchanged.
+    this._on(window, 'resize', () => this._layout());
     items.forEach((it, i) => this._loadImage(i, it.img));
     this._autoplay(opts.autoplay ?? DEFAULTS.autoplay);
   }
@@ -167,10 +175,9 @@ export class CylinderCarousel {
     r.setAttribute('role', 'region');
     r.setAttribute('aria-roledescription', 'carousel');
     r.setAttribute('aria-label', 'Projects');
-    r.tabIndex = 0;
     r.innerHTML = `
       <canvas class="cyl-canvas" aria-hidden="true"></canvas>
-      <a class="cyl-open" tabindex="-1" draggable="false"></a>
+      <a class="cyl-open" draggable="false"></a>
       <div class="cyl-bar">
         <button class="cyl-btn" type="button" aria-label="Previous project">←</button>
         <div class="cyl-caption" aria-live="polite"><strong class="cyl-title"></strong><span class="cyl-meta"></span></div>
@@ -179,6 +186,7 @@ export class CylinderCarousel {
     this.canvas = r.querySelector('.cyl-canvas');
     this.ctx = this.canvas.getContext('2d');
     this.link = r.querySelector('.cyl-open');
+    this.bar = r.querySelector('.cyl-bar');
     this.prev = r.querySelectorAll('.cyl-btn')[0];
     this.next = r.querySelectorAll('.cyl-btn')[1];
     this.title = r.querySelector('.cyl-title');
@@ -219,15 +227,11 @@ export class CylinderCarousel {
 
   /* ---- layout ------------------------------------------------------- */
 
-  _layout() {
-    const W = this.root.clientWidth;
-    if (!W) return;
-    this.dpr = Math.min(this.maxDpr, window.devicePixelRatio || 1);
-    this.W = W;
-    // On a phone one card should own the screen. On a desktop the card is a
-    // share of the width, not a fixed size, so a wide screen does not turn the
-    // neighbours into the main event.
-    this.cardW = Math.round(W < 700 ? W * 0.74 : Math.min(1100, W * this.cardFrac));
+  /* Geometry for a centre card `cardW` wide: its height, the pitch, the curve
+     and the canvas height the curve needs at the screen edge. */
+  _fit(cardW) {
+    const W = this.W;
+    this.cardW = Math.max(160, Math.round(cardW));
     this.cardH = Math.round((this.cardW * 9) / 16);
     this.pitch = this.cardW + GAP;
     let maxScale;
@@ -247,6 +251,30 @@ export class CylinderCarousel {
       maxScale = cylinderScale(this.R * this.edgeAngle, this.R);
     }
     this.H = Math.round(this.cardH * maxScale + 32);
+  }
+
+  _layout() {
+    const W = this.root.clientWidth;
+    if (!W) return;
+    this.dpr = Math.min(this.maxDpr, window.devicePixelRatio || 1);
+    this.W = W;
+    // On a phone one card should own the screen. On a desktop the card is a
+    // share of the width, not a fixed size, so a wide screen does not turn the
+    // neighbours into the main event.
+    let cw = W < 700 ? W * 0.74 : Math.min(1100, W * this.cardFrac);
+    this._fit(cw);
+    // Where the page gives the carousel a ceiling (the pinned screen on a
+    // desktop sets max-height in CSS) the card shrinks until canvas and
+    // caption fit under it. The curve's room changes with the card, so it
+    // converges in a couple of passes rather than one.
+    const ceiling = parseFloat(getComputedStyle(this.root).maxHeight);
+    if (Number.isFinite(ceiling)) {
+      const room = ceiling - this.bar.offsetHeight - 16;
+      for (let i = 0; i < 4 && this.H > room && room > 120; i++) {
+        cw = (cw * (room - 32)) / (this.H - 32);
+        this._fit(cw);
+      }
+    }
     this.canvas.width = Math.round(W * this.dpr);
     this.canvas.height = Math.round(this.H * this.dpr);
     this.canvas.style.height = `${this.H}px`;

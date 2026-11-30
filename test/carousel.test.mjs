@@ -117,3 +117,7 @@ test('the carousel module honours reduced motion and cleans up after itself', ()
   assert.match(src, /removeEventListener/);
   assert.match(src, /clearInterval/);
 });
+
+test('index.html: the fallback cards are visible without a scroll observer (no reveal attributes)', () => {
+  assert.doesNotMatch(indexBlock(), /data-animate/);
+});
