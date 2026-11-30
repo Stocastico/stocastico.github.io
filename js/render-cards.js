@@ -12,23 +12,41 @@ import { tagSlugsFor } from './project-tags.js';
    Every entry in data/projects.js declares a `kind`:
 
      'work'     — professional or research work (Vicomtech, Fraunhofer, MPI,
-                  the PhD). This is what the homepage advertises.
+                  the PhD).
      'personal' — built for its own sake, on my own time.
 
-   The field is REQUIRED and deliberately has no default. A default would make
-   a forgotten `kind` invisible: the entry would silently become 'work' and
-   reappear on the front page, which is the exact failure this distinction
-   exists to prevent. assertProjectKinds() turns that into a loud build error
-   instead — see its note on why the browser doesn't get the same treatment. */
+   Both kinds are shown everywhere a project is listed: the homepage carousel
+   and projects.html. Only the exception is marked — a personal project carries
+   a badge, a work project none, since thirteen "work" labels would say nothing.
+   (The homepage used to be work only, three cards at random. It is every
+   project now, newest first, so nothing is filtered by kind any more.)
+
+   The field is REQUIRED and deliberately has no default: the badge is how a
+   reader tells the two apart, and a default would make a forgotten `kind`
+   silently read as 'work'. assertProjectKinds() turns that into a loud build
+   error instead. */
 export const PROJECT_KINDS = ['work', 'personal'];
 
-/* The set the homepage is allowed to draw from. Matching 'work' positively
-   (rather than excluding 'personal') makes the failure mode safe in the
-   browser, where throwing would blank the section: an entry with a missing or
-   misspelt kind drops off the homepage rather than sneaking onto it. The build
-   catches that case loudly before it can ship. */
-export function homepageProjects(projects) {
-  return (projects || []).filter((p) => p && p.kind === 'work');
+/* What the homepage carousel draws, one item per project, in the data order
+   (newest first). Pure and shared with the build-time test so the carousel and
+   its no-JS fallback cannot disagree about which projects exist.
+
+   `url` is made root-absolute: the carousel's link is built in JS on a page
+   that is /, but the same string would be wrong the day it is used from a
+   project page. An entry with no picture cannot be drawn on the cylinder, so it
+   is left out here; the build refuses such an entry elsewhere (every project
+   has a thumbnail, test/project-thumbs.test.mjs). */
+export function carouselItems(projects) {
+  return (projects || [])
+    .filter((p) => p && thumbUrl(p))
+    .map((p) => ({
+      id: p.id,
+      title: p.title,
+      year: String(p.year || ''),
+      kind: p.kind,
+      url: '/' + String(p.url).replace(/^\//, ''),
+      img: thumbUrl(p),
+    }));
 }
 
 /* Build-time validation. Throws on the first bad entry — callers are the
@@ -72,7 +90,9 @@ export function thumbUrl(project) {
   return project && (project.bg || project.thumb) ? '/img/thumbs/' + project.id + '.webp' : null;
 }
 
-/* One project card. `i` only drives the staggered reveal delay. */
+/* One project card. `i` only drives the staggered reveal delay. `animate: false`
+   leaves the reveal attributes off: the homepage's no-JS fallback is a row of
+   cards that has to be visible without waiting for a scroll observer. */
 /* `level` sets the card title's heading rank, and it has to vary by page.
    These titles were a <span>, which left projects.html with exactly one
    heading — <h1> Portfolio — for fourteen projects, and the homepage with an
@@ -84,7 +104,7 @@ export function thumbUrl(project) {
    <h2> section title and want h3, while projects.html goes straight from
    <h1> Portfolio to the grid and wants h2. Hardcoding either one skips a level
    somewhere, which is its own failure. */
-export function projectCardHtml(project, i = 0, { level = 3 } = {}) {
+export function projectCardHtml(project, i = 0, { level = 3, animate = true } = {}) {
   const tagsHtml = (project.tags || [])
     .map((t) => '<span class="project-tag">' + escapeHtml(t) + '</span>')
     .join('');
@@ -126,7 +146,7 @@ export function projectCardHtml(project, i = 0, { level = 3 } = {}) {
      on the homepage cards too, where nothing reads them — one card builder,
      and an attribute costs less than a second code path. */
   const tagsAttr = ' data-tags="' + escapeHtml(tagSlugsFor(project.tags).join(' ')) + '"';
-  return '<a href="' + escapeHtml(project.url || '#') + '"' + hreflangAttr + ' class="project-card' + (personal ? ' is-personal' : '') + '"' + tagsAttr + ' data-animate data-delay="' + (i * 80) + '">' +
+  return '<a href="' + escapeHtml(project.url || '#') + '"' + hreflangAttr + ' class="project-card' + (personal ? ' is-personal' : '') + '"' + tagsAttr + (animate ? ' data-animate data-delay="' + (i * 80) + '"' : '') + '>' +
     thumbHtml +
     '<div class="project-card__body">' +
       '<h' + level + ' class="project-card__title">' + escapeHtml(project.title) + '</h' + level + '>' +

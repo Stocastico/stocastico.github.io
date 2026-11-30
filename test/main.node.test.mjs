@@ -20,8 +20,6 @@ import {
   renderSkills,
   initBackToTop,
   renderProjects,
-  homepageProjects,
-  PROJECTS_MAX_HOMEPAGE,
   initCommandPalette,
 } from '../js/main.js';
 /* Three.js-backed classes are now imported from their source modules — main.js
@@ -1620,92 +1618,6 @@ test('renderProjects never puts the project bg image on the card', () => {
 });
 
 
-test('renderProjects limits homepage to PROJECTS_MAX_HOMEPAGE projects', () => {
-  const appended = [];
-  const grid = { innerHTML: '', parentNode: { children: [], appendChild(el) { appended.push(el); } } };
-  const prevDocument = global.document;
-  global.document = {
-    getElementById(id) {
-      if (id === 'projects-grid') return grid;
-      return null;
-    },
-    createElement(tag) {
-      return { className: '', setAttribute() {}, innerHTML: '' };
-    },
-  };
-  // Create more projects than the homepage limit
-  const many = [];
-  for (let i = 0; i < PROJECTS_MAX_HOMEPAGE + 2; i++) {
-    many.push({
-      id: `project-${i}`,
-      kind: 'work',
-      title: `Project ${i}`,
-      year: '2024',
-      tags: ['Tag'],
-      thumb: `img/projects/p${i}.jpg`,
-      description: `Description ${i}`,
-      url: `projects.html#project-${i}`,
-    });
-  }
-  try {
-    renderProjects(many);
-    // Should only render PROJECTS_MAX_HOMEPAGE cards
-    const cardCount = (grid.innerHTML.match(/<a[^>]*class="project-card(?:\s|")/g) || []).length;
-    assert.equal(cardCount, PROJECTS_MAX_HOMEPAGE);
-    // The full list is linked from the section's intro prose in the static
-    // HTML, so nothing is appended to the grid's parent.
-    assert.equal(appended.length, 0);
-  } finally {
-    global.document = prevDocument;
-  }
-});
-
-/* ── homepage kind filter ─────────────────────────────────────────────────
-   generate-cards bakes the static homepage set; this is the client re-shuffle
-   that replaces it on load. Both must apply the same filter or a no-JS
-   visitor and a JS visitor see different portfolios — so both are tested. */
-
-function homepageGrid() {
-  const grid = { innerHTML: '', parentNode: { children: [], appendChild() {} } };
-  global.document = {
-    getElementById: (id) => (id === 'projects-grid' ? grid : null),
-    createElement: () => ({ className: '', setAttribute() {}, innerHTML: '' }),
-  };
-  return grid;
-}
-
-test('renderProjects keeps personal projects off the homepage, however the shuffle falls', () => {
-  const prevDocument = global.document;
-  /* One work project among many personal ones: with an unfiltered shuffle the
-     odds of drawing three work cards are nil, so a single run would already
-     fail — but run it repeatedly so the result cannot be luck. */
-  const projects = [{ id: 'w', kind: 'work', title: 'The Work One', year: '2026', tags: [], description: 'D', url: 'projects/w.html' }];
-  for (let i = 0; i < 8; i++) {
-    projects.push({ id: `p-${i}`, kind: 'personal', title: `Personal ${i}`, year: '2026', tags: [], description: 'D', url: `projects/p-${i}.html` });
-  }
-  try {
-    for (let run = 0; run < 40; run++) {
-      const grid = homepageGrid();
-      renderProjects(projects);
-      assert.match(grid.innerHTML, /The Work One/);
-      assert.doesNotMatch(grid.innerHTML, /Personal \d/, `run ${run} leaked a personal project`);
-    }
-  } finally {
-    global.document = prevDocument;
-  }
-});
-
-test('renderProjects shows the empty state when every project is personal', () => {
-  const prevDocument = global.document;
-  try {
-    const grid = homepageGrid();
-    renderProjects([{ id: 'p', kind: 'personal', title: 'Personal', year: '2026', tags: [], description: 'D', url: 'projects/p.html' }]);
-    assert.match(grid.innerHTML, /Coming soon/);
-  } finally {
-    global.document = prevDocument;
-  }
-});
-
 test('renderProjects still lists personal projects on projects.html (data-render="all")', () => {
   const prevDocument = global.document;
   const grid = {
@@ -1728,18 +1640,6 @@ test('renderProjects still lists personal projects on projects.html (data-render
   } finally {
     global.document = prevDocument;
   }
-});
-
-test('homepageProjects excludes an entry whose kind is missing or misspelt', () => {
-  /* Fail-safe direction: in the browser a bad kind must drop the entry off the
-     homepage, never sneak it on. The build catches the entry separately. */
-  const out = homepageProjects([
-    { id: 'ok', kind: 'work' },
-    { id: 'missing' },
-    { id: 'typo', kind: 'Work' },
-    { id: 'personal', kind: 'personal' },
-  ]);
-  assert.deepEqual(out.map((p) => p.id), ['ok']);
 });
 
 test('renderProjects skips if container element not found', () => {

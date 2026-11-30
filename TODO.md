@@ -40,8 +40,8 @@ European pins now; see "Travel page: the nautical chart" in `CLAUDE.md`.
 
 **Waiting on Stefano after the local test** (do not decide alone):
 - The title-card copy after the second review: "The story so far" with
-  Stefano's subtitle, "Selected work" with "Three projects, picked at random
-  on every visit. The full list has the rest.", and "On paper" with "The core
+  Stefano's subtitle, "Selected work" with "Work, research and side projects,
+  newest first. The full list has the details.", and "On paper" with "The core
   of my PhD. All of it is on the publications page and Scholar." No media
   vocabulary in subtitles (an e2e test enforces it).
 - "AI Production" is on the timeline as "2026 – present" (confirmed). Move it
@@ -137,12 +137,6 @@ these are what is left, with the reason.
   written up until they ship, so there is a structural lag of a year or more
   between doing the work and being allowed to describe it. Neither is fixable by
   editing this repository. **Do not re-raise them.**
-
-  The one consequence worth keeping an eye on: `homepageProjects()` filters to
-  `kind: 'work'`, and both 2026 entries are personal, so the homepage portfolio
-  currently ends in 2025 through no fault of the data. If the confidentiality lag
-  ever makes that gap embarrassing, the lever is letting the homepage fall back
-  to personal projects when the work set is thin — not weakening the filter.
 
 - **Link rot is checked monthly and advisorily, never in CI.** `npm run
   check-links` (`.github/workflows/link-check.yml`, first of the month) probes

@@ -3024,6 +3024,12 @@ a.edit-clip-body:focus-visible {
       display: block;
     }
 
+    /* The carousel gets the pinned screen as its ceiling and shrinks its card
+       to fit under it (js/cylinder-carousel.js reads the computed max-height). */
+    #projects .cyl {
+      max-height: calc(100svh - var(--nav-h));
+    }
+
     #publications .pan-pin {
       height: calc(var(--pan-run) + 150svh);
       margin-top: calc(-1 * (var(--pan-run) + 100svh));
@@ -3126,6 +3132,13 @@ a.edit-clip-body:focus-visible {
 
     .pan-from {
       position: sticky;
+      /* Above the next section's box, which is pulled up over the whole hold of
+         this one: that section is later in the tree and positioned, so without
+         a z-index its (empty) container sits on top and swallows every click
+         meant for what is on screen. The carousel's buttons and drag could not
+         be reached with a mouse. The incoming stage is z-index 2, so it still
+         covers this screen when it arrives. */
+      z-index: 1;
       top: var(--nav-h);
       height: calc(100svh - var(--nav-h));
       display: flex;
@@ -3571,6 +3584,111 @@ a.edit-clip-body:focus-visible {
   .projects-grid {
     grid-template-columns: 1fr;
   }
+}
+
+/* ─── Projects carousel (js/cylinder-carousel.js) ──────────────────────────
+   The homepage's projects, on a wall that bends at the edges: the card in the
+   middle is flat and the ones beside it curve away. Full bleed, out of
+   .container, like the world map.
+
+   Before the script has run — and for anyone without it — the host holds the
+   server-rendered cards, which are real links: a row you can swipe. The script
+   adds .cyl to the host and replaces them. The row's cards carry no reveal
+   attributes (generate-cards passes animate: false), so there is nothing here
+   waiting on an observer to become visible. */
+.cyl-host {
+  margin-inline: calc(50% - 50vw);
+}
+
+.cyl-host:not(.cyl) {
+  --cyl-edge: max(var(--gutter), calc((100vw - var(--container)) / 2));
+  display: flex;
+  gap: var(--gap);
+  padding: 0 var(--cyl-edge) 1rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--cyl-edge);
+}
+
+.cyl-host:not(.cyl) > .project-card {
+  flex: 0 0 min(82vw, 360px);
+  scroll-snap-align: start;
+}
+
+.cyl {
+  position: relative;
+  overflow: hidden;
+  cursor: grab;
+  /* a vertical swipe still scrolls the page; a horizontal one is the carousel's */
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.cyl.is-dragging {
+  cursor: grabbing;
+}
+
+.cyl-canvas {
+  display: block;
+  width: 100%;
+}
+
+/* One link, laid over the centre card by the script: the canvas is a picture,
+   this is what a keyboard, a screen reader and a click reach. */
+.cyl-open {
+  position: absolute;
+  display: block;
+  border-radius: 16px; /* CARD_RADIUS in js/cylinder-carousel.js */
+}
+
+.cyl-open:focus-visible,
+.cyl-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+
+.cyl-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5rem;
+  padding: 0.5rem var(--gutter) 0;
+  font-family: var(--font-ui);
+}
+
+.cyl-caption {
+  display: grid;
+  min-width: min(14rem, 50vw);
+  text-align: center;
+}
+
+.cyl-title {
+  font-weight: 600;
+  font-size: 1.05rem;
+  text-wrap: balance;
+}
+
+.cyl-meta {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.cyl-btn {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--text-muted);
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+.cyl-btn:hover {
+  border-color: var(--text);
 }
 
 @media (prefers-reduced-motion: reduce) {

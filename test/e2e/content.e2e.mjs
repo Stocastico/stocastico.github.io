@@ -19,6 +19,8 @@ import test, { after, before, describe } from 'node:test';
 import {
   VIEWPORTS, allPages, blockExternalRequests, launchBrowser, newPage, scrollThrough, settleReveal, startServer,
 } from './harness.mjs';
+import { PROJECTS } from '../../data/projects.js';
+import { carouselItems } from '../../js/render-cards.js';
 
 let server, browser;
 
@@ -146,19 +148,21 @@ describe('reveal: degraded environments still show content', () => {
 });
 
 describe('content: the sections that carry the substance are populated', () => {
-  test('homepage renders cards, publications and the world map', async () => {
+  test('homepage renders the project carousel, publications and the world map', async () => {
     const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop });
     try {
       await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
       await scrollThrough(page);
       const counts = await page.evaluate(() => ({
-        projects: document.querySelectorAll('.project-card').length,
+        carousels: document.querySelectorAll('#projects-carousel.cyl canvas').length,
+        caption: (document.querySelector('#projects-carousel .cyl-title') || {}).textContent || '',
         publications: document.querySelectorAll('.pub-item').length,
         contacts: document.querySelectorAll('.contact-card').length,
         mapCountries: document.querySelectorAll('.world-map .wm-country').length,
         mapLand: document.querySelectorAll('.world-map .wm-land').length,
       }));
-      assert.ok(counts.projects >= 3, `project cards: ${counts.projects}`);
+      assert.equal(counts.carousels, 1, 'the projects carousel did not replace the server-rendered cards');
+      assert.ok(counts.caption.trim().length > 0, 'the carousel has no project name');
       assert.ok(counts.publications >= 3, `publication items: ${counts.publications}`);
       assert.ok(counts.contacts >= 3, `contact cards: ${counts.contacts}`);
       assert.ok(counts.mapCountries > 10, `highlighted countries: ${counts.mapCountries}`);
@@ -617,9 +621,9 @@ describe('career timeline: pinned horizontal scrub', () => {
 /* ─── Projects as a media bin (#192) ────────────────────────────────────
    Every card opens on a 16:9 frame. The thumbnails are served from public/ at
    the URL the card names — a missing one is a broken-image icon on the
-   portfolio page that no static test can see. The homepage is checked after
-   the client-side reshuffle too: it builds the same URLs in JS, which is what
-   broke when the files sat under img/ and the build hashed only the HTML. */
+   portfolio page that no static test can see. The homepage carousel builds the
+   same URLs in JS, which is what broke when the files sat under img/ and the
+   build hashed only the HTML, so those are fetched too. */
 describe('projects: the media bin', () => {
   test('every frame is 16:9 and painted: a loaded thumbnail or the colour bars', async () => {
     const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop });
@@ -644,15 +648,17 @@ describe('projects: the media bin', () => {
     } finally { await page.close(); }
   });
 
-  test('homepage: the reshuffled cards load their thumbnails as well', async () => {
+  test('homepage: every thumbnail the carousel draws from is served as an image', async () => {
+    /* The carousel builds these URLs in JS and paints them on a canvas, where a
+       404 is a silent blank card rather than a broken-image icon. */
     const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop });
     try {
       await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
-      await page.$$eval('#projects-grid img', (imgs) => imgs.forEach((i) => { i.loading = 'eager'; }));
-      await page.waitForFunction(() => [...document.querySelectorAll('#projects-grid img')].every((i) => i.complete));
-      const widths = await page.$$eval('#projects-grid img', (imgs) => imgs.map((i) => [i.getAttribute('src'), i.naturalWidth]));
-      assert.equal(widths.length, 3);
-      for (const [src, w] of widths) assert.ok(w > 0, `${src} did not load`);
+      for (const item of carouselItems(PROJECTS)) {
+        const res = await page.request.get(server.base + item.img);
+        assert.equal(res.status(), 200, `${item.img} is not served`);
+        assert.match(res.headers()['content-type'] || '', /image\/webp/, `${item.img} is not an image`);
+      }
     } finally { await page.close(); }
   });
 });
@@ -1002,11 +1008,11 @@ describe('pans', () => {
     } finally { await page.close(); }
   });
 
-  test('keyboard: focusing a project card or a contact card cancels the pan, so focus is never off screen', async () => {
+  test('keyboard: focusing the project carousel or a contact card cancels the pan, so focus is never off screen', async () => {
     const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop });
     try {
       await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
-      for (const q of ['#projects-grid .project-card', '#contact .contact-copy']) {
+      for (const q of ['#projects-carousel .cyl-open', '#contact .contact-copy']) {
         await page.focus(q);
         await page.keyboard.press('Shift+Tab');
         await page.waitForTimeout(1000); // html scrolls smoothly to focus

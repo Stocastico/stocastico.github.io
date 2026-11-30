@@ -1,0 +1,327 @@
+/* ───────────────────────────────────────────────────────────────────────────
+   carousel.e2e.mjs — the homepage's project carousel, in a real browser.
+
+   The geometry is unit-tested (test/cylinder.test.mjs) and the markup is
+   checked as text (test/carousel.test.mjs). What neither can say is whether the
+   thing on the screen is the thing that was meant: a canvas that is drawn but
+   blank, a card that bends in the middle where it should be flat, a carousel
+   taller than the screen it is pinned to, a keyboard that cannot reach it, a
+   visitor without JavaScript who gets nothing. Each test below is one of those,
+   asked of what the browser painted.
+   ─────────────────────────────────────────────────────────────────────────── */
+import assert from 'node:assert/strict';
+import test, { after, before, describe } from 'node:test';
+
+import { PROJECTS } from '../../data/projects.js';
+import { VIEWPORTS, collectPageErrors, launchBrowser, newPage, startServer } from './harness.mjs';
+
+let server, browser;
+
+before(async () => {
+  server = await startServer();
+  browser = await launchBrowser();
+});
+after(async () => {
+  await browser?.close();
+  await server?.close();
+});
+
+const HOST = '#projects-carousel';
+
+/* Open the homepage and wait until the carousel has replaced the cards and the
+   first picture is on the canvas. */
+async function open(viewport, opts = {}) {
+  const page = await newPage(browser, server, { viewport, ...opts });
+  const errors = collectPageErrors(page);
+  await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
+  await page.waitForSelector(`${HOST}.cyl canvas`);
+  await page.waitForFunction((h) => {
+    const cv = document.querySelector(`${h} canvas`);
+    if (!cv || !cv.width) return false;
+    const x = cv.getContext('2d');
+    const d = x.getImageData(Math.floor(cv.width / 2), Math.floor(cv.height / 2), 1, 1).data;
+    return d[3] > 200;
+  }, HOST, { timeout: 8000 });
+  return { page, errors };
+}
+
+/* Height, in CSS px, of the opaque part of one canvas column: what the browser
+   actually painted at that x, which is what "curved" and "flat" are claims about. */
+const columnExtent = (page, xFraction) => page.evaluate(([h, f]) => {
+  const cv = document.querySelector(`${h} canvas`);
+  const x = cv.getContext('2d');
+  const px = Math.min(cv.width - 1, Math.round(cv.width * f));
+  const col = x.getImageData(px, 0, 1, cv.height).data;
+  let a = -1; let b = -1;
+  for (let y = 0; y < cv.height; y++) {
+    if (col[y * 4 + 3] > 200) { if (a < 0) a = y; b = y; }
+  }
+  return b < 0 ? 0 : (b - a + 1) / (cv.height / cv.clientHeight);
+}, [HOST, xFraction]);
+
+const caption = (page) => page.$eval(`${HOST} .cyl-title`, (el) => el.textContent.trim());
+
+/* Scroll to the moment the projects screen is held: the navbar's height above
+   its top, before the pan to the next section has started. A pointer test has
+   to start here: lower down in the page the carousel is below the fold, and
+   part-way through the pan it is sliding off to the left. */
+const hold = async (page) => {
+  await page.evaluate(() => {
+    const navH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')) || 68;
+    const from = document.querySelector('#projects .pan-from');
+    window.scrollTo({ top: from.getBoundingClientRect().top + window.scrollY - navH, behavior: 'instant' });
+  });
+  await page.waitForTimeout(300);
+};
+
+describe('carousel: it is there, and it is not blank', () => {
+  test('the canvas replaces the cards, starts on the newest project and links to it', async () => {
+    const { page, errors } = await open(VIEWPORTS.desktop);
+    try {
+      assert.equal(await page.$$eval(`${HOST} .project-card`, (els) => els.length), 0,
+        'the server-rendered cards are still in the page next to the carousel');
+      assert.equal(await caption(page), PROJECTS[0].title);
+      const href = await page.$eval(`${HOST} .cyl-open`, (a) => new URL(a.href).pathname);
+      assert.equal(href, '/' + PROJECTS[0].url.replace(/^\//, ''));
+      assert.deepEqual(errors, []);
+    } finally { await page.close(); }
+  });
+
+  test('a work project is badged nothing and a personal one is badged in the caption', async () => {
+    const { page } = await open(VIEWPORTS.desktop);
+    try {
+      const first = PROJECTS[0];
+      const meta = await page.$eval(`${HOST} .cyl-meta`, (el) => el.textContent);
+      assert.match(meta, new RegExp(first.kind === 'personal' ? 'Personal' : 'Work'));
+      assert.match(meta, new RegExp(String(first.year)));
+    } finally { await page.close(); }
+  });
+});
+
+describe('carousel: flat in the middle, curved at the edges', () => {
+  test('the picture is as tall at 20% and 80% as at the centre, and taller at the edge', async () => {
+    const { page } = await open(VIEWPORTS.desktop);
+    try {
+      const centre = await columnExtent(page, 0.5);
+      const left = await columnExtent(page, 0.2);
+      const right = await columnExtent(page, 0.8);
+      assert.ok(centre > 200, `the centre card is only ${centre}px tall`);
+      assert.ok(Math.abs(left - centre) <= 2 && Math.abs(right - centre) <= 2,
+        `not flat across the centre card: ${left.toFixed(1)} / ${centre.toFixed(1)} / ${right.toFixed(1)}`);
+      const edgeL = await columnExtent(page, 0.003);
+      const edgeR = await columnExtent(page, 0.997);
+      assert.ok(edgeL / centre > 1.15 && edgeR / centre > 1.15,
+        `the edges are not curved: ${edgeL.toFixed(1)} and ${edgeR.toFixed(1)} against ${centre.toFixed(1)}`);
+    } finally { await page.close(); }
+  });
+
+  test('the curve is the same whichever card is passing: it follows the screen, not the card', async () => {
+    const { page } = await open(VIEWPORTS.desktop);
+    try {
+      const before = await columnExtent(page, 0.997);
+      await page.focus(`${HOST} .cyl-open`);
+      await page.keyboard.press('ArrowRight');
+      await page.waitForFunction((t) => document.querySelector('#projects-carousel .cyl-title').textContent.trim() === t,
+        PROJECTS[1].title);
+      await page.waitForTimeout(1300);
+      const after = await columnExtent(page, 0.997);
+      assert.ok(Math.abs(after - before) <= 3, `edge height changed from ${before.toFixed(1)} to ${after.toFixed(1)} on a new card`);
+    } finally { await page.close(); }
+  });
+});
+
+describe('carousel: keyboard, pointer, wheel', () => {
+  test('the link is reachable by Tab and the arrow keys move through every project', async () => {
+    const { page } = await open(VIEWPORTS.desktop);
+    try {
+      await page.focus(`${HOST} .cyl-open`);
+      assert.equal(await page.evaluate(() => document.activeElement.className), 'cyl-open');
+      await page.keyboard.press('ArrowRight');
+      await page.waitForFunction((t) => document.querySelector('#projects-carousel .cyl-title').textContent.trim() === t, PROJECTS[1].title);
+      assert.equal(await page.$eval(`${HOST} .cyl-open`, (a) => a.getAttribute('aria-label')), `Open ${PROJECTS[1].title}`);
+      await page.keyboard.press('ArrowLeft');
+      await page.waitForFunction((t) => document.querySelector('#projects-carousel .cyl-title').textContent.trim() === t, PROJECTS[0].title);
+      /* It loops: left from the first is the last. */
+      await page.keyboard.press('ArrowLeft');
+      await page.waitForFunction((t) => document.querySelector('#projects-carousel .cyl-title').textContent.trim() === t,
+        PROJECTS[PROJECTS.length - 1].title);
+    } finally { await page.close(); }
+  });
+
+  test('the buttons are named and work', async () => {
+    const { page } = await open(VIEWPORTS.desktop);
+    try {
+      await hold(page);
+      assert.equal(await page.$eval(`${HOST} .cyl-btn >> nth=0`, (b) => b.getAttribute('aria-label')), 'Previous project');
+      await page.click(`${HOST} .cyl-btn >> nth=1`);
+      await page.waitForFunction((t) => document.querySelector('#projects-carousel .cyl-title').textContent.trim() === t, PROJECTS[1].title);
+    } finally { await page.close(); }
+  });
+
+  test('dragging moves to another project, and does not follow the link it started on', async () => {
+    const { page } = await open(VIEWPORTS.desktop);
+    try {
+      const url = page.url();
+      await hold(page);
+      const box = await (await page.$(`${HOST} canvas`)).boundingBox();
+      const y = box.y + box.height / 2;
+      await page.mouse.move(box.x + 900, y);
+      await page.mouse.down();
+      for (let i = 1; i <= 12; i++) { await page.mouse.move(box.x + 900 - i * 45, y); await page.waitForTimeout(16); }
+      await page.mouse.up();
+      await page.waitForFunction((t) => document.querySelector('#projects-carousel .cyl-title').textContent.trim() !== t, PROJECTS[0].title);
+      await page.waitForTimeout(1000);
+      assert.equal(page.url(), url, 'a drag that started on the centre card navigated away');
+    } finally { await page.close(); }
+  });
+
+  test('a slow drag from the centre card is not taken over by the browser (the link is not draggable)', async () => {
+    const { page } = await open(VIEWPORTS.desktop);
+    try {
+      assert.equal(await page.$eval(`${HOST} .cyl-open`, (a) => a.draggable), false);
+      await hold(page);
+      const box = await (await page.$(`${HOST} canvas`)).boundingBox();
+      const y = box.y + box.height / 2;
+      await page.mouse.move(box.x + 720, y);
+      await page.mouse.down();
+      for (let i = 1; i <= 10; i++) { await page.mouse.move(box.x + 720 - i * 40, y); await page.waitForTimeout(40); }
+      const dragging = await page.$eval(HOST, (el) => el.classList.contains('is-dragging'));
+      await page.mouse.up();
+      assert.ok(dragging, 'the pointer was cancelled mid-drag');
+    } finally { await page.close(); }
+  });
+
+  test('a sideways wheel moves the carousel; a vertical one over it still scrolls the page', async () => {
+    const { page } = await open(VIEWPORTS.desktop);
+    try {
+      await hold(page);
+      const box = await (await page.$(`${HOST} canvas`)).boundingBox();
+      await page.mouse.move(box.x + 720, box.y + box.height / 2);
+      const y0 = await page.evaluate(() => window.scrollY);
+      await page.mouse.wheel(300, 0);
+      await page.mouse.wheel(300, 0);
+      await page.waitForFunction((t) => document.querySelector('#projects-carousel .cyl-title').textContent.trim() !== t,
+        PROJECTS[0].title, { timeout: 3000 });
+      assert.equal(await page.evaluate(() => window.scrollY), y0, 'a sideways wheel scrolled the page');
+      await page.waitForTimeout(1500); // let it come to rest on a card
+      const c1 = await caption(page);
+      await page.mouse.wheel(0, 200);
+      await page.waitForTimeout(500);
+      assert.ok((await page.evaluate(() => window.scrollY)) > y0, 'a vertical wheel over the carousel did not scroll the page');
+      assert.equal(await caption(page), c1, 'a vertical wheel moved the carousel');
+    } finally { await page.close(); }
+  });
+});
+
+describe('carousel: the pinned screen', () => {
+  /* On a desktop the carousel is the whole screen while it is held, so it has to
+     fit under the navbar and above the bottom edge, caption and buttons
+     included. A canvas sized from the width alone is taller than the screen on
+     any window that is not 16:9-ish. */
+  for (const [name, vp] of [
+    ['1440x900', VIEWPORTS.desktop], ['1280x640', { width: 1280, height: 640 }],
+    ['1100x640', { width: 1100, height: 640 }], ['1920x1080', { width: 1920, height: 1080 }],
+  ]) {
+    test(`${name}: carousel, caption and buttons are all on screen while it is held`, async () => {
+      const { page } = await open(vp);
+      try {
+        const r = await page.evaluate(() => {
+          const navH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')) || 68;
+          const from = document.querySelector('#projects .pan-from');
+          const top = from.getBoundingClientRect().top + window.scrollY - navH;
+          window.scrollTo({ top, behavior: 'instant' });
+          return new Promise((res) => setTimeout(() => {
+            const host = document.querySelector('#projects-carousel').getBoundingClientRect();
+            const bar = document.querySelector('#projects-carousel .cyl-bar').getBoundingClientRect();
+            res({ navH, hostTop: host.top, hostBottom: host.bottom, barBottom: bar.bottom, vh: window.innerHeight,
+              sticky: getComputedStyle(from).position });
+          }, 400));
+        });
+        assert.equal(r.sticky, 'sticky', 'the projects screen is not pinned at this size, so the test would prove nothing');
+        assert.ok(r.hostTop >= r.navH - 2, `the carousel starts at ${Math.round(r.hostTop)}, under the navbar (${r.navH})`);
+        assert.ok(r.hostBottom <= r.vh + 1 && r.barBottom <= r.vh + 1,
+          `the carousel ends at ${Math.round(r.hostBottom)} (caption ${Math.round(r.barBottom)}) in a ${r.vh}px window`);
+      } finally { await page.close(); }
+    });
+  }
+});
+
+describe('carousel: without JavaScript, and on a phone', () => {
+  test('no script: every project is a visible link in a row you can swipe', async () => {
+    const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop, javaScriptEnabled: false });
+    try {
+      await page.goto(server.base + '/index.html', { waitUntil: 'load' });
+      const r = await page.$$eval(`${HOST} .project-card`, (cards) => cards.map((c) => ({
+        href: c.getAttribute('href'), opacity: parseFloat(getComputedStyle(c).opacity), w: c.getBoundingClientRect().width,
+      })));
+      assert.equal(r.length, PROJECTS.length);
+      assert.deepEqual(r.map((c) => c.href), PROJECTS.map((p) => p.url));
+      assert.ok(r.every((c) => c.opacity === 1 && c.w > 200), 'a fallback card is hidden or collapsed');
+      const scrolls = await page.$eval(HOST, (el) => el.scrollWidth > el.clientWidth + 50 && getComputedStyle(el).overflowX === 'auto');
+      assert.ok(scrolls, 'the fallback row does not scroll sideways');
+    } finally { await page.close(); }
+  });
+
+  test('phone: the card fills the screen, nothing overflows and the caption is there', async () => {
+    const { page } = await open(VIEWPORTS.mobile);
+    try {
+      const m = await page.evaluate((h) => {
+        const host = document.querySelector(h).getBoundingClientRect();
+        const cv = document.querySelector(`${h} canvas`).getBoundingClientRect();
+        return { w: host.width, cw: cv.width, vw: window.innerWidth, docW: document.documentElement.scrollWidth };
+      }, HOST);
+      assert.equal(Math.round(m.w), m.vw);
+      assert.equal(Math.round(m.cw), m.vw);
+      const centre = await columnExtent(page, 0.5);
+      assert.ok(centre > 150, `the card is only ${centre}px tall on a phone`);
+      assert.equal(await caption(page), PROJECTS[0].title);
+    } finally { await page.close(); }
+  });
+});
+
+describe('carousel: motion', () => {
+  test('under reduced motion a move lands at once and nothing advances by itself', async () => {
+    const { page } = await open(VIEWPORTS.desktop, { reducedMotion: 'reduce' });
+    try {
+      await page.focus(`${HOST} .cyl-open`);
+      await page.keyboard.press('ArrowRight');
+      await page.waitForFunction((t) => document.querySelector('#projects-carousel .cyl-title').textContent.trim() === t,
+        PROJECTS[1].title, { timeout: 700 });
+      const t0 = await caption(page);
+      await page.waitForTimeout(2500);
+      assert.equal(await caption(page), t0, 'the carousel advanced on its own');
+    } finally { await page.close(); }
+  });
+
+  test('autoplay is off by default: nothing moves while the pointer is away', async () => {
+    const { page } = await open(VIEWPORTS.desktop);
+    try {
+      await page.mouse.move(2, 2);
+      const t0 = await caption(page);
+      await page.waitForTimeout(3000);
+      assert.equal(await caption(page), t0);
+    } finally { await page.close(); }
+  });
+
+  test('a move eases out, it does not jump: the card is between two positions part-way through', async () => {
+    const { page } = await open(VIEWPORTS.desktop);
+    try {
+      await page.focus(`${HOST} .cyl-open`);
+      await page.keyboard.press('ArrowRight');
+      await page.waitForTimeout(90);
+      const mid = await page.evaluate(() => {
+        const l = document.querySelector('#projects-carousel .cyl-open').getBoundingClientRect();
+        return { left: l.left, right: l.right };
+      });
+      await page.waitForTimeout(1500);
+      const rest = await page.evaluate(() => {
+        const l = document.querySelector('#projects-carousel .cyl-open').getBoundingClientRect();
+        return { left: l.left, right: l.right };
+      });
+      /* The link follows the card nearest the centre, so mid-move it has been
+         handed on to the next card already. What is asserted is only that the
+         carousel is not at rest 90 ms in. */
+      assert.notEqual(Math.round(mid.left), Math.round(rest.left), 'at rest 90 ms after the key');
+    } finally { await page.close(); }
+  });
+});
