@@ -272,18 +272,12 @@ body.menu-open {
   overflow: hidden;
 }
 
-/* Custom scrollbar */
-::-webkit-scrollbar {
-  width: 6px;
-}
-
-::-webkit-scrollbar-track {
-  background: var(--bg);
-}
-
-::-webkit-scrollbar-thumb {
-  background: var(--accent);
-  border-radius: var(--r-sm);
+/* Custom scrollbar: the standard properties (Firefox, Chrome 121+, Safari
+   18.2+). The vendor scrollbar pseudo-elements this replaced were ignored by
+   Firefox, which showed its default bar. */
+:root {
+  scrollbar-width: thin;
+  scrollbar-color: var(--accent) var(--bg);
 }
 
 img {
@@ -1266,8 +1260,10 @@ body::before {
 
 .places-more a {
   color: var(--accent-text);
-  text-decoration: none;
-  border-bottom: 1px solid var(--border-hov);
+  text-decoration: underline;
+  text-decoration-color: var(--border-hov);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
 }
 
 .places-more a:hover {

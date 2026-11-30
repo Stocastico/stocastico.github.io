@@ -148,7 +148,7 @@ export class CylinderCarousel {
 
   /* Frame times seen while the carousel was moving: { n, avg, p95 } in ms. */
   frameStats() {
-    const f = [...this._frames].sort((a, b) => a - b);
+    const f = this._frames.toSorted((a, b) => a - b);
     if (!f.length) return { n: 0, avg: 0, p95: 0 };
     return { n: f.length, avg: f.reduce((s, x) => s + x, 0) / f.length, p95: f[Math.min(f.length - 1, Math.floor(f.length * 0.95))] };
   }

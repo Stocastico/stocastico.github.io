@@ -43,7 +43,7 @@ export function spanOf(yearStr, end) {
    has ended. Sorted by start, this uses the minimum number of rows. */
 export function packRows(items) {
   const rows = [];
-  for (const it of [...items].sort((a, b) => a.from - b.from || a.to - b.to)) {
+  for (const it of items.toSorted((a, b) => a.from - b.from || a.to - b.to)) {
     const row = rows.find((r) => r[r.length - 1].to <= it.from);
     if (row) row.push(it);
     else rows.push([it]);

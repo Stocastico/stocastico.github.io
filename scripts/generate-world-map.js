@@ -49,7 +49,7 @@ function makeArcDecoder(topo) {
       cy += dy;
       return [cx * scale[0] + translate[0], cy * scale[1] + translate[1]];
     });
-    return rev ? pts.slice().reverse() : pts;
+    return rev ? pts.toReversed() : pts;
   };
 }
 

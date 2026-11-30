@@ -128,19 +128,13 @@ function fromUnesco() {
 /* ── Check one link ───────────────────────────────────────────────────── */
 
 async function probe(url, method) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
-  try {
-    const res = await fetch(url, {
-      method,
-      redirect: 'follow',
-      signal: controller.signal,
-      headers: { 'user-agent': UA, accept: '*/*' },
-    });
-    return { status: res.status, finalUrl: res.url };
-  } finally {
-    clearTimeout(timer);
-  }
+  const res = await fetch(url, {
+    method,
+    redirect: 'follow',
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+    headers: { 'user-agent': UA, accept: '*/*' },
+  });
+  return { status: res.status, finalUrl: res.url };
 }
 
 async function checkOnce(url) {
