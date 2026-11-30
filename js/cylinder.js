@@ -23,6 +23,7 @@ const clampAngle = (theta) => Math.max(-MAX_ANGLE, Math.min(MAX_ANGLE, theta));
    'equidistant' (x = f·θ) keeps widths and gaps close to flat while the
    height still grows, which is what the reference looks like. */
 export function cylinderX(s, radius, focal, mode = 'tan') {
+  if (mode === 'bend') return s; // the flat-middle profile never compresses x
   const theta = clampAngle(s / radius);
   return mode === 'equidistant' ? focal * theta : focal * Math.tan(theta);
 }
@@ -30,6 +31,7 @@ export function cylinderX(s, radius, focal, mode = 'tan') {
 /* The inverse: the arc length that lands at screen x. Lets the backdrop band
    be drawn column by column from the screen side. */
 export function cylinderS(x, radius, focal, mode = 'tan') {
+  if (mode === 'bend') return x;
   const theta = mode === 'equidistant' ? x / focal : Math.atan(x / focal);
   return clampAngle(theta) * radius;
 }
@@ -44,8 +46,8 @@ export function cylinderScale(s, radius) {
    Each span: source x / width in the card, destination x (from the centre) /
    right edge / width on screen, and the height multiplier at its middle. Strips that lie
    wholly beyond the visible arc are left out. */
-export function stripSpans({ width, step, offset, radius, focal, mode = 'tan' }) {
-  const limit = radius * MAX_ANGLE;
+export function stripSpans({ width, step, offset, radius, focal, mode = 'tan', bend }) {
+  const limit = mode === 'bend' ? bend.halfWidth + 8 : radius * MAX_ANGLE;
   const out = [];
   let prev = null; // the previous strip's right edge, handed on unchanged
   for (let sx = 0; sx < width; sx += step) {
@@ -60,7 +62,8 @@ export function stripSpans({ width, step, offset, radius, focal, mode = 'tan' })
     // so a renderer that rounds them to device pixels rounds them alike.
     const x1 = prev ?? cylinderX(s1, radius, focal, mode);
     const x2 = cylinderX(s2, radius, focal, mode);
-    out.push({ sx, sw, dx: x1, dx2: x2, dw: x2 - x1, scale: cylinderScale((s1 + s2) / 2, radius) });
+    const scale = mode === 'bend' ? bendScale((s1 + s2) / 2, bend) : cylinderScale((s1 + s2) / 2, radius);
+    out.push({ sx, sw, dx: x1, dx2: x2, dw: x2 - x1, scale });
     prev = x2;
   }
   return out;
@@ -77,22 +80,42 @@ export function snapTarget(position, velocity, count, wrap = false) {
   return wrap ? target : Math.max(0, Math.min(count - 1, target));
 }
 
-/* One step of a critically damped spring pulling `pos` toward `target`, with
-   the velocity it already has (items per second). The closed form is exact for
-   any dt, so a slow frame cannot make it overshoot or blow up, and splitting a
-   second into 60 steps or taking it in one lands in the same place.
-   x(t) = target + (A + B·t)·e^(−ωt), A = pos − target, B = vel + ω·A. */
-export function springStep(pos, vel, target, dt, omega) {
-  const a = pos - target;
-  const b = vel + omega * a;
-  const e = Math.exp(-omega * dt);
-  return { pos: target + (a + b * dt) * e, vel: (b - omega * (a + b * dt)) * e };
-}
-
 /* Where a release comes to rest: the nearest card to where the speed it was let
    go at would carry it (`tau` seconds' worth), never more than `maxJump` cards
    from here however hard it was thrown. */
 export function momentumTarget(pos, vel, tau = 0.35, maxJump = 3) {
   const carry = Math.max(-maxJump, Math.min(maxJump, vel * tau));
   return Math.round(pos + carry);
+}
+
+
+/* The profile of the reference carousel ("bend"): flat across the centre card
+   and its gap, then a hyperbola, so the edges of the screen curve hard while the
+   middle stays a straight, undistorted picture. Measured on the real thing (see
+   the tests), it depends on the screen x only, and x itself is never stretched.
+
+     scale(x) = 1 + amp · (√(1 + (u / soft)²) − 1),   u = max(0, |x| − flat)
+
+   u ≈ 0 is tangent (no kink where the flat part ends); far out it is a straight
+   climb. `edgeScale` is the height multiplier at the screen edge (1.35 on the
+   reference): 1 is flat everywhere. `soft` is fixed to 0.367 of the curved
+   width, the ratio measured there, so one number drives the whole shape. */
+export function bendParams({ halfWidth, flat, edgeScale }) {
+  const umax = halfWidth - flat;
+  if (umax <= 1 || edgeScale <= 1) return { halfWidth, flat, soft: 1, amp: 0 };
+  const soft = 0.367 * umax;
+  const k = Math.sqrt(1 + (umax / soft) ** 2) - 1;
+  return { halfWidth, flat, soft, amp: (edgeScale - 1) / k };
+}
+
+export function bendScale(x, { flat, soft, amp }) {
+  const u = Math.max(0, Math.abs(x) - flat);
+  return 1 + amp * (Math.sqrt(1 + (u / soft) ** 2) - 1);
+}
+
+/* The reference's motion: from the first frame the card moves at top speed and
+   the remaining distance decays exponentially (tau ≈ 0.22 s measured: 99% of a
+   787px move in about a second). No spring, no overshoot. Exact for any dt. */
+export function easeStep(pos, target, dt, tau) {
+  return target + (pos - target) * Math.exp(-dt / tau);
 }

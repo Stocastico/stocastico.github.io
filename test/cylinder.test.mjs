@@ -116,41 +116,8 @@ test('snapTarget wraps instead of clamping when the carousel loops', () => {
   assert.equal(snapTarget(12.4, 1.2, 10, true), 13);
 });
 
-/* Motion. A drag released at speed has to carry on at that speed and settle on
-   a card, not stop dead and ease: the abrupt stop is what reads as cranky. A
-   critically damped spring has a closed form, so it is exact for any frame
-   time (a slow frame cannot make it overshoot or blow up). */
-import { springStep, momentumTarget } from '../js/cylinder.js';
-
-test('springStep: from rest it approaches the target and never overshoots', () => {
-  let s = { pos: 0, vel: 0 };
-  for (let i = 0; i < 240; i++) {
-    s = springStep(s.pos, s.vel, 1, 1 / 60, 9);
-    assert.ok(s.pos <= 1 + 1e-12, `overshot at step ${i}`);
-  }
-  near(s.pos, 1, 1e-6);
-  near(s.vel, 0, 1e-6);
-});
-
-test('springStep keeps the velocity it was given: a tiny step moves by vel·dt', () => {
-  const s = springStep(2, 3, 5, 1e-6, 9);
-  near(s.pos, 2 + 3e-6, 1e-9);
-  assert.ok(Math.abs(s.vel - 3) < 1e-3);
-});
-
-test('springStep is exact: one long step equals many short ones', () => {
-  let a = { pos: 0.3, vel: 1.7 };
-  for (let i = 0; i < 60; i++) a = springStep(a.pos, a.vel, 4, 1 / 60, 9);
-  const b = springStep(0.3, 1.7, 4, 1, 9);
-  near(a.pos, b.pos, 1e-9);
-  near(a.vel, b.vel, 1e-9);
-});
-
-test('springStep survives a huge frame time', () => {
-  const s = springStep(0, 50, 3, 10, 9);
-  assert.ok(Number.isFinite(s.pos) && Number.isFinite(s.vel));
-  near(s.pos, 3, 1e-6);
-});
+/* Where a release settles: the nearest card to where its speed would carry it. */
+import { momentumTarget } from '../js/cylinder.js';
 
 test('momentumTarget: a slow release settles on the nearest card, a flick carries on', () => {
   assert.equal(momentumTarget(2.4, 0.1), 2);
@@ -179,4 +146,90 @@ test('a strip\'s right edge is exactly the next strip\'s left edge', () => {
       }
     }
   }
+});
+
+/* The reference ("bend"). Measured on the real thing at 1440px: the visible
+   height of the carousel is 430px (the card) from the centre out to the edge of
+   the centre card and its gap, then climbs — slowly at first, then to ~0.35px
+   per px — to 581px at the screen edge. It depends on the screen x only, not on
+   which card is passing: the same heights were read at the same x after
+   dragging. Horizontally nothing is compressed (cards and the 27px gap keep
+   their flat width). So it is not a cylinder: it is a flat middle and a hyperbola. */
+import { bendParams, bendScale, easeStep } from '../js/cylinder.js';
+
+const MITO = bendParams({ halfWidth: 720, flat: 407, edgeScale: 581 / 430 });
+
+test('bend: dead flat across the centre card and its gap', () => {
+  for (const x of [0, 100, 380, 406, 407, -300, -407]) near(bendScale(x, MITO), 1);
+});
+
+test('bend: symmetric, rising, and exactly edgeScale at the screen edge', () => {
+  near(bendScale(720, MITO), 581 / 430, 1e-9);
+  near(bendScale(-720, MITO), bendScale(720, MITO));
+  let prev = 1;
+  for (let x = 408; x <= 720; x += 8) {
+    const v = bendScale(x, MITO);
+    assert.ok(v > prev, `not rising at x=${x}`);
+    prev = v;
+  }
+});
+
+test('bend: leaves the flat part tangentially, with no kink', () => {
+  assert.ok(bendScale(408, MITO) - 1 < 1e-4);
+  assert.ok(bendScale(420, MITO) - 1 < 0.002);
+});
+
+test('bend reproduces the heights measured on the reference, within 1.5%', () => {
+  // [distance from the centre in px, visible height / 430], read off a screenshot
+  const measured = [[440, 435], [480, 445], [520, 459], [560, 479], [600, 501], [640, 525], [680, 553], [720, 581]];
+  for (const [d, h] of measured) {
+    const got = bendScale(d, MITO);
+    assert.ok(Math.abs(got - h / 430) < 0.015, `x=${d}: ${got.toFixed(3)} vs ${(h / 430).toFixed(3)}`);
+  }
+});
+
+test('edgeScale 1 is flat everywhere, and a card that fills the screen has nothing to bend', () => {
+  const flat = bendParams({ halfWidth: 720, flat: 407, edgeScale: 1 });
+  for (const x of [0, 450, 720]) near(bendScale(x, flat), 1);
+  const full = bendParams({ halfWidth: 200, flat: 300, edgeScale: 1.4 });
+  for (const x of [0, 100, 200]) near(bendScale(x, full), 1);
+});
+
+test('bend strips: linear in x, contiguous to the bit, flat inside the flat zone', () => {
+  const spans = stripSpans({ width: 760, step: 4, offset: -380, radius: 1, focal: 1, mode: 'bend', bend: MITO });
+  for (let i = 1; i < spans.length; i++) assert.equal(spans[i].dx, spans[i - 1].dx2);
+  for (const sp of spans) near(sp.dw, sp.sw, 1e-9); // widths never compressed
+  for (const sp of spans.filter((s) => Math.abs(s.dx) < 400)) near(sp.scale, 1);
+});
+
+test('bend strips: a card far beyond the screen edge yields none', () => {
+  assert.equal(stripSpans({ width: 760, step: 4, offset: 5000, radius: 1, focal: 1, mode: 'bend', bend: MITO }).length, 0);
+  assert.equal(stripSpans({ width: 760, step: 4, offset: -5800, radius: 1, focal: 1, mode: 'bend', bend: MITO }).length, 0);
+});
+
+/* The reference's motion, measured by sampling the transform every frame: from
+   the first frame the card moves at its top speed and the remaining distance
+   decays exponentially, tau ≈ 0.22 s (99% of a 787px move in ~1 s), no
+   overshoot, no spring. */
+test('easeStep: the remaining distance decays by e per tau, exactly, for any frame time', () => {
+  near(easeStep(0, 1, 0.22, 0.22), 1 - Math.exp(-1), 1e-12);
+  let a = 0;
+  for (let i = 0; i < 60; i++) a = easeStep(a, 1, 1 / 60, 0.22);
+  near(a, easeStep(0, 1, 1, 0.22), 1e-9);
+});
+
+test('easeStep never overshoots and survives a huge frame time', () => {
+  let p = 0;
+  for (let i = 0; i < 400; i++) {
+    p = easeStep(p, 3, 1 / 60, 0.22);
+    assert.ok(p <= 3);
+  }
+  near(p, 3, 1e-6);
+  near(easeStep(0, 3, 100, 0.22), 3, 1e-9);
+  near(easeStep(5, 3, 0.1, 0.22), 3 + 2 * Math.exp(-0.1 / 0.22), 1e-12); // from the other side too
+});
+
+test('easeStep at the reference: 99% of a move in about a second', () => {
+  const t99 = -0.22 * Math.log(0.01);
+  assert.ok(t99 > 0.95 && t99 < 1.1, `${t99}`);
 });
