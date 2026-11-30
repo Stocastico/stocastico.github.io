@@ -29,7 +29,8 @@ const CARD_RADIUS = 16;
 const DRAG_SLOP = 6;
 const OMEGA = 10; // spring stiffness, rad/s: settles in about half a second
 const IDLE_MS = 110; // after the last wheel event, the carousel settles
-const DEFAULTS = { edgeAngle: 0.55, dim: 0.25 };
+const DEFAULTS = { edgeAngle: 0.55, dim: 0.25, cardFrac: 0.64 };
+const MAX_CARD = 1100; // px; past this a card is bigger than a 16:9 thumbnail can fill
 
 const mod = (a, n) => ((a % n) + n) % n;
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -39,6 +40,8 @@ export class CylinderCarousel {
      opts.mode:      'equidistant' (default) | 'tan'
      opts.edgeAngle: radians from the axis to the screen edge; the curvature (0.55)
      opts.dim:       0..1, how much the cards beside the centre are darkened (0.25)
+     opts.cardFrac:  the centre card's share of the width (0.64): how much of its
+                     neighbours shows. Wider card, less neighbour
      opts.maxDpr:    cap on the canvas's pixel ratio (1.5) */
   constructor(root, items, opts = {}) {
     this.root = root;
@@ -47,6 +50,7 @@ export class CylinderCarousel {
     this.mode = opts.mode === 'tan' ? 'tan' : 'equidistant';
     this.edgeAngle = opts.edgeAngle ?? DEFAULTS.edgeAngle;
     this.dimAmount = opts.dim ?? DEFAULTS.dim;
+    this.cardFrac = opts.cardFrac ?? DEFAULTS.cardFrac;
     this.maxDpr = opts.maxDpr ?? 1.5; // canvas cost scales with pixels; a photo this soft loses nothing
     this.pos = 0; // in items; 2.0 = item 2 dead centre; unbounded (it loops)
     this.vel = 0; // items per second
@@ -94,6 +98,7 @@ export class CylinderCarousel {
   set(opts) {
     if (opts.edgeAngle !== undefined) this.edgeAngle = opts.edgeAngle;
     if (opts.dim !== undefined) this.dimAmount = opts.dim;
+    if (opts.cardFrac !== undefined) this.cardFrac = opts.cardFrac;
     this._cards.clear();
     this._layout();
   }
@@ -154,9 +159,10 @@ export class CylinderCarousel {
     if (!W) return;
     this.dpr = Math.min(this.maxDpr, window.devicePixelRatio || 1);
     this.W = W;
-    // On a phone one card should own the screen; on a desktop the neighbours
-    // need room to show.
-    this.cardW = Math.round(W < 700 ? W * 0.74 : Math.min(760, W * 0.56));
+    // On a phone one card should own the screen. On a desktop the card is a
+    // share of the width, not a fixed size, so a wide screen does not turn the
+    // neighbours into the main event.
+    this.cardW = Math.round(W < 700 ? W * 0.74 : Math.min(MAX_CARD, W * this.cardFrac));
     this.cardH = Math.round((this.cardW * 9) / 16);
     this.pitch = this.cardW + GAP;
     // R = F: the cylinder's radius is the focal distance, and the screen edge
@@ -288,7 +294,7 @@ export class CylinderCarousel {
       const t = card.dim ? Math.min(1, Math.abs(dist)) : 0; // 0 at the centre, 1 a card away
       for (const sp of spans) {
         const X1 = Math.round((cx + sp.dx) * dpr);
-        const X2 = Math.round((cx + sp.dx + sp.dw) * dpr);
+        const X2 = Math.round((cx + sp.dx2) * dpr);
         if (X2 <= X1) continue;
         const dh = cardH * sp.scale * dpr;
         const dy = cy * dpr - dh / 2;

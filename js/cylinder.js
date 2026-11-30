@@ -42,19 +42,26 @@ export function cylinderScale(s, radius) {
 /* Slice a flat card into vertical strips and say where each one lands.
    `offset` is the arc length from straight ahead to the card's left edge.
    Each span: source x / width in the card, destination x (from the centre) /
-   width on screen, and the height multiplier at its middle. Strips that lie
+   right edge / width on screen, and the height multiplier at its middle. Strips that lie
    wholly beyond the visible arc are left out. */
 export function stripSpans({ width, step, offset, radius, focal, mode = 'tan' }) {
   const limit = radius * MAX_ANGLE;
   const out = [];
+  let prev = null; // the previous strip's right edge, handed on unchanged
   for (let sx = 0; sx < width; sx += step) {
     const sw = Math.min(step, width - sx);
     const s1 = offset + sx;
     const s2 = s1 + sw;
-    if (s1 >= limit || s2 <= -limit) continue;
-    const x1 = cylinderX(s1, radius, focal, mode);
+    if (s1 >= limit || s2 <= -limit) {
+      prev = null;
+      continue;
+    }
+    // One number is both this strip's right edge and the next one's left edge,
+    // so a renderer that rounds them to device pixels rounds them alike.
+    const x1 = prev ?? cylinderX(s1, radius, focal, mode);
     const x2 = cylinderX(s2, radius, focal, mode);
-    out.push({ sx, sw, dx: x1, dw: x2 - x1, scale: cylinderScale((s1 + s2) / 2, radius) });
+    out.push({ sx, sw, dx: x1, dx2: x2, dw: x2 - x1, scale: cylinderScale((s1 + s2) / 2, radius) });
+    prev = x2;
   }
   return out;
 }

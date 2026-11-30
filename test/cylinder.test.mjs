@@ -163,3 +163,20 @@ test('momentumTarget never jumps more than a few cards, however hard the flick',
   assert.equal(momentumTarget(0, 1000), 3);
   assert.equal(momentumTarget(0, -1000), -3);
 });
+
+/* The renderer snaps every strip edge to a device pixel. If the right edge of
+   one strip and the left edge of the next are two separately computed floats
+   that merely agree to 1e-13, a value sitting on a .5 boundary rounds one way
+   for one and the other way for its neighbour: a one-pixel gap (a dark line
+   through the card) or overlap. So a strip must hand over its right edge, and
+   the next strip's left edge must be that very number. */
+test('a strip\'s right edge is exactly the next strip\'s left edge', () => {
+  for (const mode of ['tan', 'equidistant']) {
+    for (const offset of [-300, -299.5, -123.25, 0.5, 17.1]) {
+      const spans = stripSpans({ width: 760, step: 4, offset, radius: R, focal: F, mode });
+      for (let i = 1; i < spans.length; i++) {
+        assert.equal(spans[i].dx, spans[i - 1].dx2, `gap at strip ${i}, offset ${offset}, ${mode}`);
+      }
+    }
+  }
+});
