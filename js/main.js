@@ -68,7 +68,7 @@ import { prefersReducedMotion, hasWebGLSupport, escapeHtml } from './utils.js';
 
 /* Card / list-item markup — shared with the static generator
    (scripts/generate-cards.mjs) so SSR and client markup never drift. */
-import { projectCardHtml, publicationsListLines, homepageProjects } from './render-cards.js';
+import { projectCardHtml, publicationsListLines, carouselItems } from './render-cards.js';
 
 /* Page-section markup (CV timeline + skills, UNESCO accordion, links grid) —
    shared with the same generator, for the same reason. These three pages used
@@ -210,8 +210,9 @@ function renderPublications(publications) {
   list.innerHTML = publicationsListLines(shown, { grouped: showAll }).join('');
 }
 
-/* Project cards — data source: PROJECTS (data/projects.js) */
-var PROJECTS_MAX_HOMEPAGE = 3;
+/* Project cards — data source: PROJECTS (data/projects.js). Used by
+   projects.html, which lists every project; the homepage has a carousel
+   instead (initProjectCarousel below). */
 
 /* Thin wrapper around the shared builder (kept for the public test surface). */
 function renderProjectCard(project, i, opts) {
@@ -222,44 +223,16 @@ function renderProjects(projects) {
   var grid = document.getElementById('projects-grid');
   if (!grid) return;
 
-  // On projects.html (listing page) the grid opts in via data-render="all"
-  // and shows every project. Elsewhere (homepage) we pick a random subset.
-  var showAll = grid.getAttribute && grid.getAttribute('data-render') === 'all';
-  var shown;
-  if (showAll) {
-    shown = projects;
-  } else {
-    /* Professional work only, filtered BEFORE the shuffle — otherwise a
-       personal project can (and did) take one of the three front-page slots.
-       generate-cards bakes the static homepage set through the same
-       homepageProjects() call, so this re-shuffle can't disagree with the HTML
-       a no-JS visitor or a crawler was served. */
-    var pool = homepageProjects(projects);
-    for (var i = pool.length - 1; i > 0; i--) {
-      var j = Math.floor(Math.random() * (i + 1));
-      var tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
-    }
-    shown = pool.slice(0, PROJECTS_MAX_HOMEPAGE);
-  }
-
-  /* Checked after filtering, not before: a homepage whose every entry is
-     personal has nothing to show and needs the empty state, same as no data. */
-  if (!shown.length) {
+  if (!projects || !projects.length) {
     grid.innerHTML = '<div class="projects-coming-soon" data-animate>Coming soon — projects will appear here.</div>';
     return;
   }
-  /* Heading rank follows the page, matching what generate-cards baked in:
-     projects.html goes <h1> Portfolio → cards, so they are h2; the homepage
-     puts them under an <h2> section title, so they are h3. Passing the wrong
-     one here would make the re-render disagree with the served HTML. */
-  var level = showAll ? 2 : 3;
-  grid.innerHTML = shown.map(function (p, i) {
-    return renderProjectCard(p, i, { level: level });
+  /* Heading rank matches what generate-cards baked into projects.html: the
+     page goes <h1> Portfolio → cards, so they are h2. Passing a different one
+     here would make the re-render disagree with the served HTML. */
+  grid.innerHTML = projects.map(function (p, i) {
+    return renderProjectCard(p, i, { level: 2 });
   }).join('');
-
-  /* No "View all projects" footer button: the section's intro prose already
-     links the full list, and unlike a JS-injected footer that link is in the
-     static HTML, so crawlers and no-JS visitors get it too. */
 }
 
 /* True when a project (its list of facet slugs) should be shown under the
@@ -542,8 +515,6 @@ export {
   renderPublications,
   renderProjects,
   renderProjectCard,
-  homepageProjects,
-  PROJECTS_MAX_HOMEPAGE,
   renderCV,
   renderSkills,
   setFooterYear,
@@ -596,6 +567,20 @@ if (typeof document !== 'undefined') {
     import('./masonry.js').then(({ initMasonry }) => {
       _disposables.push(initMasonry(projGrid));
     });
+  }
+  /* The homepage carousel (#projects-carousel, index.html only). Both modules
+     are dynamic, behind the element check, so no other page fetches the
+     canvas code or the project data for it. generate-cards has already put
+     every project in the element as plain cards; the carousel replaces them
+     with itself, built from the same data, so a visitor without JavaScript
+     keeps a working row of links. */
+  const projCarousel = document.getElementById('projects-carousel');
+  if (projCarousel) {
+    Promise.all([import('../data/projects.js'), import('./cylinder-carousel.js')])
+      .then(([{ PROJECTS }, { CylinderCarousel }]) => {
+        const carousel = new CylinderCarousel(projCarousel, carouselItems(PROJECTS));
+        _disposables.push({ destroy: () => carousel.destroy() });
+      });
   }
   const cvTimeline = document.getElementById('cv-timeline');
   const cvSkills = document.getElementById('cv-skills');

@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 
 import { renderAll, TARGETS } from '../scripts/generate-cards.mjs';
-import { PROJECT_KINDS, homepageProjects, assertProjectKinds } from '../js/render-cards.js';
+import { PROJECT_KINDS, assertProjectKinds } from '../js/render-cards.js';
 import { PROJECTS } from '../data/projects.js';
 import { PUBLICATIONS } from '../data/publications.js';
 import { CV_CAREER, CV_EDUCATION, CV_SKILLS } from '../data/cv.js';
@@ -73,41 +73,35 @@ test('generate-cards: the About stats match the data they are drawn from', () =>
     + 'tolerated for the January rollover). Run `npm run generate-cards`.');
 });
 
-test('generate-cards: homepage ships the 3 newest work project cards statically', () => {
+test('generate-cards: the homepage ships every project statically, as the carousel\'s no-JS fallback', () => {
   const html = read('index.html');
-  for (const p of homepageProjects(PROJECTS).slice(0, 3)) {
-    assert.ok(html.includes(p.title), `index.html missing static project card: ${p.title}`);
+  for (const p of PROJECTS) {
+    assert.ok(html.includes(`href="${p.url}"`), `index.html missing static project card: ${p.id}`);
   }
 });
 
 /* ── kind ─────────────────────────────────────────────────────────────────
    The invariant below is the kind that is invisible once it breaks: a
-   personal project on the homepage renders a perfectly good-looking page,
-   just with the wrong three cards. Nothing errors, nothing looks broken. */
+   forgotten kind renders a perfectly good-looking page with a project quietly
+   unbadged (or wrongly badged). Nothing errors, nothing looks broken. */
 
 test('every project declares a valid kind', () => {
   assert.doesNotThrow(() => assertProjectKinds(PROJECTS));
 });
 
-test('generate-cards: no personal project reaches the homepage', () => {
+test('generate-cards: personal projects reach the homepage too, and only they are badged', () => {
   const personal = PROJECTS.filter((p) => p.kind === 'personal');
   assert.ok(personal.length >= 1, 'expected at least one personal project to guard against');
-
-  /* Checked against the committed HTML, not against homepageProjects() — a bug
-     in the filter would make a test that reuses it pass while the shipped page
-     is wrong. This asserts what a visitor is actually served. */
   const html = read('index.html');
   const start = html.indexOf('<!-- generated:project-cards -->');
   const end = html.indexOf('<!-- /generated:project-cards -->');
   assert.ok(start !== -1 && end > start, 'index.html: project-cards markers missing');
   const block = html.slice(start, end);
-
   for (const p of personal) {
-    assert.ok(!block.includes(p.title),
-      `index.html shows personal project "${p.id}" — the homepage is work only`);
-    assert.ok(!block.includes(p.url),
-      `index.html links personal project "${p.id}" — the homepage is work only`);
+    assert.ok(block.includes(`href="${p.url}"`), `index.html does not show personal project "${p.id}"`);
   }
+  assert.equal((block.match(/class="project-card__kind"/g) || []).length, personal.length,
+    'the homepage should badge exactly the personal projects');
 });
 
 test('generate-cards: projects.html badges the personal projects and only those', () => {

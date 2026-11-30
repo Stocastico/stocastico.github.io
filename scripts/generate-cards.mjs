@@ -22,7 +22,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import {
-  projectCardHtml, publicationsListLines, homepageProjects, assertProjectKinds,
+  projectCardHtml, publicationsListLines, assertProjectKinds,
 } from '../js/render-cards.js';
 import {
   cvTimelineLines, cvSkillsLines, unescoAccordionLines, unescoTotalLines, linksGridLines,
@@ -50,8 +50,6 @@ if (args.includes('--help') || args.includes('-h')) {
   process.stdout.write('Usage: node scripts/generate-cards.mjs [--dry-run]\n');
   process.exit(0);
 }
-
-const HOMEPAGE_PROJECTS = 3;
 
 /* Replace the lines between <!-- name --> and <!-- /name -->, preserving the
    indentation the start marker sits at. `lines` is an array of HTML strings,
@@ -96,12 +94,12 @@ function publicationsJsonLd() {
 /* file → { markerName: () => string[] } */
 const TARGETS = {
   'index.html': {
-    /* Professional work only, and filtered BEFORE the cap — the homepage is a
-       shop window. renderProjects() in js/main.js re-shuffles this same set on
-       load; if only one of the two filtered, a no-JS visitor and a JS visitor
-       would see different portfolios. Both call homepageProjects(). */
+    /* Every project, newest first: the no-JS and crawler fallback for the
+       homepage carousel, which js/main.js builds from the same data
+       (carouselItems) and which replaces these cards on load. They are real
+       links, so a visitor without JavaScript gets a scroll-snap row of them. */
     'generated:project-cards': () =>
-      homepageProjects(PROJECTS).slice(0, HOMEPAGE_PROJECTS).map((p, i) => projectCardHtml(p, i)),
+      PROJECTS.map((p, i) => projectCardHtml(p, i)),
     'generated:publication-items': () =>
       publicationsListLines(PUBLICATIONS.filter((p) => p.featured), { grouped: false }),
     'generated:contact-email': () => contactEmailLines(CONTACT_EMAIL),
