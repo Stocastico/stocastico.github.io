@@ -2522,29 +2522,77 @@ a.edit-clip-body:focus-visible {
   border-left-width: 3px;
 }
 
-/* Places carry a waveform, as an audio track does under the picture. The
-   bars only darken the fill a little, so the city name keeps its contrast. */
-.edit-lane[data-lane='places'] .edit-clip-body {
-  background-image: repeating-linear-gradient(90deg,
-    rgb(var(--shadow-rgb) / 0.14) 0 2px, transparent 2px 5px);
+/* Papers: the edit's audio track. A waveform built by the generator, loud in
+   the years with many papers and silent in the years with none, and over it
+   one invisible slice of the year per paper, which is what the pointer finds:
+   hovering it lights the slice and names the paper. The tooltip is hover
+   only — 37 more tab stops inside the edit would cost a keyboard user far
+   more than it gives; the same papers are a list a screen reader reads, and
+   the lane name links to the publications page. */
+.edit-wave {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+
+  svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  path {
+    fill: none;
+    stroke: var(--lane);
+    stroke-width: 1.25px;
+    vector-effect: non-scaling-stroke;
+  }
 }
 
-/* Papers: one mark per paper, grouped in the year they came out. */
-.edit-papers {
+.edit-paper {
   position: absolute;
   left: calc(var(--clip-at) * 1%);
   width: calc(var(--clip-len) * 1%);
   height: 100%;
+}
 
-  &::before {
-    content: '';
-    position: absolute;
-    left: 50%;
-    top: 20%;
-    bottom: 20%;
-    width: calc(var(--papers) * 5px - 2px);
-    transform: translateX(-50%);
-    background: repeating-linear-gradient(90deg, var(--lane) 0 3px, transparent 3px 5px);
+@media (hover: hover) {
+  .edit-paper:hover {
+    z-index: 3;
+    background: color-mix(in oklch, var(--lane) 22%, transparent);
+    box-shadow: inset 0 0 0 1px var(--lane);
+
+    &::after {
+      content: attr(data-year) '\A' attr(data-title) '\A' attr(data-venue);
+      position: absolute;
+      bottom: calc(100% + 0.6rem);
+      left: 50%;
+      translate: -50% 0;
+      width: max-content;
+      max-width: 22rem;
+      padding: 0.6rem 0.8rem;
+      border: 1px solid var(--lane);
+      border-radius: var(--r-sm);
+      background: var(--bg);
+      box-shadow: var(--elev-2);
+      font-family: var(--font-ui);
+      font-size: 0.82rem;
+      font-weight: 500;
+      line-height: 1.4;
+      color: var(--text);
+      white-space: pre-line;
+      pointer-events: none;
+    }
+  }
+
+  .edit-paper.is-start:hover::after {
+    left: 0;
+    translate: none;
+  }
+
+  .edit-paper.is-end:hover::after {
+    left: auto;
+    right: 0;
+    translate: none;
   }
 }
 
@@ -2762,6 +2810,11 @@ a.edit-clip-body:focus-visible {
     }
 
     /* Keyboard focus anywhere in the edit: back to the whole-edit layout. */
+    /* The track is three screens wide here, so the bars are ~5px apart. */
+    .edit-wave path {
+      stroke-width: 2.25px;
+    }
+
     .edit-pin:has(:focus-visible) {
       height: auto;
 

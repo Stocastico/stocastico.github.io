@@ -15,6 +15,7 @@ import { spanOf, packRows, careerEditLines, timelineBounds } from '../scripts/li
 import { CV_CAREER, CV_EDUCATION, CV_PLACES, CV_TIMELINE_PROJECTS } from '../data/cv.js';
 import { PROJECTS } from '../data/projects.js';
 import { PUBLICATIONS } from '../data/publications.js';
+import { escapeHtml } from '../js/utils.js';
 
 const DATA = { career: CV_CAREER, education: CV_EDUCATION, places: CV_PLACES, projects: PROJECTS, timelineProjects: CV_TIMELINE_PROJECTS, publications: PUBLICATIONS };
 
@@ -79,9 +80,49 @@ test('careerEditLines: timeline-only projects (no page yet) are clips without a 
   }
 });
 
-test('careerEditLines: one paper tick per publication, grouped by year', () => {
-  const counts = [...html.matchAll(/data-papers="(\d+)"/g)].map((m) => Number(m[1]));
-  assert.equal(counts.reduce((a, b) => a + b, 0), PUBLICATIONS.length);
+test('careerEditLines: the papers lane names every publication, inside its year', () => {
+  /* The lane is an audio track: a waveform loud where the papers are and
+     silent where there are none. The picture is aria-hidden; what carries the
+     papers is one list item each, with its year, title and venue (the hover
+     tooltip reads the same attributes). */
+  const items = [...html.matchAll(/<li class="edit-paper[^"]*" style="--clip-at: ([\d.]+); --clip-len: ([\d.]+)" data-year="(\d{4})" data-title="([^"]*)" data-venue="([^"]*)">/g)];
+  assert.equal(items.length, PUBLICATIONS.length, 'one item per paper');
+  const { start, end } = timelineBounds(DATA);
+  const span = end - start + 1; // the ruler runs one empty year past the present
+  for (const p of PUBLICATIONS) {
+    const m = items.find((it) => it[4] === escapeHtml(p.title));
+    assert.ok(m, `${p.title} is not on the papers lane`);
+    assert.equal(m[3], String(p.year));
+    const at = Number(m[1]), len = Number(m[2]);
+    const yearAt = ((Number(p.year) - start) / span) * 100;
+    assert.ok(at >= yearAt - 0.001 && at + len <= yearAt + 100 / span + 0.001, `${p.title} sits outside ${p.year}`);
+  }
+});
+
+test('careerEditLines: the papers waveform is loud where papers are and silent where none are', () => {
+  const svg = html.match(/<svg class="edit-wave"[^>]*viewBox="0 0 (\d+) 100"[^>]*>([\s\S]*?)<\/svg>/);
+  assert.ok(svg, 'no waveform on the papers lane');
+  assert.match(html, /<li class="edit-wave" aria-hidden="true">/, 'the waveform is decoration: aria-hidden');
+  assert.doesNotMatch(svg[2], /fill=|stroke=|#[0-9a-f]{3,6}\b/i, 'paint belongs in css/styles.css');
+  const W = Number(svg[1]);
+  const { start, end } = timelineBounds(DATA);
+  const span = end - start + 1;
+  /* Bar heights per year, read back from the path: "M x top v height". */
+  const bars = [...svg[2].matchAll(/M(\d+) (\d+)v(\d+)/g)].map((m) => ({ year: start + (Number(m[1]) / W) * span, h: Number(m[3]) }));
+  assert.ok(bars.length > 300, `only ${bars.length} bars`);
+  const loudest = (y) => Math.max(0, ...bars.filter((b) => Math.floor(b.year) === y).map((b) => b.h));
+  const years = new Set(PUBLICATIONS.map((p) => Number(p.year)));
+  for (const y of years) assert.ok(loudest(y) >= 30, `${y} has papers but its loudest bar is ${loudest(y)}`);
+  for (let y = start; y < end; y++) {
+    if (years.has(y) || years.has(y - 1) || years.has(y + 1)) continue;
+    assert.ok(loudest(y) <= 6, `${y} has no papers near it but its loudest bar is ${loudest(y)}`);
+  }
+  /* A busy year reads as more signal than a single paper. */
+  const energy = (y) => bars.filter((b) => Math.floor(b.year) === y).reduce((a, b) => a + b.h, 0);
+  const counts = {}; for (const p of PUBLICATIONS) counts[p.year] = (counts[p.year] || 0) + 1;
+  const busiest = Number(Object.entries(counts).sort((a, b) => b[1] - a[1])[0][0]);
+  const single = Number(Object.entries(counts).find(([, n]) => n === 1)[0]);
+  assert.ok(energy(busiest) > 1.5 * energy(single), `${busiest} (${counts[busiest]} papers) is not louder than ${single} (1 paper)`);
 });
 
 test('careerEditLines: every clip sits inside the ruler', () => {

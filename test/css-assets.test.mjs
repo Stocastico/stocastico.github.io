@@ -28,7 +28,6 @@ const RUNTIME_VARS = new Set([
   '--clip-at',          // inline style from scripts/lib/career-edit.mjs (#191):
   '--clip-len',         //   where each clip sits on the career timeline
   '--clip-row',
-  '--papers',
   '--track-rows',
   '--edit-rows',
   '--now-at',           //   and where the present is on it
