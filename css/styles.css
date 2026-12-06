@@ -2523,7 +2523,9 @@ a.edit-clip-body:focus-visible {
 }
 
 /* Papers: the edit's audio track. A waveform built by the generator, loud in
-   the years with many papers and silent in the years with none, and over it
+   the years with many papers and silent in the years with none, drawn the
+   way an editor draws a sound file: filled peaks mirrored round a hairline
+   zero line, a solid RMS core inside them. Over it
    one invisible slice of the year per paper, which is what the pointer finds:
    hovering it lights the slice and names the paper. The tooltip is hover
    only — 37 more tab stops inside the edit would cost a keyboard user far
@@ -2540,10 +2542,19 @@ a.edit-clip-body:focus-visible {
     height: 100%;
   }
 
-  path {
+  /* The <use> halves inherit their fill from these same classes. */
+  .edit-wave-peak {
+    fill: color-mix(in oklch, var(--lane) 50%, transparent);
+  }
+
+  .edit-wave-rms {
+    fill: var(--lane);
+  }
+
+  .edit-wave-zero {
     fill: none;
-    stroke: var(--lane);
-    stroke-width: 1.25px;
+    stroke: color-mix(in oklch, var(--lane) 60%, transparent);
+    stroke-width: 1px;
     vector-effect: non-scaling-stroke;
   }
 }
@@ -2811,10 +2822,6 @@ a.edit-clip-body:focus-visible {
 
     /* Keyboard focus anywhere in the edit: back to the whole-edit layout. */
     /* The track is three screens wide here, so the bars are ~5px apart. */
-    .edit-wave path {
-      stroke-width: 2.25px;
-    }
-
     .edit-pin:has(:focus-visible) {
       height: auto;
 

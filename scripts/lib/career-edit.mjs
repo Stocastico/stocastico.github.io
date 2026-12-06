@@ -102,12 +102,18 @@ function hashString(s) {
   return h >>> 0;
 }
 
-export const WAVE_W = 2000; // viewBox width; the height is 100
-const WAVE_BARS = 720;
+export const WAVE_W = 2000; // viewBox width; the height is 100, the zero line at 50
+const WAVE_STEP = 2;        // one sample every 2 units: 1000 across the edit
+const WAVE_HALF = 46;       // the loudest a sample may be, up from the zero line
 
-/* One burst of signal per paper, centred in its slice of the year; the bars
-   are the bursts summed, with a little jitter, and a faint floor of room
-   noise where there is nothing — up to the present, not past it. */
+/* The papers lane as a sound file: one burst of signal per paper, centred in
+   its slice of the year, summed into an envelope, so a busy year is loud and
+   a year with nothing is the noise floor. Drawn the way an editor draws audio:
+   jagged peaks round a zero line, and inside them a steadier RMS core that
+   wanders slowly and trembles a little, as a level meter does.
+   Returns the amplitude of each sample (0..WAVE_HALF); both halves of the
+   picture are the same numbers, mirrored. Seeded from the titles, so the same
+   data draws the same wave and the drift guard holds. */
 export function papersWave(publications, { start, span, now }) {
   const byYear = new Map();
   for (const p of publications) {
@@ -124,20 +130,37 @@ export function papersWave(publications, { start, span, now }) {
     }));
   }
   const rand = mulberry32(hashString(publications.map((p) => p.title).join('|')));
-  const bars = [];
-  for (let i = 0; i < WAVE_BARS; i++) {
-    const x = Math.round(((i + 0.5) / WAVE_BARS) * WAVE_W);
+  const peak = [];
+  const rms = [];
+  let slow = 0.8; // a slowly wandering level, so the core breathes rather than buzzes
+  for (let x = WAVE_STEP; x <= WAVE_W; x += WAVE_STEP) {
     const year = start + (x / WAVE_W) * span;
     if (year > now) break;
-    let a = 0;
-    for (const b of bursts) a += b.gain * Math.exp(-(((year - b.at) / b.width) ** 2));
-    const loud = Math.min(1, a);
-    const h = loud > 0.05
-      ? Math.max(4, Math.round(loud * (0.4 + 0.6 * rand()) * 88))
-      : Math.round(1 + rand() * 3);
-    bars.push(`M${x} ${50 - Math.ceil(h / 2)}v${h}`);
+    let e = 0;
+    for (const b of bursts) e += b.gain * Math.exp(-(((year - b.at) / b.width) ** 2));
+    const env = Math.min(1, e);
+    slow += (0.3 + 0.7 * rand() - slow) * 0.18;
+    /* Peaks skew high and drop out now and then, like speech; the floor is a
+       hair of room noise either side of the line. */
+    const p = Math.max(env * (0.25 + 0.75 * rand() ** 0.55) * WAVE_HALF, 0.4 + rand() * 1.1);
+    const r = Math.min(p * 0.85, Math.max(env * (slow * 0.5 + 0.18 * rand()) * WAVE_HALF, 0.3));
+    peak.push(Math.round(p));
+    rms.push(Math.round(r));
   }
-  return bars.join('');
+  return { peak, rms };
+}
+
+/* One half of the waveform as a closed path: from the zero line, one relative
+   step per sample, back down to the line. The other half is a <use> of it. */
+function halfPath(amps) {
+  let d = 'M0 50';
+  let prev = 0;
+  for (const a of amps) {
+    const dy = prev - a;
+    d += `l${WAVE_STEP}${dy < 0 ? dy : ' ' + dy}`;
+    prev = a;
+  }
+  return d + 'V50Z';
 }
 
 function papersLane(publications, { start, end, span, pct }) {
@@ -158,8 +181,17 @@ function papersLane(publications, { start, end, span, pct }) {
         + `<span class="visually-hidden">${y}: ${escapeHtml(p.title)}${p.venue ? `, ${escapeHtml(p.venue)}` : ''}</span></li>`);
     });
   }
-  const d = papersWave(publications, { start, span, now: end });
-  items.push(`<li class="edit-wave" aria-hidden="true"><svg class="edit-wave" viewBox="0 0 ${WAVE_W} 100" preserveAspectRatio="none" focusable="false"><path d="${d}"/></svg></li>`);
+  const { peak, rms } = papersWave(publications, { start, span, now: end });
+  const endX = peak.length * WAVE_STEP;
+  const mirror = 'transform="matrix(1 0 0 -1 0 100)"';
+  items.push('<li class="edit-wave" aria-hidden="true">'
+    + `<svg class="edit-wave-svg" viewBox="0 0 ${WAVE_W} 100" preserveAspectRatio="none" focusable="false">`
+    + `<path class="edit-wave-zero" d="M0 50H${endX}"/>`
+    + `<path class="edit-wave-peak" id="edit-wave-peak" d="${halfPath(peak)}"/>`
+    + `<use class="edit-wave-peak" href="#edit-wave-peak" ${mirror}/>`
+    + `<path class="edit-wave-rms" id="edit-wave-rms" d="${halfPath(rms)}"/>`
+    + `<use class="edit-wave-rms" href="#edit-wave-rms" ${mirror}/>`
+    + '</svg></li>');
   return items;
 }
 

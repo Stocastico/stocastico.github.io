@@ -99,26 +99,53 @@ test('careerEditLines: the papers lane names every publication, inside its year'
   }
 });
 
-test('careerEditLines: the papers waveform is loud where papers are and silent where none are', () => {
-  const svg = html.match(/<svg class="edit-wave"[^>]*viewBox="0 0 (\d+) 100"[^>]*>([\s\S]*?)<\/svg>/);
+/* Read one half of the waveform back from its path: "M0 50" then one
+   "l<dx> <dy>" step per sample, the y measured up from the zero line. */
+function readHalf(d) {
+  const m = d.match(/^M0 50((?:l\d+ ?-?\d+)+)V50Z$/);
+  assert.ok(m, `not a closed half-waveform: ${d.slice(0, 40)}…`);
+  let x = 0, y = 50;
+  return [...m[1].matchAll(/l(\d+) ?(-?\d+)/g)].map((s) => {
+    x += Number(s[1]); y += Number(s[2]);
+    return { x, a: 50 - y };
+  });
+}
+
+test('careerEditLines: the papers lane is drawn like an audio track', () => {
+  /* Filled, mirrored round a zero line, an RMS core inside the peaks: the
+     picture of a sound file every editor draws, not a row of bars. */
+  const svg = html.match(/<svg class="edit-wave-svg"[^>]*viewBox="0 0 (\d+) 100"[^>]*>([\s\S]*?)<\/svg>/);
   assert.ok(svg, 'no waveform on the papers lane');
   assert.match(html, /<li class="edit-wave" aria-hidden="true">/, 'the waveform is decoration: aria-hidden');
   assert.doesNotMatch(svg[2], /fill=|stroke=|#[0-9a-f]{3,6}\b/i, 'paint belongs in css/styles.css');
+  const body = svg[2];
+  assert.match(body, /<path class="edit-wave-zero" d="M0 50H\d+"\/>/, 'no zero line');
+  for (const layer of ['peak', 'rms']) {
+    assert.match(body, new RegExp(`<path class="edit-wave-${layer}" id="edit-wave-${layer}" d="[^"]+"/>`), `no ${layer} layer`);
+    assert.match(body, new RegExp(`<use class="edit-wave-${layer}" href="#edit-wave-${layer}" transform="matrix\\(1 0 0 -1 0 100\\)"/>`), `the ${layer} layer is not mirrored`);
+  }
+});
+
+test('careerEditLines: the papers waveform is loud where papers are and silent where none are', () => {
+  const svg = html.match(/<svg class="edit-wave-svg"[^>]*viewBox="0 0 (\d+) 100"[^>]*>([\s\S]*?)<\/svg>/);
   const W = Number(svg[1]);
+  const peak = readHalf(svg[2].match(/class="edit-wave-peak" id="edit-wave-peak" d="([^"]+)"/)[1]);
+  const rms = readHalf(svg[2].match(/class="edit-wave-rms" id="edit-wave-rms" d="([^"]+)"/)[1]);
+  assert.ok(peak.length >= 800, `only ${peak.length} samples: a waveform is dense`);
+  assert.equal(rms.length, peak.length);
+  rms.forEach((r, i) => assert.ok(r.a <= peak[i].a && r.a >= 0, `RMS outside the peaks at x=${r.x}`));
   const { start, end } = timelineBounds(DATA);
   const span = end - start + 1;
-  /* Bar heights per year, read back from the path: "M x top v height". */
-  const bars = [...svg[2].matchAll(/M(\d+) (\d+)v(\d+)/g)].map((m) => ({ year: start + (Number(m[1]) / W) * span, h: Number(m[3]) }));
-  assert.ok(bars.length > 300, `only ${bars.length} bars`);
-  const loudest = (y) => Math.max(0, ...bars.filter((b) => Math.floor(b.year) === y).map((b) => b.h));
+  const samples = peak.map((s) => ({ year: start + (s.x / W) * span, a: s.a }));
+  const loudest = (y) => Math.max(0, ...samples.filter((s) => Math.floor(s.year) === y).map((s) => s.a));
   const years = new Set(PUBLICATIONS.map((p) => Number(p.year)));
-  for (const y of years) assert.ok(loudest(y) >= 30, `${y} has papers but its loudest bar is ${loudest(y)}`);
+  for (const y of years) assert.ok(loudest(y) >= 25, `${y} has papers but peaks at ${loudest(y)}`);
   for (let y = start; y < end; y++) {
     if (years.has(y) || years.has(y - 1) || years.has(y + 1)) continue;
-    assert.ok(loudest(y) <= 6, `${y} has no papers near it but its loudest bar is ${loudest(y)}`);
+    assert.ok(loudest(y) <= 3, `${y} has no papers near it but peaks at ${loudest(y)}`);
   }
   /* A busy year reads as more signal than a single paper. */
-  const energy = (y) => bars.filter((b) => Math.floor(b.year) === y).reduce((a, b) => a + b.h, 0);
+  const energy = (y) => samples.filter((s) => Math.floor(s.year) === y).reduce((a, s) => a + s.a, 0);
   const counts = {}; for (const p of PUBLICATIONS) counts[p.year] = (counts[p.year] || 0) + 1;
   const busiest = Number(Object.entries(counts).sort((a, b) => b[1] - a[1])[0][0]);
   const single = Number(Object.entries(counts).find(([, n]) => n === 1)[0]);
