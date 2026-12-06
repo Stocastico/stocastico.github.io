@@ -212,6 +212,36 @@ export function initBackToTop() {
 }
 
 /* ═══════════════════════════════════════════════════════════
+   PAPERS LANE TOOLTIPS (homepage career timeline)
+   The generator marks the papers at either end of the ruler .is-start /
+   .is-end so their tooltip opens inwards — right with no JS, and right on a
+   phone, where the edit does not move. On a desktop it scrubs, so where a
+   paper is on screen depends on the scroll: one mid-ruler can sit just right
+   of the opaque lane names, and its centred tooltip opened under them, or at
+   the window's edge and ran off it. On hover, pick the side from where the
+   paper is now. CSS draws the tooltip; this only chooses its side.
+   ═══════════════════════════════════════════════════════════ */
+export function initPaperTips() {
+  const lane = document.querySelector('#career .edit-lane[data-lane="papers"]');
+  if (!lane) return;
+  const names = lane.querySelector('.edit-lane-name');
+  const bag = listenerBag();
+  bag.on(lane, 'pointerover', (e) => {
+    const paper = e.target && e.target.closest ? e.target.closest('.edit-paper') : null;
+    if (!paper) return;
+    const r = paper.getBoundingClientRect();
+    const mid = r.left + r.width / 2;
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    const half = 11 * rem + 8; // half the tooltip's 22rem cap, and a margin
+    const floor = names ? names.getBoundingClientRect().right : 0;
+    const start = mid - half < floor;
+    paper.classList.toggle('is-start', start);
+    paper.classList.toggle('is-end', !start && mid + half > window.innerWidth);
+  });
+  return bag.teardown;
+}
+
+/* ═══════════════════════════════════════════════════════════
    TOAST NOTIFICATION
    ═══════════════════════════════════════════════════════════ */
 export function showToast(message) {

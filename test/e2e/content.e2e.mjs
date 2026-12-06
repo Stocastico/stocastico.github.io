@@ -1236,3 +1236,54 @@ describe('globe fallback (reduced motion)', () => {
     } finally { await page.close(); }
   });
 });
+
+/* The papers lane's hover tooltip opens towards the room it has on screen.
+   Its side used to be decided at build time from where the paper sits in the
+   ruler, but on a desktop the edit scrubs, so a paper in the middle of the
+   ruler can be just right of the (opaque, sticky) lane names — and a tooltip
+   centred on it opened half underneath them. */
+describe('papers lane tooltip', () => {
+  const tipBox = (page, i) => page.evaluate((idx) => {
+    const el = document.querySelectorAll('#career .edit-paper')[idx];
+    const r = el.getBoundingClientRect();
+    const cs = getComputedStyle(el, '::after');
+    const w = parseFloat(cs.width) + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + 2;
+    let left = r.left + parseFloat(cs.left);
+    if (cs.left === 'auto') left = r.right - parseFloat(cs.right) - w;
+    const t = cs.translate.split(' ')[0];
+    if (t.endsWith('%')) left += (parseFloat(t) / 100) * w;
+    else if (t !== 'none') left += parseFloat(t);
+    const names = document.querySelector('#career .edit-lane[data-lane="papers"] .edit-lane-name').getBoundingClientRect();
+    return { left, right: left + w, namesRight: names.right, vw: innerWidth, content: cs.content };
+  }, i);
+
+  test('desktop scrub: a tooltip never opens under the lane names or off the window', async () => {
+    const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop });
+    try {
+      await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
+      const top = await page.$eval('#career .edit-pin', (el) => el.getBoundingClientRect().top + scrollY);
+      for (const f of [0.6, 1.4]) {
+        await page.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), top + VIEWPORTS.desktop.height * f);
+        await page.waitForTimeout(900);
+        /* The paper just right of the names, and the one nearest the right edge. */
+        const picks = await page.$$eval('#career .edit-paper', (els) => {
+          const names = document.querySelector('#career .edit-lane[data-lane="papers"] .edit-lane-name').getBoundingClientRect().right;
+          const vis = els.map((e, i) => ({ i, r: e.getBoundingClientRect() })).filter(({ r }) => r.left >= names + 2 && r.right <= innerWidth - 2);
+          return vis.length ? [vis[0].i, vis[vis.length - 1].i] : [];
+        });
+        assert.ok(picks.length, `no paper on screen at ${f}`);
+        for (const i of picks) {
+          const box = await page.$$eval('#career .edit-paper', (els, idx) => {
+            const r = els[idx].getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+          }, i);
+          await page.mouse.move(box.x, box.y);
+          await page.waitForTimeout(150);
+          const t = await tipBox(page, i);
+          assert.notEqual(t.content, 'none', 'no tooltip on hover');
+          assert.ok(t.left >= t.namesRight - 1, `paper ${i}'s tooltip opens under the lane names (${Math.round(t.left)} < ${Math.round(t.namesRight)})`);
+          assert.ok(t.right <= t.vw + 1, `paper ${i}'s tooltip runs off the window (${Math.round(t.right)} > ${t.vw})`);
+        }
+      }
+    } finally { await page.close(); }
+  });
+});

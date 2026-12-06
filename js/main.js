@@ -105,6 +105,7 @@ import {
   initMobileMenu,
   initCmdTriggerHint,
   showToast,
+  initPaperTips,
 } from './ui.js';
 
 /* ═══════════════════════════════════════════════════════════
@@ -603,6 +604,7 @@ if (typeof document !== 'undefined') {
   initContactCopy();
   _pushTeardown(initBackToTop());
   _pushTeardown(initCommandPalette());
+  _pushTeardown(initPaperTips());
   initCmdTriggerHint();
   initTaglineReveal();
 
