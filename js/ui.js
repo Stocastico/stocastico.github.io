@@ -276,8 +276,6 @@ export function initCommandPalette() {
     projects: glyph('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/>'),
     paper:    glyph('<path d="M6 3h8l4 4v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/>'
                     + '<path d="M14 3v5h4"/><path d="M8 13h7M8 17h4"/>'),
-    papers:   glyph('<path d="M9 3h6l4 4v11a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/>'
-                    + '<path d="M15 3v5h4"/><path d="M5 7v12a2 2 0 0 0 2 2h9"/>'),
     cv:       glyph('<rect x="3" y="7" width="18" height="13" rx="2"/>'
                     + '<path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/><path d="M3 12h18"/>'),
     places:   glyph('<path d="M12 21s7-6.5 7-11a7 7 0 1 0-14 0c0 4.5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>'),
@@ -291,8 +289,7 @@ export function initCommandPalette() {
     { id: 'about',        label: 'About',        hint: 'Hello there!', icon: ICONS.about },
     { id: 'now',          label: 'Now',           hint: 'What I’m up to lately', href: '/now.html', icon: ICONS.now },
     { id: 'projects',     label: 'Projects',      hint: 'What I’ve been building', href: '/projects.html', icon: ICONS.projects },
-    { id: 'publications', label: 'Publications',  hint: 'Selected papers', icon: ICONS.paper },
-    { id: 'all-publications', label: 'All publications', hint: 'Full paper list', href: '/publications.html', icon: ICONS.papers },
+    { id: 'publications', label: 'Publications',  hint: 'Full paper list', href: '/publications.html', icon: ICONS.paper },
     { id: 'cv',           label: 'CV',            hint: 'Experience & Education', href: '/cv.html', icon: ICONS.cv },
     { id: 'places',       label: 'Places',        hint: 'Where I’ve been', icon: ICONS.places },
     { id: 'links',        label: 'Links',         hint: 'Blogs & sites I follow', href: '/links.html', icon: ICONS.links },

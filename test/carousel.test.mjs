@@ -84,7 +84,7 @@ test('index.html: the cards sit inside the carousel host, which is what the scri
 
 test('index.html: the section copy no longer describes the old three random work cards', () => {
   const html = read('index.html');
-  const sec = html.slice(html.indexOf('id="projects"'), html.indexOf('id="publications"'));
+  const sec = html.slice(html.indexOf('id="projects"'), html.indexOf('id="places"'));
   assert.doesNotMatch(sec, /picked at random|Three projects|random/i);
   assert.doesNotMatch(sec, /work only|kind: 'work'/i, 'a comment still says the homepage is work only');
   assert.match(sec, /<p class="section-subtitle">[^<]*projects/i, 'the subtitle should say what the carousel holds');

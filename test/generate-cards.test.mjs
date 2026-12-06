@@ -171,13 +171,13 @@ test('new-project.js and render-cards.js agree on the valid kinds', () => {
   assert.deepEqual(SCRIPT_KINDS, PROJECT_KINDS);
 });
 
-test('generate-cards: homepage ships the featured publications statically', () => {
+/* "On paper" left the homepage: the papers are the timeline's waveform now,
+   and the full list is publications.html. Nothing may bake them back in. */
+test('generate-cards: the homepage no longer carries a publications section', () => {
   const html = read('index.html');
-  const featured = PUBLICATIONS.filter((p) => p.featured);
-  assert.ok(featured.length >= 1, 'expected at least one featured publication');
-  for (const pub of featured) {
-    assert.ok(html.includes(pub.title), `index.html missing featured paper: ${pub.title}`);
-  }
+  assert.ok(!html.includes('id="publications"'), 'index.html still has #publications');
+  assert.ok(!html.includes('generated:publication-items'), 'index.html still has a publication-items block');
+  assert.match(html, /href="\/?publications\.html"/, 'the homepage must still link the full list');
 });
 
 test('generate-cards: projects.html lists every project statically', () => {

@@ -197,17 +197,9 @@ function renderPublications(publications) {
   const list = document.getElementById('publications-list');
   if (!list) return;
 
-  /* publications.html opts in via data-render="all" and lists every paper;
-     the homepage shows the featured subset (falling back to the newest 3). */
-  const showAll = list.getAttribute && list.getAttribute('data-render') === 'all';
-  let shown;
-  if (showAll) {
-    shown = publications;
-  } else {
-    const featured = publications.filter((p) => p && p.featured);
-    shown = featured.length ? featured : publications.slice(0, 3);
-  }
-  list.innerHTML = publicationsListLines(shown, { grouped: showAll }).join('');
+  /* Only publications.html has the list now (the homepage's "On paper"
+     section became the timeline's waveform), and it lists every paper. */
+  list.innerHTML = publicationsListLines(publications, { grouped: true }).join('');
 }
 
 /* Project cards — data source: PROJECTS (data/projects.js). Used by

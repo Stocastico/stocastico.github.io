@@ -480,31 +480,13 @@
     </div>
   </section>
 
-  <!-- ═══════════════ PUBLICATIONS ═══════════════ -->
-  <section id="publications" class="section section-alt section--pan-in" aria-label="Publications">
-    <div class="container">
-      <div class="slide-pin slide-pin--title pan-pin">
-      <header class="section-header title-card slide-stage" data-animate>
-        <div class="slide-progress" aria-hidden="true"></div>
-        <span class="section-tag">Publications</span>
-        <h2 class="section-title">On paper</h2>
-        <p class="section-subtitle">The core of my PhD. All of it is on the <a href="publications.html" class="inline-link">publications page</a> and <a href="https://scholar.google.com/citations?user=AvJA648AAAAJ&hl=en" class="inline-link" target="_blank" rel="noopener">Scholar</a>.</p>
-      </header>
-      </div>
-      <!-- Server-rendered by `npm run generate-cards` (data: data/publications.js),
-           then re-hydrated by renderPublications() in main.js. -->
-      <div class="publications-list" id="publications-list" role="list">
-        <!-- generated:publication-items -->
-        <a href="https://doi.org/10.1007/s10055-024-00952-x" target="_blank" rel="noopener" class="pub-item research-card" role="listitem" data-animate data-delay="0" aria-label="Open paper: A collaborative AR application for education: from architecture design to user evaluation"><div class="pub-year">2024</div><h3 class="pub-title">A collaborative AR application for education: from architecture design to user evaluation</h3><div class="pub-meta">S. Masneri, A. Domínguez, G. Pacho, M. Zorrilla, M. Larrañaga, A. Arruarte &nbsp;·&nbsp; <span class="pub-venue">Virtual Reality (Springer), Vol. 28</span></div></a>
-        <a href="https://doi.org/10.1007/s10055-023-00764-5" target="_blank" rel="noopener" class="pub-item research-card" role="listitem" data-animate data-delay="70" aria-label="Open paper: cleAR: an interoperable architecture for multi-user AR-based school curricula"><div class="pub-year">2023</div><h3 class="pub-title">cleAR: an interoperable architecture for multi-user AR-based school curricula</h3><div class="pub-meta">S. Masneri, A. Domínguez, M. Sanz, M. Zorrilla, M. Larrañaga, A. Arruarte &nbsp;·&nbsp; <span class="pub-venue">Virtual Reality (Springer), Vol. 27(3)</span></div></a>
-        <a href="https://doi.org/10.3897/jucs.76535" target="_blank" rel="noopener" class="pub-item research-card" role="listitem" data-animate data-delay="140" aria-label="Open paper: Interactive, Collaborative and Multi-user Augmented Reality Applications in Primary and Secondary Education. A Systematic Review"><div class="pub-year">2022</div><h3 class="pub-title">Interactive, Collaborative and Multi-user Augmented Reality Applications in Primary and Secondary Education. A Systematic Review</h3><div class="pub-meta">S. Masneri, A. Domínguez, M. Zorrilla, M. Larrañaga, A. Arruarte &nbsp;·&nbsp; <span class="pub-venue">Journal of Universal Computer Science, Vol. 28(6)</span></div></a>
-        <!-- /generated:publication-items -->
-      </div>
-    </div>
-  </section>
-
   <!-- ═══════════════ PLACES ═══════════════ -->
-  <section id="places" class="section" aria-label="Places">
+  <!-- The pin that Projects pans into, and the screen that pans out to
+       Contact: one stage held between the two moves (see "Pans" in
+       css/styles.css). -->
+  <section id="places" class="section section--pan-in" aria-label="Places">
+    <div class="pan-pin pan-pin--places">
+    <div class="pan-stage">
     <div class="pan-from pan-from--places">
       <div class="container">
         <div class="places-teaser" data-animate data-delay="300">
@@ -557,7 +539,8 @@
         </p>
       </div>
     </div>
-    <div class="pan-runway" aria-hidden="true"></div>
+    </div>
+    </div>
   </section>
 
   <!-- ═══════════════ CONTACT ═══════════════ -->

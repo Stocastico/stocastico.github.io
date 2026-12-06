@@ -1514,9 +1514,9 @@ test('index.html no longer ships the homepage Expertise/skills section', () => {
   assert.equal(html.indexOf('href="#skills"'), -1, 'no nav link or anchor should point at #skills');
 });
 
-test('index.html section order is about, projects, publications, places, contact', () => {
+test('index.html section order is about, projects, places, contact', () => {
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  const order = ['about', 'projects', 'publications', 'places', 'contact']
+  const order = ['about', 'projects', 'places', 'contact']
     .map((id) => ({ id, at: html.indexOf('id="' + id + '"') }));
   order.forEach(({ id, at }) => assert.ok(at !== -1, 'section #' + id + ' should exist'));
   for (let i = 1; i < order.length; i++) {

@@ -179,7 +179,7 @@ export function publicationItemHtml(pub, i = 0, { hideYear = false } = {}) {
 /* Build the publication list as an array of HTML lines (one element per line,
    so the static generator can indent them). When `grouped` is true (the full
    publications.html list) papers are split into year sections with an <h2>
-   heading; otherwise it's a flat list (the homepage featured set). Shared by
+   heading; otherwise it's a flat list. Shared by
    js/main.js and scripts/generate-cards.mjs so SSR and client output match. */
 export function publicationsListLines(publications, { grouped = false } = {}) {
   if (!grouped) {

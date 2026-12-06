@@ -81,7 +81,7 @@ describe('reveal: nothing on screen stays invisible', () => {
 describe('reveal: landing directly on a section shows it', () => {
   /* Clicking a nav item, or opening a shared deep link. Before the fix this
      left the whole target section at opacity 0 on mobile. */
-  const ANCHORS = ['#about', '#projects', '#publications', '#places', '#contact'];
+  const ANCHORS = ['#about', '#projects', '#places', '#contact'];
   for (const [label, viewport] of [['desktop', VIEWPORTS.desktop], ['mobile', VIEWPORTS.mobile]]) {
     for (const hash of ANCHORS) {
       test(`landing on ${hash} at ${label}`, async () => {
@@ -824,7 +824,7 @@ describe('slides', () => {
   }
 
   for (const viewport of [VIEWPORTS.desktop, { width: 1100, height: 800 }]) {
-    test(`desktop ${viewport.width}: Career, Projects and Publications open on a title card that holds for a scroll`, async () => {
+    test(`desktop ${viewport.width}: Career and Projects open on a title card that holds for a scroll`, async () => {
       const page = await newPage(browser, server, { viewport });
       try {
         await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
@@ -832,7 +832,7 @@ describe('slides', () => {
         assert.equal((await page.textContent('#career .title-card .section-title')).trim(), 'The story so far');
         assert.equal((await page.textContent('#career .title-card .section-subtitle')).replace(/\s+/g, ' ').trim(),
           'Work, study and the cities they happened in. More details in my CV.');
-        for (const id of ['career', 'projects', 'publications']) {
+        for (const id of ['career', 'projects']) {
           const pin = `#${id} .slide-pin--title`;
           const top = await pinTop(page, pin);
           await go(page, top + 10);
@@ -921,8 +921,8 @@ describe('type roles: chrome is never set in the prose face', () => {
 
 /* ─────────────────────────────────────────────────────────────────────────────
    Pans (review of #188): two section changes on the homepage move sideways
-   instead of down. The project cards hold full screen and "On paper" pushes
-   them off to the left from the right; the same between Places and Contact.
+   instead of down. The project cards hold full screen and Places pushes them
+   off to the left from the right; then Contact does the same to Places.
    Pure CSS — a sticky panel on the way out, a sticky stage on the way in,
    both driven by one view timeline — so everything here asks where the
    browser put things. The move has to be horizontal: both sides keep their
@@ -930,7 +930,7 @@ describe('type roles: chrome is never set in the prose face', () => {
    ───────────────────────────────────────────────────────────────────────────── */
 describe('pans', () => {
   const PAIRS = [
-    { name: 'projects → publications', from: '#projects .pan-from', pin: '#publications .slide-pin--title', stage: '#publications .slide-stage', anchor: '#publications' },
+    { name: 'projects → places', from: '#projects .pan-from', pin: '#places .pan-pin', stage: '#places .pan-stage', anchor: '#places' },
     { name: 'places → contact', from: '#places .pan-from', pin: '#contact .pan-pin', stage: '#contact .pan-stage', anchor: '#contact' },
   ];
   const go = async (page, y) => {
@@ -972,20 +972,32 @@ describe('pans', () => {
     }
   }
 
-  /* "On paper" held a whole screen after its pan, on top of the pan itself and
-     the project cards' hold before it: a double pause. It now lets go after
-     half a screen, like Contact. */
-  test('both pans hold the arrived screen for the same half screen', async () => {
+  /* Each arrived screen holds for half a screen and no more: "On paper" once
+     held a whole one straight after its pan, a double pause. Places is held
+     between two pans, so it is also the outgoing side of the second: it must
+     still be whole on screen at the end of its hold. */
+  test('each pan holds the arrived screen for half a screen', async () => {
     const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop });
     try {
       await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
-      const [pub, contact] = await Promise.all(PAIRS.map((p) => page.$eval(p.pin, (el) => el.offsetHeight)));
       const vh = VIEWPORTS.desktop.height;
-      assert.ok(Math.abs(pub - contact) <= 1, `Publications' pin is ${Math.round(pub / vh * 100)}svh, Contact's ${Math.round(contact / vh * 100)}svh`);
+      for (const p of PAIRS) {
+        const top = await page.$eval(p.pin, (el) => el.getBoundingClientRect().top + scrollY);
+        for (const at of [1.55, 1.95]) {
+          await go(page, top + vh * at);
+          const { stage } = await boxes(page, p);
+          assert.ok(Math.abs(stage.left) <= 1 && Math.abs(stage.top) <= 1,
+            `${p.stage} not held at ${at} screens (${Math.round(stage.left)}, ${Math.round(stage.top)})`);
+        }
+      }
+      const placesTop = await page.$eval('#places .pan-pin', (el) => el.getBoundingClientRect().top + scrollY);
+      await go(page, placesTop + vh * 1.95);
+      const map = await page.$eval('#places .pan-from', (el) => el.getBoundingClientRect().left);
+      assert.ok(Math.abs(map) <= 1, `the map started leaving before its hold ended (${Math.round(map)})`);
     } finally { await page.close(); }
   });
 
-  test('a nav jump to Publications or Contact lands on the arrived screen, not mid-pan', async () => {
+  test('a nav jump to Places or Contact lands on the arrived screen, not mid-pan', async () => {
     for (const p of PAIRS) {
       /* A fresh page each time: a second hash on the same document is a
          smooth scroll, and this asks where the jump lands, not how. */
@@ -1004,7 +1016,7 @@ describe('pans', () => {
     try {
       await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
       const r = await page.evaluate(() => [...document.querySelectorAll('.pan-runway')].map((el) => el.offsetHeight));
-      assert.ok(r.length === 2 && r.every((h) => h === 0), `runways under reduced motion: ${r}`);
+      assert.ok(r.length === 1 && r.every((h) => h === 0), `runways under reduced motion: ${r}`);
       for (const p of PAIRS) assert.equal(await page.$eval(p.stage, (el) => getComputedStyle(el).position), 'static', `${p.stage} still sticky`);
     } finally { await page.close(); }
   });

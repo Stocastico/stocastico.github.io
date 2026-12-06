@@ -3015,23 +3015,26 @@ a.edit-clip-body:focus-visible {
 }
 
 /* ─── Pans: two section changes move sideways (review of #188) ──────────
-   Projects → Publications and Places → Contact. The outgoing screen (the
-   project cards; the map) holds full screen, and the incoming one ("On
-   paper"; Contact) arrives from the right and pushes it off to the left, the
-   way a deck's push transition does. Then the page scrolls on.
+   Projects → Places → Contact. The outgoing screen (the project carousel;
+   the map) holds full screen, and the incoming one arrives from the right and
+   pushes it off to the left, the way a deck's push transition does. Places is
+   both: the screen Projects pans into and the one that pans out to Contact.
 
-   Pure CSS, the same tools as the slides: the outgoing .pan-from is sticky
-   and one screen tall, a .pan-runway after it gives it a stretch of scroll to
-   stay stuck for, and the incoming .pan-pin is pulled up over that runway by
-   a negative margin, so its sticky stage is held over the same stretch. One
-   view timeline on the incoming pin drives both sides — shared across the
-   two sections by timeline-scope on <main> — so they cannot drift apart.
+   Pure CSS, the same tools as the slides. The outgoing side is sticky and one
+   screen tall; the incoming .pan-pin is pulled up by a negative margin so its
+   sticky stage is held over the same stretch of scroll. One view timeline on
+   the incoming pin drives both sides — shared across sections by
+   timeline-scope on <main> — so they cannot drift apart.
 
-   The geometry: the runway is --pan-run tall; the pin starts one screen
-   above the runway, i.e. at the moment .pan-from sticks, and its stage is
-   held for its height less a screen. The move runs over the first --pan-run
-   of that, then the incoming screen holds. A jump to #publications or
-   #contact lands a quarter of a screen into that hold (scroll-margin), not on
+   The geometry, with R = --pan-run. Projects: .pan-from sticks, a .pan-runway
+   R tall follows it, and the Places pin starts one screen above that runway
+   (margin-top -(R + 100svh)), i.e. the moment .pan-from sticks. The Places
+   pin is 2R + 150svh tall, so its stage is held for 2R + 50svh: the move in
+   over the first R (R / (2R + 50svh) = 42.857% of its contain range), a
+   half-screen hold, then the last R is Contact's pin, pulled up the same way
+   over the end of this one — so the Places stage is still stuck while it is
+   pushed off, and no runway is needed after it. A jump to #places or
+   #contact lands a quarter of a screen into the hold (scroll-margin), not on
    the frame where the move ends: a late font or image shifting the page by a
    few pixels would otherwise leave it stopped mid-move.
 
@@ -3047,7 +3050,7 @@ a.edit-clip-body:focus-visible {
   @supports (animation-timeline: view()) and (timeline-scope: --x) {
     main {
       --pan-run: 150svh;
-      timeline-scope: --pan-pub, --pan-contact;
+      timeline-scope: --pan-places, --pan-contact;
     }
 
     #projects {
@@ -3055,7 +3058,12 @@ a.edit-clip-body:focus-visible {
       overflow-x: clip;
     }
 
-    #publications {
+    #places {
+      padding-bottom: 0;
+    }
+
+    #places,
+    #contact {
       padding-top: 0;
       overflow-x: clip;
       display: flow-root;
@@ -3063,10 +3071,8 @@ a.edit-clip-body:focus-visible {
     }
 
     #projects .pan-from {
-      animation-timeline: --pan-pub;
-      /* 150 of the 200svh the stage is held, as for Contact: it held a whole
-         screen after the pan once, a second pause straight after the first. */
-      --pan-end: 75%;
+      animation-timeline: --pan-places;
+      --pan-end: 42.857%;
     }
 
     #projects .pan-runway {
@@ -3079,45 +3085,39 @@ a.edit-clip-body:focus-visible {
       max-height: calc(100svh - var(--nav-h));
     }
 
-    #publications .pan-pin {
-      height: calc(var(--pan-run) + 150svh);
+    .pan-pin--places {
+      height: calc(2 * var(--pan-run) + 150svh);
       margin-top: calc(-1 * (var(--pan-run) + 100svh));
-      margin-inline: calc(50% - 50vw);
-      view-timeline: --slide block, --pan-pub block;
+      view-timeline: --pan-places block;
       /* Not the html scroll-padding (the navbar): 0% is the pin's top at
          the viewport's top, the moment .pan-from sticks. */
-      view-timeline-inset: 0, 0;
+      view-timeline-inset: 0;
     }
 
-    #publications .pan-pin .slide-stage {
+    .pan-pin--places .pan-stage {
+      position: sticky;
+      top: 0;
       z-index: 2;
-      background: var(--bg-alt);
-      padding-inline: max(var(--gutter), calc((100vw - var(--container)) / 2));
+      height: 100svh;
+      padding-top: var(--nav-h);
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
       animation: pan-in linear both;
-      animation-timeline: --pan-pub;
-      animation-range: contain 0% contain 75%;
+      animation-timeline: --pan-places;
+      animation-range: contain 0% contain 42.857%;
     }
 
-    #places {
-      padding-bottom: 0;
-      overflow-x: clip;
-    }
-
-    #contact {
-      padding-top: 0;
-      overflow-x: clip;
-      display: flow-root;
-      scroll-margin-top: calc(75svh - var(--nav-h));
-    }
-
-    #places .pan-from {
+    /* The map is the outgoing side of the second pan, but its stage is
+       already the sticky thing: it only fills the stage and moves. */
+    .pan-stage > .pan-from--places {
+      position: relative;
+      top: 0;
+      flex: 1 1 auto;
+      height: auto;
+      min-height: 0;
       animation-timeline: --pan-contact;
-      /* 150 of the 200svh the stage is held. */
       --pan-end: 75%;
-    }
-
-    #places .pan-runway {
-      display: block;
     }
 
     .pan-pin--contact {
