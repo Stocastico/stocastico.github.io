@@ -787,9 +787,10 @@ describe('slides', () => {
         const navH = await nav(page);
         const pin = '#about .slide-pin';
         const h = await page.$eval(pin, (el) => el.offsetHeight);
-        /* ~1.1 extra screens: 1.6 read as too many scrolls before the page moved
-           on, and less than a title card's one would make About the shorter beat. */
-        assert.ok(h >= 2.0 * vh && h <= 2.2 * vh, `About's pin is ${Math.round(h / vh * 10) / 10} screens tall, expected 2.0–2.2`);
+        /* ~0.5 extra screens: 1.6 read as too many scrolls before the page moved
+           on, and 1.1 was still a long wait for a screen with nothing to scrub.
+           A title card holds longer on purpose — it is only a title. */
+        assert.ok(h >= 1.4 * vh && h <= 1.6 * vh, `About's pin is ${Math.round(h / vh * 10) / 10} screens tall, expected 1.4–1.6`);
 
         const top = await pinTop(page, pin);
         const look = () => page.evaluate((n) => {
@@ -806,7 +807,7 @@ describe('slides', () => {
         assert.equal(first.out.length, 0, `not all of About fits on the screen: ${first.out.join(', ')}`);
         const p0 = await progress(page, '#about');
 
-        await go(page, top + vh);
+        await go(page, top + 0.45 * vh);
         const held = await look();
         assert.ok(Math.abs(held.stage) <= 1, `About did not hold (stage at ${held.stage})`);
         assert.equal(held.out.length, 0, `About moved while held: ${held.out.join(', ')}`);
