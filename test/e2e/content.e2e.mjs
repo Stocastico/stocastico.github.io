@@ -156,14 +156,14 @@ describe('content: the sections that carry the substance are populated', () => {
       const counts = await page.evaluate(() => ({
         carousels: document.querySelectorAll('#projects-carousel.cyl canvas').length,
         caption: (document.querySelector('#projects-carousel .cyl-title') || {}).textContent || '',
-        publications: document.querySelectorAll('.pub-item').length,
+        papers: document.querySelectorAll('#career .edit-paper').length,
         contacts: document.querySelectorAll('.contact-card').length,
         mapCountries: document.querySelectorAll('.world-map .wm-country').length,
         mapLand: document.querySelectorAll('.world-map .wm-land').length,
       }));
       assert.equal(counts.carousels, 1, 'the projects carousel did not replace the server-rendered cards');
       assert.ok(counts.caption.trim().length > 0, 'the carousel has no project name');
-      assert.ok(counts.publications >= 3, `publication items: ${counts.publications}`);
+      assert.ok(counts.papers >= 30, `papers on the timeline: ${counts.papers}`);
       assert.ok(counts.contacts >= 3, `contact cards: ${counts.contacts}`);
       assert.ok(counts.mapCountries > 10, `highlighted countries: ${counts.mapCountries}`);
       assert.ok(counts.mapLand > 0, 'the world map has no land silhouette');
