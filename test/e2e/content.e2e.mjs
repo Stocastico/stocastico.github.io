@@ -791,10 +791,10 @@ describe('slides', () => {
         const navH = await nav(page);
         const pin = '#about .slide-pin';
         const h = await page.$eval(pin, (el) => el.offsetHeight);
-        /* ~0.5 extra screens: 1.6 read as too many scrolls before the page moved
-           on, and 1.1 was still a long wait for a screen with nothing to scrub.
-           A title card holds longer on purpose — it is only a title. */
-        assert.ok(h >= 1.4 * vh && h <= 1.6 * vh, `About's pin is ${Math.round(h / vh * 10) / 10} screens tall, expected 1.4–1.6`);
+        /* ~0.3 extra screens: 1.6, 1.1 and then 0.5 all read as too many
+           scrolls before the page moved on. A title card holds a little longer
+           (~0.5) — it is only a title, and the hold is the pause. */
+        assert.ok(h >= 1.25 * vh && h <= 1.35 * vh, `About's pin is ${Math.round(h / vh * 100) / 100} screens tall, expected 1.25–1.35`);
 
         const top = await pinTop(page, pin);
         const look = () => page.evaluate((n) => {
@@ -811,7 +811,7 @@ describe('slides', () => {
         assert.equal(first.out.length, 0, `not all of About fits on the screen: ${first.out.join(', ')}`);
         const p0 = await progress(page, '#about');
 
-        await go(page, top + 0.45 * vh);
+        await go(page, top + 0.2 * vh);
         const held = await look();
         assert.ok(Math.abs(held.stage) <= 1, `About did not hold (stage at ${held.stage})`);
         assert.equal(held.out.length, 0, `About moved while held: ${held.out.join(', ')}`);
@@ -841,7 +841,9 @@ describe('slides', () => {
           const top = await pinTop(page, pin);
           await go(page, top + 10);
           await page.waitForTimeout(900); // the reveal
-          await go(page, top + vh * 0.6);
+          const pinH = await page.$eval(pin, (el) => el.offsetHeight);
+          assert.ok(pinH >= 1.4 * vh && pinH <= 1.6 * vh, `#${id}'s title card holds for ${Math.round(pinH / vh * 100 - 100) / 100} screens, expected ~0.5`);
+          await go(page, top + vh * 0.35);
           const r = await page.evaluate((sel) => {
             const pinEl = document.querySelector(sel);
             const card = pinEl.querySelector('.title-card');
