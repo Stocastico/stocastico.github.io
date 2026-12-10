@@ -824,13 +824,33 @@ body::before {
   right: 0;
   bottom: clamp(1rem, 3vh, 1.75rem);
   margin: 0;
-  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
   font-family: var(--font-ui);
-  font-size: 0.8rem;
+  font-size: 0.95rem;
   color: var(--text-muted);
   pointer-events: none;
 }
-.scroll-hint-arrow { display: inline-block; }
+
+.scroll-hint-word {
+  margin-bottom: 0.35rem;
+}
+
+/* Two chevrons, tips only, one under the other: the arrow is drawn, not
+   typed, so it can be big without a heavy glyph. */
+.scroll-hint-chevron {
+  display: block;
+  width: 3rem;
+  height: auto;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 
 @supports (animation-timeline: scroll()) {
   .scroll-hint {
@@ -841,10 +861,22 @@ body::before {
 }
 @keyframes scroll-hint-out { to { opacity: 0; visibility: hidden; } }
 
+/* Each chevron slides slowly down and fades, the lower one a beat later, so
+   the pair reads as one motion pointing the way. Decoration (the hint is
+   aria-hidden), so the fade is not text being de-emphasised. */
 @media (prefers-reduced-motion: no-preference) {
-  .scroll-hint-arrow { animation: scroll-hint-bob 1.8s ease-in-out infinite; }
+  .scroll-hint-chevron {
+    animation: scroll-hint-drift 2.4s ease-in-out infinite both;
+  }
+  .scroll-hint-chevron + .scroll-hint-chevron {
+    animation-delay: 0.3s;
+  }
 }
-@keyframes scroll-hint-bob { 50% { transform: translateY(0.3em); } }
+@keyframes scroll-hint-drift {
+  0% { translate: 0 -0.4rem; opacity: 0.25; }
+  40%, 60% { opacity: 1; }
+  100% { translate: 0 0.5rem; opacity: 0.25; }
+}
 
 /* The box the grid paints into. Its proportion is reserved up front, with the
    text <h1> centred inside it, so the canvas landing a few hundred ms later

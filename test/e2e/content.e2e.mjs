@@ -1395,6 +1395,31 @@ describe('TV intro', () => {
     });
   }
 
+  /* The hint is the word and two big chevrons, one under the other, drifting
+     down in turn (review: "a bit bigger, maybe with two big arrows, only the
+     tip"). Still under reduced motion. */
+  for (const reducedMotion of ['no-preference', 'reduce']) {
+    test(`the scroll hint is two big chevrons (${reducedMotion})`, async () => {
+      const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop, reducedMotion });
+      try {
+        await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
+        const look = () => page.evaluate(() => {
+          const ch = [...document.querySelectorAll('.scroll-hint .scroll-hint-chevron')];
+          return ch.map((el) => { const r = el.getBoundingClientRect(); return { w: r.width, h: r.height, y: r.top, o: +getComputedStyle(el).opacity }; });
+        });
+        const a = await look();
+        assert.equal(a.length, 2, `${a.length} chevrons in the hint`);
+        for (const c of a) assert.ok(c.w >= 36, `a chevron only ${Math.round(c.w)}px wide`);
+        assert.ok(a[1].y > a[0].y, 'the chevrons are not one under the other');
+        const samples = [a];
+        for (let i = 0; i < 4; i++) { await page.waitForTimeout(260); samples.push(await look()); }
+        const moved = samples.some((sm) => sm.some((c, i) => Math.abs(c.y - a[i].y) > 2 || Math.abs(c.o - a[i].o) > 0.1));
+        if (reducedMotion === 'reduce') assert.ok(!moved, 'the chevrons move under reduced motion');
+        else assert.ok(moved, 'the chevrons never move');
+      } finally { await page.close(); }
+    });
+  }
+
   test('the hidden navbar comes back the moment keyboard focus enters it', async () => {
     const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop });
     try {

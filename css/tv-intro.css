@@ -137,14 +137,23 @@
 }
 
 /* The hint belongs to the first screen of the pin, not to the shrunken hero:
-   js/tv-intro.js sets its top so it sits on the room's light skirting board,
-   and it is set in black there. */
+   js/tv-intro.js sets its top to the room's light skirting board. The board
+   is a thin strip and the hint is a word and two chevrons, so it sits on a
+   small plate in the set's own cream (like the TV's "SM·60"), in black. */
 .tv-pin > .scroll-hint {
-  top: var(--tv-hint-y, calc(100svh - 3rem));
+  /* The word on the board, the plate standing on the floor below it; never
+     past the bottom of a short window, which crops the floor away. */
+  top: min(var(--tv-hint-y, calc(100svh - 3rem)) - 1rem, 100svh - 6.5rem);
   bottom: auto;
-  translate: 0 -50%;
+  left: 50%;
+  right: auto;
+  translate: -50% 0;
   z-index: 3;
   max-width: none;
+  padding: 0.45rem 1.1rem 0.9rem;
+  border-radius: 10px;
+  background: var(--tv-plate);
+  box-shadow: 0 0 0 2px var(--tv-edge), 0 6px 18px rgb(0 0 0 / 0.35);
   color: #14100c;
   font-weight: 600;
 }
