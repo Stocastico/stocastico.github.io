@@ -3073,57 +3073,60 @@ a.edit-clip-body:focus-visible {
   }
 }
 
-/* ─── Covers: two section changes lay the next screen over the held one ──
-   Projects → Places → Contact. The outgoing screen (the project carousel;
-   the map) holds full screen, and the incoming one rises over it from below
-   while it sinks back. Places is both: the screen that covers Projects and
-   the one Contact covers. (They were sideways pans at first — the class
-   names still say pan — and a sideways move in a page that scrolls down read
-   as a wrong turn, next to a carousel that itself moves sideways.)
+/* ─── Pans: three section changes move sideways ────────────────────────
+   The homepage is a path through screens, and the wheel says where it goes
+   (second review of #188): down to About, RIGHT to "The story so far", down
+   through the timeline to "Selected work", RIGHT to the carousel, down to
+   Places, RIGHT to Contact. A sideways step always lands on a screen that
+   belongs to the one before it — a section's title and its content, or the
+   last two screens of the page — and every step between sections is down.
+   The carousel → Places step is deliberately plain scrolling: the carousel
+   is browsed by dragging, and a wheel that sometimes drove it and sometimes
+   the page was the ambiguity the review objected to. (A vertical "cover" was
+   tried in between and rejected too.)
 
-   Pure CSS, the same tools as the slides. The outgoing side is sticky and one
-   screen tall; the incoming .pan-pin is pulled up by a negative margin so its
-   sticky stage is held over the same stretch of scroll. One view timeline on
-   the incoming pin drives both sides — shared across sections by
-   timeline-scope on <main> — so they cannot drift apart.
+   Pure CSS, the same tools as the slides. The outgoing stage is sticky and
+   one screen tall; its pin is taller by the hold before the move and by R =
+   --pan-run, the move itself. The incoming pin is pulled up by R + one
+   screen (margin-top), so it starts exactly when the outgoing hold ends,
+   and it is R + 1.5 screens tall: the move over its first R (R / (R + 50svh)
+   = 66.667% of its contain range at R = 100svh), then a half-screen hold.
+   One view timeline on the incoming pin drives both sides — shared across
+   sections by timeline-scope on <main> — so they cannot drift apart. Each
+   incoming stage is full bleed and opaque, so it covers the outgoing one's
+   edges as they meet.
 
-   The geometry, with R = --pan-run. Projects: .pan-from sticks, a .pan-runway
-   R tall follows it, and the Places pin starts one screen above that runway
-   (margin-top -(R + 100svh)), i.e. the moment .pan-from sticks. The Places
-   pin is 2R + 150svh tall, so its stage is held for 2R + 50svh: the move in
-   over the first R (R / (2R + 50svh) = 42.857% of its contain range), a
-   half-screen hold, then the last R is Contact's pin, pulled up the same way
-   over the end of this one — so the Places stage is still stuck while it is
-   pushed off, and no runway is needed after it. A jump to #places or
-   #contact lands a quarter of a screen into the hold (scroll-margin), not on
-   the frame where the move ends: a late font or image shifting the page by a
-   few pixels would otherwise leave it stopped mid-move.
+   A jump to #career or #contact lands a quarter of a screen into the
+   arrived hold (scroll-margin), not on the frame where the move ends: a late
+   font or image shifting the page by a few pixels would otherwise leave it
+   stopped mid-move.
 
    Off: below 1100px or 600px tall, under reduced motion, without scroll
-   timelines — and the moment keyboard focus is in either pair, because a
-   card pushed off screen would take focus while invisible (WCAG 2.4.7);
-   test/e2e/content.e2e.mjs checks each of those. */
-.pan-runway {
-  display: none;
-}
-
+   timelines — and keyboard focus in a stage stops that stage moving,
+   because a link pushed off screen would take focus while invisible (WCAG
+   2.4.7); test/e2e/content.e2e.mjs ("pans") checks each of those. */
 @media (min-width: 1100px) and (min-height: 600px) and (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) and (timeline-scope: --x) {
     main {
-      --pan-run: 150svh;
-      timeline-scope: --pan-places, --pan-contact;
+      --pan-run: 100svh;
+      timeline-scope: --pan-career, --pan-work, --pan-contact;
     }
 
-    #projects {
-      padding-bottom: 0;
+    #about,
+    #projects,
+    #places {
       overflow-x: clip;
     }
 
+    #projects,
     #places {
       padding-bottom: 0;
     }
 
-    #places,
+    /* Sections a pin is pulled up into: no top padding, and their own block
+       formatting context, so the negative margin moves the pin rather than
+       collapsing through to the section. */
+    #career,
     #contact {
       padding-top: 0;
       overflow-x: clip;
@@ -3131,13 +3134,131 @@ a.edit-clip-body:focus-visible {
       scroll-margin-top: calc(75svh - var(--nav-h));
     }
 
-    #projects .pan-from {
-      animation-timeline: --pan-places;
-      --pan-end: 42.857%;
+    #places {
+      padding-top: 0;
+      scroll-margin-top: calc(-10svh - var(--nav-h));
     }
 
-    #projects .pan-runway {
-      display: block;
+    /* ── The outgoing sides: a hold, then the move. */
+    .slide-pin--about {
+      height: calc(130svh + var(--pan-run));
+    }
+
+    #projects .slide-pin--title,
+    .pan-pin--places {
+      height: calc(150svh + var(--pan-run));
+    }
+
+    .slide-pin--about .slide-progress {
+      animation-range: contain 0% contain 30svh;
+    }
+
+    #projects .slide-pin--title .slide-progress {
+      animation-range: contain 0% contain 50svh;
+    }
+
+    /* z-index 1: the incoming section is later in the tree and positioned,
+       and its pulled-up box would otherwise sit on top of the held screen
+       for hit-testing, swallowing every click and drag meant for it (found
+       when the carousel's buttons could not be clicked). The incoming stage
+       is z-index 2, so it still covers this one as it arrives. */
+    .slide-pin--about .slide-stage,
+    #projects .slide-pin--title .slide-stage,
+    .pan-pin--places .pan-stage {
+      z-index: 1;
+      animation: pan-out linear both;
+      animation-range: contain 0% contain 66.667%;
+    }
+
+    .slide-pin--about .slide-stage {
+      animation-timeline: --pan-career;
+    }
+
+    #projects .slide-pin--title .slide-stage {
+      animation-timeline: --pan-work;
+    }
+
+    .pan-pin--places .pan-stage {
+      animation-timeline: --pan-contact;
+    }
+
+    /* ── The incoming sides: pulled up over the outgoing move. */
+    #career .slide-pin--title,
+    .pan-pin--work,
+    .pan-pin--contact {
+      height: calc(var(--pan-run) + 150svh);
+      margin-top: calc(-1 * (var(--pan-run) + 100svh));
+    }
+
+    /* Inset 0, not the html scroll-padding (the navbar): 0% is the pin's top
+       at the viewport's top, the moment the outgoing hold ends. Written in
+       the shorthand, which would otherwise reset it. */
+    #career .slide-pin--title {
+      view-timeline: --pan-career block 0, --slide block 0;
+    }
+
+    .pan-pin--work {
+      view-timeline: --pan-work block 0;
+    }
+
+    .pan-pin--contact {
+      margin-inline: calc(50% - 50vw);
+      view-timeline: --pan-contact block 0;
+    }
+
+    /* The arrived card's bar fills over its hold, not over the move. */
+    #career .slide-pin--title .slide-progress {
+      animation-range: contain var(--pan-run) contain 100%;
+    }
+
+    #career .slide-pin--title .slide-stage,
+    .pan-pin--work .pan-stage,
+    .pan-pin--contact .pan-stage {
+      z-index: 2;
+      animation: pan-in linear both;
+      animation-range: contain 0% contain 66.667%;
+    }
+
+    /* Full bleed out of the container, content still on the page's one left
+       edge: the stage's background has to cover the whole screen it pans
+       over. (Percentages here are of the pin, i.e. of the container.) */
+    :is(#career, #projects) .slide-pin--title .slide-stage,
+    .pan-pin--work .pan-stage {
+      margin-inline: calc(50% - 50vw);
+      padding-inline: calc(50vw - 50%);
+    }
+
+    #career .slide-pin--title .slide-stage {
+      background: var(--bg-alt);
+      animation-timeline: --pan-career;
+    }
+
+    #projects .slide-pin--title .slide-stage,
+    .pan-pin--work .pan-stage {
+      background: var(--bg);
+    }
+
+    .pan-pin--work .pan-stage {
+      animation-timeline: --pan-work;
+    }
+
+    .pan-pin--contact .pan-stage {
+      background: var(--bg-alt);
+      justify-content: center;
+      animation-timeline: --pan-contact;
+    }
+
+    .pan-stage {
+      position: sticky;
+      top: 0;
+      height: 100svh;
+      padding-top: var(--nav-h);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .pan-pin--work .pan-stage {
+      justify-content: center;
     }
 
     /* The carousel gets the pinned screen as its ceiling and shrinks its card
@@ -3146,67 +3267,17 @@ a.edit-clip-body:focus-visible {
       max-height: calc(100svh - var(--nav-h));
     }
 
-    .pan-pin--places {
-      height: calc(2 * var(--pan-run) + 150svh);
-      margin-top: calc(-1 * (var(--pan-run) + 100svh));
-      view-timeline: --pan-places block;
-      /* Not the html scroll-padding (the navbar): 0% is the pin's top at
-         the viewport's top, the moment .pan-from sticks. */
-      view-timeline-inset: 0;
-    }
-
     .pan-pin--places .pan-stage {
-      position: sticky;
-      top: 0;
-      z-index: 2;
-      height: 100svh;
-      padding-top: var(--nav-h);
-      display: flex;
-      flex-direction: column;
       background: var(--bg);
-      animation: pan-in linear both;
-      animation-timeline: --pan-places;
-      animation-range: contain 0% contain 42.857%;
-    }
-
-    /* The map is the outgoing side of the second pan, but its stage is
-       already the sticky thing: it only fills the stage and moves. */
-    .pan-stage > .pan-from--places {
-      position: relative;
-      top: 0;
-      flex: 1 1 auto;
-      height: auto;
-      min-height: 0;
-      animation-timeline: --pan-contact;
-      --pan-end: 75%;
-    }
-
-    .pan-pin--contact {
-      height: calc(var(--pan-run) + 150svh);
-      margin-top: calc(-1 * (var(--pan-run) + 100svh));
-      margin-inline: calc(50% - 50vw);
-      view-timeline: --pan-contact block;
-      view-timeline-inset: 0;
-    }
-
-    .pan-pin--contact .pan-stage {
-      position: sticky;
-      top: 0;
-      z-index: 2;
-      height: 100svh;
-      padding-top: var(--nav-h);
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      background: var(--bg-alt);
-      animation: pan-in linear both;
-      animation-timeline: --pan-contact;
-      animation-range: contain 0% contain 75%;
     }
 
     /* The map as one screen: header, then the map fitted to the height
        left over, then the legend and the line about the dataviz pieces. */
-    .pan-from--places {
+    .places-screen {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
       justify-content: space-between;
       gap: clamp(0.75rem, 2svh, 1.5rem);
       padding-block: clamp(1.5rem, 5svh, 3.5rem);
@@ -3230,59 +3301,33 @@ a.edit-clip-body:focus-visible {
       }
     }
 
-    .pan-runway {
-      height: var(--pan-run);
-    }
-
     /* In a flex column, margin-inline: auto would shrink a container to its
        content; these hold the page's one left edge instead. */
-    :is(.pan-from, .pan-stage) > .container {
+    :is(.places-screen, .pan-stage) > .container {
       width: 100%;
     }
 
-    .pan-from {
-      position: sticky;
-      /* Above the next section's box, which is pulled up over the whole hold of
-         this one: that section is later in the tree and positioned, so without
-         a z-index its (empty) container sits on top and swallows every click
-         meant for what is on screen. The carousel's buttons and drag could not
-         be reached with a mouse. The incoming stage is z-index 2, so it still
-         covers this screen when it arrives. */
-      z-index: 1;
-      top: var(--nav-h);
-      height: calc(100svh - var(--nav-h));
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      animation: pan-out linear both;
-      animation-range: contain 0% contain var(--pan-end, 60%);
-    }
-
-    /* Keyboard focus inside either side stops that side moving: a card
-       pushed off screen would take focus while invisible (WCAG 2.4.7). Only
-       the animation goes — the layout stays, so focusing does not jump the
-       page by two and a half screens. */
-    .pan-from:has(:focus-visible),
-    .pan-pin:has(:focus-visible) :is(.slide-stage, .pan-stage) {
+    /* Keyboard focus inside a stage stops that stage moving: a link pushed
+       off screen would take focus while invisible (WCAG 2.4.7). Only the
+       animation goes — the layout stays, so focusing does not jump the page
+       by screens. */
+    :is(.slide-pin, .pan-pin):has(:focus-visible) :is(.slide-stage, .pan-stage) {
       animation: none;
     }
   }
 }
 
-/* The incoming screen rises from below; the held one stays where it is and
-   dims and sinks back a little as it is covered, so the cover reads as one
-   sheet laid over another. No opacity: the held screen's text is never
-   de-emphasised while it can be read, only darkened as it disappears. */
+/* The incoming screen comes in from the right as the held one leaves to the
+   left, side by side, like a camera panning across a wider set. */
 @keyframes pan-in {
   from {
-    translate: 0 100svh;
+    translate: 100vw 0;
   }
 }
 
 @keyframes pan-out {
   to {
-    scale: 0.94;
-    filter: brightness(0.45);
+    translate: -100vw 0;
   }
 }
 

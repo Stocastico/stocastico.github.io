@@ -234,6 +234,9 @@ export const PROJECTS = [
             year: "2009 – 2013",
             tags: ["Computer Vision","Education & Research"],
             bg: "img/projects/avatech-bg.webp",
+            // The carousel loops, so the oldest entry sits left of the newest
+            // on arrival, and this thumbnail was the weakest first impression.
+            carousel: false,
             description: "AVATecH was a joint Fraunhofer / Max Planck project that brought state-of-the-art audio and video pattern recognition into ELAN, the de-facto annotation tool used by linguists, anthropologists, and psychologists worldwide, turning weeks of manual labelling into minutes of supervised review.",
             url: "projects/avatech.html",
         }];

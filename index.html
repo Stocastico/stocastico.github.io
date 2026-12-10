@@ -444,7 +444,10 @@
         <p class="section-subtitle">Work, research and side projects, newest first. The <a href="projects.html" class="inline-link">full list</a> has the details.</p>
       </header>
       </div>
-      <div class="pan-from">
+      <!-- Pans in from the right over the title card (see "Pans" in
+           css/styles.css); then the page simply scrolls on to Places. -->
+      <div class="pan-pin pan-pin--work">
+      <div class="pan-stage">
       <!-- The projects carousel. Server-rendered by `npm run generate-cards`:
            every project in data/projects.js, newest first, as plain cards. That
            is the no-JS and crawler view, a scroll-snap row of real links. On
@@ -469,19 +472,18 @@
         <a href="projects/avatech.html" class="project-card" data-tags="computer-vision education-research"><div class="project-card__thumb"><img src="/img/thumbs/avatech.webp" width="640" height="360" loading="lazy" decoding="async" alt=""><div class="project-card__meta"><span class="project-card__year">2009 – 2013</span></div></div><div class="project-card__body"><h3 class="project-card__title">AVATecH: Automated Annotation of Audio/Video Corpora for Humanities Research</h3><div class="project-card__tags"><span class="project-tag">Computer Vision</span><span class="project-tag">Education &amp; Research</span></div><p class="project-card__desc">AVATecH was a joint Fraunhofer / Max Planck project that brought state-of-the-art audio and video pattern recognition into ELAN, the de-facto annotation tool used by linguists, anthropologists, and psychologists worldwide, turning weeks of manual labelling into minutes of supervised review.</p></div></a>
         <!-- /generated:project-cards -->
       </div>
-      </div>
-      <div class="pan-runway" aria-hidden="true"></div>
+      </div><!-- /.pan-stage -->
+      </div><!-- /.pan-pin -->
     </div>
   </section>
 
   <!-- ═══════════════ PLACES ═══════════════ -->
-  <!-- The pin that Projects pans into, and the screen that pans out to
-       Contact: one stage held between the two moves (see "Pans" in
-       css/styles.css). -->
-  <section id="places" class="section section--pan-in" aria-label="Places">
+  <!-- Reached by plain scrolling; held, then pans out to Contact (see
+       "Pans" in css/styles.css). -->
+  <section id="places" class="section" aria-label="Places">
     <div class="pan-pin pan-pin--places">
     <div class="pan-stage">
-    <div class="pan-from pan-from--places">
+    <div class="places-screen">
       <div class="container">
         <div class="places-teaser" data-animate data-delay="300">
           <div class="globe-header">
@@ -538,7 +540,7 @@
   </section>
 
   <!-- ═══════════════ CONTACT ═══════════════ -->
-  <section id="contact" class="section section-alt section--pan-in" aria-label="Contact">
+  <section id="contact" class="section section-alt" aria-label="Contact">
     <div class="pan-pin pan-pin--contact">
     <div class="pan-stage">
     <div class="container">

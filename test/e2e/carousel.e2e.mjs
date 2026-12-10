@@ -61,15 +61,22 @@ const columnExtent = (page, xFraction) => page.evaluate(([h, f]) => {
 
 const caption = (page) => page.$eval(`${HOST} .cyl-title`, (el) => el.textContent.trim());
 
-/* Scroll to the moment the projects screen is held: the navbar's height above
-   its top, before the pan to the next section has started. A pointer test has
-   to start here: lower down in the page the carousel is below the fold, and
-   part-way through the pan it is sliding off to the left. */
+/* Scroll to where the projects screen is held: after it has panned in over
+   the title card and before the page scrolls on. A pointer test has to start
+   here: earlier it is sliding in from the right, later it is leaving. */
 const hold = async (page) => {
   await page.evaluate(() => {
+    /* Where the carousel's stage is held: a quarter screen into its hold,
+       after it has panned in (the pin's last screen and a quarter). Where it
+       is not pinned (a phone, reduced motion), just its top under the navbar. */
+    const heldAt = (navH) => {
+      const pin = document.querySelector('#projects .pan-pin');
+      const top = pin.getBoundingClientRect().top + window.scrollY;
+      if (getComputedStyle(pin.querySelector('.pan-stage')).position !== 'sticky') return top - navH;
+      return top + pin.offsetHeight - 1.25 * window.innerHeight;
+    };
     const navH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')) || 68;
-    const from = document.querySelector('#projects .pan-from');
-    window.scrollTo({ top: from.getBoundingClientRect().top + window.scrollY - navH, behavior: 'instant' });
+    window.scrollTo({ top: heldAt(navH), behavior: 'instant' });
   });
   await page.waitForTimeout(300);
 };
@@ -227,8 +234,9 @@ describe('carousel: the pinned screen', () => {
       try {
         const r = await page.evaluate(() => {
           const navH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')) || 68;
-          const from = document.querySelector('#projects .pan-from');
-          const top = from.getBoundingClientRect().top + window.scrollY - navH;
+          const pin = document.querySelector('#projects .pan-pin');
+          const from = pin.querySelector('.pan-stage');
+          const top = pin.getBoundingClientRect().top + window.scrollY + pin.offsetHeight - 1.25 * window.innerHeight;
           window.scrollTo({ top, behavior: 'instant' });
           return new Promise((res) => setTimeout(() => {
             const host = document.querySelector('#projects-carousel').getBoundingClientRect();

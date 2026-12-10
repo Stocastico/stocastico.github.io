@@ -16,10 +16,14 @@ import { PROJECTS } from '../data/projects.js';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
-test('carouselItems: every project, personal ones included, in the data order', () => {
+test('carouselItems: every project but those marked carousel: false, personal ones included, in the data order', () => {
   const items = carouselItems(PROJECTS);
-  assert.equal(items.length, PROJECTS.length);
-  assert.deepEqual(items.map((i) => i.id), PROJECTS.map((p) => p.id));
+  assert.deepEqual(items.map((i) => i.id), PROJECTS.filter((p) => p.carousel !== false).map((p) => p.id));
+  /* The carousel loops, so the oldest project sits left of the newest on
+     arrival: AVATecH's thumbnail was the first thing seen beside the newest
+     work (review of #188). It stays on projects.html and in the no-JS row. */
+  assert.ok(!items.some((i) => i.id === 'avatech'), 'AVATecH is back in the homepage carousel');
+  assert.ok(items.length >= PROJECTS.length - 2, 'the carousel left out more than two projects: it is "selected", not "sparse"');
   assert.ok(items.some((i) => i.kind === 'personal'), 'a personal project should be in the carousel');
   assert.ok(items.some((i) => i.kind === 'work'));
 });
@@ -51,6 +55,9 @@ test('carouselItems: an entry with no picture is left out rather than drawn blan
   ]);
   assert.deepEqual(items.map((i) => i.id), ['a']);
   assert.deepEqual(carouselItems(undefined), []);
+  assert.deepEqual(carouselItems([
+    { id: 'c', kind: 'work', title: 'C', year: '2024', url: 'projects/c.html', bg: 'img/projects/c.jpg', carousel: false },
+  ]), []);
 });
 
 /* ── the page ─────────────────────────────────────────────────────── */

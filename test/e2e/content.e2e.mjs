@@ -792,9 +792,11 @@ describe('slides', () => {
         const pin = '#about .slide-pin';
         const h = await page.$eval(pin, (el) => el.offsetHeight);
         /* ~0.3 extra screens: 1.6, 1.1 and then 0.5 all read as too many
-           scrolls before the page moved on. A title card holds a little longer
-           (~0.5) — it is only a title, and the hold is the pause. */
-        assert.ok(h >= 1.25 * vh && h <= 1.35 * vh, `About's pin is ${Math.round(h / vh * 100) / 100} screens tall, expected 1.25–1.35`);
+           scrolls before the page moved on. Then About pans out to the left,
+           so the pin also carries that move (see "pans"); here, only the hold:
+           the moment the next pin starts is the moment About stops holding. */
+        const hold = (await pinTop(page, '#career .slide-pin--title')) - (await pinTop(page, pin));
+        assert.ok(hold >= 0.25 * vh && hold <= 0.35 * vh, `About holds for ${Math.round(hold / vh * 100) / 100} screens, expected 0.25–0.35`);
 
         const top = await pinTop(page, pin);
         const look = () => page.evaluate((n) => {
@@ -836,28 +838,41 @@ describe('slides', () => {
         assert.equal((await page.textContent('#career .title-card .section-title')).trim(), 'The story so far');
         assert.equal((await page.textContent('#career .title-card .section-subtitle')).replace(/\s+/g, ' ').trim(),
           'Work, study and the cities they happened in. More details in my CV.');
-        for (const id of ['career', 'projects']) {
+        /* "The story so far" pans in from About and holds once it has
+           arrived; "Selected work" holds, then the carousel pans in over it.
+           Either way the card holds for about half a screen with nothing of
+           what follows on screen. */
+        const R = await page.evaluate(() => {
+          const pin = document.querySelector('#projects .pan-pin');
+          return pin.offsetHeight - 1.5 * innerHeight;
+        });
+        for (const [id, from, to] of [['career', R + 0.05 * vh, R + 0.45 * vh], ['projects', 0.05 * vh, 0.45 * vh]]) {
           const pin = `#${id} .slide-pin--title`;
           const top = await pinTop(page, pin);
-          await go(page, top + 10);
+          await go(page, top + from);
           await page.waitForTimeout(900); // the reveal
-          const pinH = await page.$eval(pin, (el) => el.offsetHeight);
-          assert.ok(pinH >= 1.4 * vh && pinH <= 1.6 * vh, `#${id}'s title card holds for ${Math.round(pinH / vh * 100 - 100) / 100} screens, expected ~0.5`);
-          await go(page, top + vh * 0.35);
-          const r = await page.evaluate((sel) => {
-            const pinEl = document.querySelector(sel);
-            const card = pinEl.querySelector('.title-card');
-            const sub = card.querySelector('.section-subtitle');
-            let next = pinEl.nextElementSibling;
-            while (next && !next.getBoundingClientRect().height) next = next.nextElementSibling;
-            return { cardTop: card.getBoundingClientRect().top, subH: sub.getBoundingClientRect().height,
-              lh: parseFloat(getComputedStyle(sub).lineHeight), subText: sub.textContent,
-              nextTop: next ? next.getBoundingClientRect().top : Infinity };
-          }, pin);
-          assert.ok(Math.abs(r.cardTop) <= 1, `#${id}'s title card did not hold (top ${Math.round(r.cardTop)})`);
-          assert.ok(r.nextTop >= vh - 1, `#${id}: what follows the title card is on screen while it holds`);
-          assert.ok(r.subH < r.lh * 1.5, `#${id}'s subtitle runs to ${Math.round(r.subH / r.lh)} lines`);
-          assert.doesNotMatch(r.subText, /\b(bin|clips?|edit|cut|reel|footage)\b/i, `#${id}'s subtitle talks media again`);
+          for (const at of [from, to]) {
+            await go(page, top + at);
+            const r = await page.evaluate((sel) => {
+              const pinEl = document.querySelector(sel);
+              const card = pinEl.querySelector('.title-card');
+              const sub = card.querySelector('.section-subtitle');
+              let next = pinEl.nextElementSibling;
+              while (next && !next.getBoundingClientRect().height) next = next.nextElementSibling;
+              /* A pin pulled up over this one is "on screen" by its box; what
+                 matters is where its stage is. */
+              if (next && next.querySelector(':scope > .pan-stage')) next = next.querySelector(':scope > .pan-stage');
+              const nb = next ? next.getBoundingClientRect() : null;
+              const onScreen = nb && nb.top < innerHeight - 1 && nb.left < innerWidth - 1 && nb.right > 1;
+              return { cardTop: card.getBoundingClientRect().top, cardLeft: card.getBoundingClientRect().left,
+                subH: sub.getBoundingClientRect().height,
+                lh: parseFloat(getComputedStyle(sub).lineHeight), subText: sub.textContent, onScreen };
+            }, pin);
+            assert.ok(Math.abs(r.cardTop) <= 1 && r.cardLeft > -1 && r.cardLeft < 200, `#${id}'s title card did not hold (${Math.round(r.cardLeft)}, ${Math.round(r.cardTop)})`);
+            assert.ok(!r.onScreen, `#${id}: what follows the title card is on screen while it holds`);
+            assert.ok(r.subH < r.lh * 1.5, `#${id}'s subtitle runs to ${Math.round(r.subH / r.lh)} lines`);
+            assert.doesNotMatch(r.subText, /\b(bin|clips?|edit|cut|reel|footage)\b/i, `#${id}'s subtitle talks media again`);
+          }
         }
       } finally { await page.close(); }
     });
@@ -926,95 +941,87 @@ describe('type roles: chrome is never set in the prose face', () => {
 });
 
 /* ─────────────────────────────────────────────────────────────────────────────
-   Covers (were pans, review of #188): two section changes on the homepage
-   hold the outgoing screen while the next one rises over it from below. They
-   moved sideways first, and a sideways move in a page that scrolls down read
-   as a wrong turn (the carousel already moves sideways inside that screen).
-   Pure CSS — a sticky panel on the way out, a sticky stage on the way in,
-   both driven by one view timeline — so everything here asks where the
-   browser put things. The held screen keeps its place while the next one
-   rises over it, and nothing moves sideways.
+   Pans (review of #188, second round): the homepage reads as a path through
+   screens — down to About, right to "The story so far", down through the
+   timeline to "Selected work", right to the carousel, down to Places, right
+   to Contact. The vertical "covers" that replaced the first pans were
+   rejected, and the carousel → Places step is now plain scrolling: the
+   carousel is browsed by dragging, not by the wheel. Pure CSS — the outgoing
+   stage is sticky, the incoming pin is pulled up over its last screen, one
+   view timeline drives both — so everything here asks where the browser put
+   things.
    ───────────────────────────────────────────────────────────────────────────── */
 describe('pans', () => {
   const PAIRS = [
-    { name: 'projects → places', from: '#projects .pan-from', pin: '#places .pan-pin', stage: '#places .pan-stage', anchor: '#places' },
-    { name: 'places → contact', from: '#places .pan-from', pin: '#contact .pan-pin', stage: '#contact .pan-stage', anchor: '#contact' },
+    { name: 'about → career', from: '#about .slide-stage', pin: '#career .slide-pin--title', stage: '#career .slide-pin--title .slide-stage', anchor: '#career' },
+    { name: 'selected work → carousel', from: '#projects .slide-pin--title .slide-stage', pin: '#projects .pan-pin', stage: '#projects .pan-stage' },
+    { name: 'places → contact', from: '#places .pan-stage', pin: '#contact .pan-pin', stage: '#contact .pan-stage', anchor: '#contact' },
   ];
   const go = async (page, y) => {
     await page.evaluate((to) => window.scrollTo({ top: to, behavior: 'instant' }), y);
     await page.waitForTimeout(350);
   };
-  const boxes = (page, p) => page.evaluate(({ from, stage }) => {
-    const r = (q) => { const b = document.querySelector(q).getBoundingClientRect(); return { left: b.left, right: b.right, top: b.top, cx: (b.left + b.right) / 2, cy: (b.top + b.bottom) / 2 }; };
-    return { from: r(from), stage: r(stage) };
-  }, p);
+  const box = (page, q) => page.$eval(q, (el) => { const b = el.getBoundingClientRect(); return { left: b.left, top: b.top, right: b.right }; });
+  const pinTop = (page, q) => page.$eval(q, (el) => el.getBoundingClientRect().top + scrollY);
 
   for (const viewport of [VIEWPORTS.desktop, { width: 1920, height: 1080 }, { width: 1100, height: 700 }]) {
     for (const p of PAIRS) {
-      test(`desktop ${viewport.width}×${viewport.height}: ${p.name}: the next screen rises over the held one`, async () => {
+      test(`desktop ${viewport.width}×${viewport.height}: ${p.name} moves sideways, and the arrived screen holds`, async () => {
         const page = await newPage(browser, server, { viewport });
         try {
           await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
-          const vh = viewport.height;
-          const top = await page.$eval(p.pin, (el) => el.getBoundingClientRect().top + scrollY);
+          const { width: vw, height: vh } = viewport;
+          const top = await pinTop(page, p.pin);
           await go(page, top - 200);
           await page.waitForTimeout(900); // the reveal
           await go(page, top);
-          const a = await boxes(page, p);
-          assert.ok(a.from.left >= -1 && a.from.right <= viewport.width + 1, `${p.from} not on screen at the start (${Math.round(a.from.left)})`);
-          assert.ok(a.stage.top >= vh - 1, `${p.stage} already on screen at the start (top ${Math.round(a.stage.top)})`);
+          const a = { from: await box(page, p.from), stage: await box(page, p.stage) };
+          assert.ok(Math.abs(a.from.left) <= 1 && Math.abs(a.from.top) <= 1, `${p.from} not held on screen at the start (${Math.round(a.from.left)}, ${Math.round(a.from.top)})`);
+          assert.ok(a.stage.left >= vw - 1, `${p.stage} already on screen at the start (left ${Math.round(a.stage.left)})`);
 
-          await go(page, top + vh * 0.6);
-          const b = await boxes(page, p);
-          assert.ok(b.stage.top > 20 && b.stage.top < vh - 20, `${p.stage} is not on its way up midway (top ${Math.round(b.stage.top)})`);
-          assert.ok(Math.abs(b.stage.left) <= 1, `${p.stage} moves sideways (left ${Math.round(b.stage.left)})`);
-          /* Its centre: it sinks back (scales about its centre) as it is covered. */
-          assert.ok(Math.abs(b.from.cy - a.from.cy) <= 2 && Math.abs(b.from.cx - a.from.cx) <= 1,
-            `${p.from} did not hold while covered (centre ${Math.round(a.from.cx)},${Math.round(a.from.cy)} → ${Math.round(b.from.cx)},${Math.round(b.from.cy)})`);
+          await go(page, top + vh * 0.5);
+          const b = { from: await box(page, p.from), stage: await box(page, p.stage) };
+          assert.ok(b.stage.left > 20 && b.stage.left < vw - 20, `${p.stage} is not on its way in midway (left ${Math.round(b.stage.left)})`);
+          assert.ok(Math.abs(b.stage.top) <= 1 && Math.abs(b.from.top) <= 1, `the pan is not horizontal (tops ${Math.round(b.from.top)}, ${Math.round(b.stage.top)})`);
+          assert.ok(b.from.left < -20, `${p.from} did not move out to the left (left ${Math.round(b.from.left)})`);
 
-          await go(page, top + vh * 1.5);
-          const c = await boxes(page, p);
-          assert.ok(Math.abs(c.stage.top) <= 1 && Math.abs(c.stage.left) <= 1, `${p.stage} did not arrive (${Math.round(c.stage.left)}, ${Math.round(c.stage.top)})`);
+          for (const at of [1.05, 1.45]) {
+            await go(page, top + vh * at);
+            const c = await box(page, p.stage);
+            assert.ok(Math.abs(c.left) <= 1 && Math.abs(c.top) <= 1, `${p.stage} not held at ${at} screens (${Math.round(c.left)}, ${Math.round(c.top)})`);
+          }
         } finally { await page.close(); }
       });
     }
   }
 
-  /* Each arrived screen holds for half a screen and no more: "On paper" once
-     held a whole one straight after its pan, a double pause. Places is held
-     between two pans, so it is also the outgoing side of the second: it must
-     still be whole on screen at the end of its hold. */
-  test('each pan holds the arrived screen for half a screen', async () => {
+  /* The one step that is not a pan: scrolling down from the carousel just
+     scrolls to Places — no cover, no sideways move. */
+  test('carousel → places is plain scrolling', async () => {
     const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop });
     try {
       await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
       const vh = VIEWPORTS.desktop.height;
-      for (const p of PAIRS) {
-        const top = await page.$eval(p.pin, (el) => el.getBoundingClientRect().top + scrollY);
-        for (const at of [1.55, 1.95]) {
-          await go(page, top + vh * at);
-          const { stage } = await boxes(page, p);
-          assert.ok(Math.abs(stage.left) <= 1 && Math.abs(stage.top) <= 1,
-            `${p.stage} not held at ${at} screens (${Math.round(stage.left)}, ${Math.round(stage.top)})`);
-        }
-      }
-      const placesTop = await page.$eval('#places .pan-pin', (el) => el.getBoundingClientRect().top + scrollY);
-      await go(page, placesTop + vh * 1.95);
-      const contact = await page.$eval('#contact .pan-stage', (el) => el.getBoundingClientRect().top);
-      assert.ok(contact >= vh - 1, `Contact started covering the map before its hold ended (top ${Math.round(contact)})`);
+      const end = await page.$eval('#projects .pan-pin', (el) => el.getBoundingClientRect().bottom + scrollY);
+      await go(page, end - vh * 0.5);
+      const carousel = await box(page, '#projects .pan-stage');
+      const places = await box(page, '#places .pan-stage');
+      assert.ok(Math.abs(carousel.left) <= 1 && carousel.top < -vh * 0.4 + 2, `the carousel did not scroll up (${Math.round(carousel.left)}, ${Math.round(carousel.top)})`);
+      assert.ok(Math.abs(places.left) <= 1 && places.top > vh * 0.3 && places.top < vh * 0.7,
+        `Places is not simply scrolling in below it (${Math.round(places.left)}, ${Math.round(places.top)})`);
     } finally { await page.close(); }
   });
 
-  test('a nav jump to Places or Contact lands on the arrived screen, not mid-pan', async () => {
-    for (const p of PAIRS) {
+  test('a nav jump to Career, Places or Contact lands on its screen, not mid-pan', async () => {
+    for (const [anchor, stage] of [['#career', '#career .slide-pin--title .slide-stage'], ['#places', '#places .pan-stage'], ['#contact', '#contact .pan-stage']]) {
       /* A fresh page each time: a second hash on the same document is a
          smooth scroll, and this asks where the jump lands, not how. */
       const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop });
       try {
-        await page.goto(server.base + '/index.html' + p.anchor, { waitUntil: 'networkidle' });
+        await page.goto(server.base + '/index.html' + anchor, { waitUntil: 'networkidle' });
         await page.waitForTimeout(1000);
-        const { stage } = await boxes(page, p);
-        assert.ok(Math.abs(stage.left) <= 3 && Math.abs(stage.top) <= 1, `${p.anchor}: stage at ${Math.round(stage.left)}, ${Math.round(stage.top)}`);
+        const s = await box(page, stage);
+        assert.ok(Math.abs(s.left) <= 3 && Math.abs(s.top) <= 1, `${anchor}: stage at ${Math.round(s.left)}, ${Math.round(s.top)}`);
       } finally { await page.close(); }
     }
   });
@@ -1023,17 +1030,18 @@ describe('pans', () => {
     const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop, reducedMotion: 'reduce' });
     try {
       await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
-      const r = await page.evaluate(() => [...document.querySelectorAll('.pan-runway')].map((el) => el.offsetHeight));
-      assert.ok(r.length === 1 && r.every((h) => h === 0), `runways under reduced motion: ${r}`);
-      for (const p of PAIRS) assert.equal(await page.$eval(p.stage, (el) => getComputedStyle(el).position), 'static', `${p.stage} still sticky`);
+      for (const p of PAIRS) {
+        assert.equal(await page.$eval(p.stage, (el) => getComputedStyle(el).position), 'static', `${p.stage} still sticky`);
+        assert.equal(await page.$eval(p.pin, (el) => getComputedStyle(el).marginTop), '0px', `${p.pin} still pulled up`);
+      }
     } finally { await page.close(); }
   });
 
-  test('keyboard: focusing the project carousel or a contact card cancels the pan, so focus is never off screen', async () => {
+  test('keyboard: focusing the carousel or a contact card cancels the pan, so focus is never off screen', async () => {
     const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop });
     try {
       await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
-      for (const q of ['#projects-carousel .cyl-open', '#contact .contact-copy']) {
+      for (const q of ['#projects-carousel .cyl-open', '#contact .contact-copy', '#career .title-card .inline-link']) {
         await page.focus(q);
         await page.keyboard.press('Shift+Tab');
         await page.waitForTimeout(1000); // html scrolls smoothly to focus
