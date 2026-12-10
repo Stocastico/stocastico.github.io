@@ -35,12 +35,10 @@ export const PROJECT_KINDS = ['work', 'personal'];
    that is /, but the same string would be wrong the day it is used from a
    project page. An entry with no picture cannot be drawn on the cylinder, so it
    is left out here; the build refuses such an entry elsewhere (every project
-   has a thumbnail, test/project-thumbs.test.mjs). An entry with
-   `carousel: false` is left out of the homepage carousel only — it is still on
-   projects.html and in the carousel's no-JS row. */
+   has a thumbnail, test/project-thumbs.test.mjs). */
 export function carouselItems(projects) {
   return (projects || [])
-    .filter((p) => p && p.carousel !== false && thumbUrl(p))
+    .filter((p) => p && thumbUrl(p))
     .map((p) => ({
       id: p.id,
       title: p.title,
