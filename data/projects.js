@@ -214,6 +214,9 @@ export const PROJECTS = [
             year: "2015 – 2017",
             tags: ["Education & Research"],
             bg: "img/projects/mpi-brain-bg.webp",
+            // The dragon's head is at the photo's left end; the attention
+            // crop kept the tail.
+            thumbCrop: "left",
             description: "Two years as a scientific software developer in Gilles Laurent's department at the Max Planck Institute for Brain Research in Frankfurt, building MATLAB analysis pipelines and R/Shiny web apps for electrophysiologists studying sleep in bearded dragons and visual processing in ex-vivo turtle brains.",
             url: "projects/mpi-brain-research.html",
         },

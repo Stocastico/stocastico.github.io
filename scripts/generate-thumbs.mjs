@@ -50,17 +50,25 @@ const QUALITY = 72;
 /* Bump when the recipe changes in a way the inputs below do not capture. */
 const RECIPE = 2;
 
+const THUMB_CROPS = ['left', 'right', 'top', 'bottom', 'centre'];
+
 export function thumbJobs(projects) {
   return projects.filter((p) => p.bg || p.thumb).map((p) => {
     /* `thumb` (drafts/thumbs/, an off-site piece's map on a transparent
        ground) is fitted onto the card's ground like a diagram; `bg` is
        cropped or stencilled as below. */
     const map = !!p.thumb;
+    /* `thumbCrop` anchors the 16:9 crop of a photograph whose subject sits at
+       one end (the attention strategy kept the dragon's tail, not its head). */
+    const crop = p.thumbCrop;
+    if (crop !== undefined && !THUMB_CROPS.includes(crop)) {
+      throw new Error(`data/projects.js: "${p.id}" has thumbCrop ${JSON.stringify(crop)}; expected one of ${THUMB_CROPS.join(' | ')}`);
+    }
     const source = path.join(ROOT, p.thumb || p.bg);
     const stencil = !map && p.bg.endsWith('.svg');
-    const recipe = JSON.stringify({ RECIPE, THUMB_W, THUMB_H, QUALITY, ...(stencil ? { palette: SVG_VARS() } : {}), ...(map ? { map, bg: THEME.bg } : {}) });
+    const recipe = JSON.stringify({ RECIPE, THUMB_W, THUMB_H, QUALITY, ...(stencil ? { palette: SVG_VARS() } : {}), ...(map ? { map, bg: THEME.bg } : {}), ...(crop ? { crop } : {}) });
     const hash = crypto.createHash('sha256').update(recipe).update(fs.readFileSync(source)).digest('hex').slice(0, 16);
-    return { id: p.id, source, stencil, map, out: path.join(ROOT, 'public', thumbUrl(p).slice(1)), hash };
+    return { id: p.id, source, stencil, map, crop, out: path.join(ROOT, 'public', thumbUrl(p).slice(1)), hash };
   });
 }
 
@@ -108,7 +116,7 @@ async function render(sharp, job) {
   }
   if (!job.stencil) {
     return sharp(job.source)
-      .resize(THUMB_W, THUMB_H, { fit: 'cover', position: sharp.strategy.attention })
+      .resize(THUMB_W, THUMB_H, { fit: 'cover', position: job.crop ? (job.crop === 'centre' ? 'centre' : job.crop) : sharp.strategy.attention })
       .webp({ quality: QUALITY })
       .toBuffer();
   }

@@ -790,16 +790,92 @@ body::before {
    #hero no longer clips (it used to, for the scene canvases), so nothing in it
    can be cut off at any scroll position; the content.e2e guard for that still
    applies and now holds trivially. */
+/* The hero is the whole first screen: the content centred in it, and About
+   reached by scrolling rather than peeking in under the name. It used to be
+   as tall as its content (~520-570px), which on an ordinary laptop left a
+   fifth of the screen to the next section's title. */
 #hero {
   position: relative;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   padding: clamp(5.5rem, 12vh, 8rem) var(--gutter) clamp(2.5rem, 6vh, 4rem);
 }
 
 /* Same measure and left edge as every .container below it, so the name, the
-   copy and each section title start on one vertical line. */
+   copy and each section title start on one vertical line. (width: 100%
+   because in a flex column margin-inline: auto would shrink each child to
+   its content.) */
 #hero > * {
+  width: 100%;
   max-width: var(--container);
   margin-inline: auto;
+}
+
+/* "Scroll ↓" at the bottom of the first screen, gone at the first scroll. A
+   scroll timeline over the first 120px rather than a listener; where scroll
+   timelines are unsupported it simply scrolls away with the hero. On the TV
+   intro (js/tv-intro.js) it is moved out of the hero onto the pin, so it is
+   not shrunk onto the TV's screen. */
+.scroll-hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: clamp(1rem, 3vh, 1.75rem);
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  font-family: var(--font-ui);
+  font-size: 0.95rem;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.scroll-hint-word {
+  margin-bottom: 0.35rem;
+}
+
+/* Two chevrons, tips only, one under the other: the arrow is drawn, not
+   typed, so it can be big without a heavy glyph. */
+.scroll-hint-chevron {
+  display: block;
+  width: 3rem;
+  height: auto;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@supports (animation-timeline: scroll()) {
+  .scroll-hint {
+    animation: scroll-hint-out linear both;
+    animation-timeline: scroll(root block);
+    animation-range: 0 120px;
+  }
+}
+@keyframes scroll-hint-out { to { opacity: 0; visibility: hidden; } }
+
+/* Each chevron slides slowly down and fades, the lower one a beat later, so
+   the pair reads as one motion pointing the way. Decoration (the hint is
+   aria-hidden), so the fade is not text being de-emphasised. */
+@media (prefers-reduced-motion: no-preference) {
+  .scroll-hint-chevron {
+    animation: scroll-hint-drift 2.4s ease-in-out infinite both;
+  }
+  .scroll-hint-chevron + .scroll-hint-chevron {
+    animation-delay: 0.3s;
+  }
+}
+@keyframes scroll-hint-drift {
+  0% { translate: 0 -0.4rem; opacity: 0.25; }
+  40%, 60% { opacity: 1; }
+  100% { translate: 0 0.5rem; opacity: 0.25; }
 }
 
 /* The box the grid paints into. Its proportion is reserved up front, with the
@@ -993,12 +1069,6 @@ body::before {
   width: 14px;
   height: 14px;
   fill: var(--accent2);
-}
-
-.hero-actions {
-  display: flex;
-  gap: 1rem;
-  flex-wrap: wrap;
 }
 
 /* ─── 7. Buttons ────────────────────────────────────────── */
@@ -2375,6 +2445,8 @@ body::before {
   position: relative;
   height: 1.75rem;
   border-bottom: 1px solid var(--border);
+  /* A minor tick every year; the labelled years carry the major ones. */
+  background: repeating-linear-gradient(90deg, var(--text-faint) 0 1px, transparent 1px calc(100% / var(--years, 27))) bottom / 100% 5px no-repeat;
 
   span {
     position: absolute;
@@ -2432,7 +2504,11 @@ body::before {
   margin: 0;
   padding: 0;
   list-style: none;
-  background: rgb(var(--shadow-rgb) / 0.22);
+  /* A faint gridline at every year, as an editor draws the ruler's ticks down
+     through the tracks, over the track's own darker ground. */
+  background:
+    repeating-linear-gradient(90deg, rgb(var(--text-rgb) / 0.05) 0 1px, transparent 1px calc(100% / var(--years, 27))),
+    rgb(var(--shadow-rgb) / 0.22);
 }
 
 .edit-lane[data-lane='work'] { --lane: var(--accent); }
@@ -2470,20 +2546,26 @@ body::before {
   }
 }
 
+/* A clip as an editor draws one: the lane's colour as a solid band along
+   the top and a thin frame, the body a dark tint of it, the name in the
+   page's text colour. It used to be a slab of the full colour with dark text,
+   and five lanes of saturated slabs side by side read as a bar chart. */
 .edit-clip-body {
   display: flex;
   flex-direction: column;
   justify-content: center;
   height: 100%;
-  padding: 0 0.5rem;
+  padding: 3px 0.5rem 0;
   overflow: hidden;
   white-space: nowrap;
-  color: var(--on-accent);
-  background: var(--lane);
-  /* The splice: a darker left edge, the way an editor marks where a clip
-     begins. */
-  border-left: 3px solid rgb(var(--shadow-rgb) / 0.35);
+  color: var(--text);
+  background:
+    linear-gradient(var(--lane), var(--lane)) top / 100% 3px no-repeat,
+    linear-gradient(180deg, color-mix(in oklab, var(--lane) 30%, var(--bg)), color-mix(in oklab, var(--lane) 18%, var(--bg)));
+  border: 1px solid color-mix(in oklab, var(--lane) 55%, transparent);
+  border-radius: var(--r-sm);
   text-decoration: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .edit-clip-title,
@@ -2505,8 +2587,10 @@ body::before {
 }
 
 a.edit-clip-body:hover {
-  outline: 2px solid var(--text);
-  outline-offset: -2px;
+  border-color: var(--lane);
+  background:
+    linear-gradient(var(--lane), var(--lane)) top / 100% 3px no-repeat,
+    linear-gradient(180deg, color-mix(in oklab, var(--lane) 42%, var(--bg)), color-mix(in oklab, var(--lane) 26%, var(--bg)));
 }
 
 a.edit-clip-body:focus-visible {
@@ -2518,33 +2602,91 @@ a.edit-clip-body:focus-visible {
 .edit-clip.is-personal .edit-clip-body {
   color: var(--accent2-text);
   background: transparent;
-  border: 1px solid var(--lane);
-  border-left-width: 3px;
+  border: 1px dashed var(--lane);
 }
 
-/* Places carry a waveform, as an audio track does under the picture. The
-   bars only darken the fill a little, so the city name keeps its contrast. */
-.edit-lane[data-lane='places'] .edit-clip-body {
-  background-image: repeating-linear-gradient(90deg,
-    rgb(var(--shadow-rgb) / 0.14) 0 2px, transparent 2px 5px);
+/* Papers: the edit's audio track. A waveform built by the generator, loud in
+   the years with many papers and silent in the years with none, drawn the
+   way an editor draws a sound file: filled peaks mirrored round a hairline
+   zero line, a solid RMS core inside them. Over it
+   one invisible slice of the year per paper, which is what the pointer finds:
+   hovering it lights the slice and names the paper. The tooltip is hover
+   only — 37 more tab stops inside the edit would cost a keyboard user far
+   more than it gives; the same papers are a list a screen reader reads, and
+   the lane name links to the publications page. */
+.edit-wave {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+
+  svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* The <use> halves inherit their fill from these same classes. */
+  .edit-wave-peak {
+    fill: color-mix(in oklch, var(--lane) 50%, transparent);
+  }
+
+  .edit-wave-rms {
+    fill: var(--lane);
+  }
+
+  .edit-wave-zero {
+    fill: none;
+    stroke: color-mix(in oklch, var(--lane) 60%, transparent);
+    stroke-width: 1px;
+    vector-effect: non-scaling-stroke;
+  }
 }
 
-/* Papers: one mark per paper, grouped in the year they came out. */
-.edit-papers {
+.edit-paper {
   position: absolute;
   left: calc(var(--clip-at) * 1%);
   width: calc(var(--clip-len) * 1%);
   height: 100%;
+}
 
-  &::before {
-    content: '';
-    position: absolute;
-    left: 50%;
-    top: 20%;
-    bottom: 20%;
-    width: calc(var(--papers) * 5px - 2px);
-    transform: translateX(-50%);
-    background: repeating-linear-gradient(90deg, var(--lane) 0 3px, transparent 3px 5px);
+@media (hover: hover) {
+  .edit-paper:hover {
+    z-index: 3;
+    background: color-mix(in oklch, var(--lane) 22%, transparent);
+    box-shadow: inset 0 0 0 1px var(--lane);
+
+    &::after {
+      content: attr(data-year) '\A' attr(data-title) '\A' attr(data-venue);
+      position: absolute;
+      bottom: calc(100% + 0.6rem);
+      left: 50%;
+      translate: -50% 0;
+      width: max-content;
+      max-width: 22rem;
+      padding: 0.6rem 0.8rem;
+      border: 1px solid var(--lane);
+      border-radius: var(--r-sm);
+      background: var(--bg);
+      box-shadow: var(--elev-2);
+      font-family: var(--font-ui);
+      font-size: 0.82rem;
+      font-weight: 500;
+      line-height: 1.4;
+      color: var(--text);
+      white-space: pre-line;
+      pointer-events: none;
+    }
+  }
+
+  .edit-paper.is-start:hover::after {
+    left: 0;
+    translate: none;
+  }
+
+  .edit-paper.is-end:hover::after {
+    left: auto;
+    right: 0;
+    translate: none;
   }
 }
 
@@ -2762,6 +2904,7 @@ a.edit-clip-body:focus-visible {
     }
 
     /* Keyboard focus anywhere in the edit: back to the whole-edit layout. */
+    /* The track is three screens wide here, so the bars are ~5px apart. */
     .edit-pin:has(:focus-visible) {
       height: auto;
 
@@ -2782,7 +2925,8 @@ a.edit-clip-body:focus-visible {
 
 /* ─── Slides: About and the title cards hold while you scroll ───────────
    On a desktop the homepage reads like a deck: About is one screen that
-   stays put for a little over one scroll (1.6 read as too many), each title card for one, and a bar
+   stays put for a third of a scroll (1.6, 1.1 and 0.5 all read as too many),
+   each title card for half a screen, and a bar
    under the navbar fills as you go so a held screen does not read as a stuck
    page. Then the page moves on.
 
@@ -2800,12 +2944,12 @@ a.edit-clip-body:focus-visible {
 
 @media (min-width: 1100px) and (min-height: 600px) and (prefers-reduced-motion: no-preference) {
   .slide-pin--title {
-    height: 200svh;
+    height: 150svh;
     view-timeline: --slide block;
   }
 
   .slide-pin--about {
-    height: 210svh;
+    height: 130svh;
     view-timeline: --slide block;
   }
 
@@ -2961,63 +3105,192 @@ a.edit-clip-body:focus-visible {
   }
 }
 
-/* ─── Pans: two section changes move sideways (review of #188) ──────────
-   Projects → Publications and Places → Contact. The outgoing screen (the
-   project cards; the map) holds full screen, and the incoming one ("On
-   paper"; Contact) arrives from the right and pushes it off to the left, the
-   way a deck's push transition does. Then the page scrolls on.
+/* ─── Pans: three section changes move sideways ────────────────────────
+   The homepage is a path through screens, and the wheel says where it goes
+   (second review of #188): down to About, RIGHT to "The story so far", down
+   through the timeline to "Selected work", RIGHT to the carousel, down to
+   Places, RIGHT to Contact. A sideways step always lands on a screen that
+   belongs to the one before it — a section's title and its content, or the
+   last two screens of the page — and every step between sections is down.
+   The carousel → Places step is deliberately plain scrolling: the carousel
+   is browsed by dragging, and a wheel that sometimes drove it and sometimes
+   the page was the ambiguity the review objected to. (A vertical "cover" was
+   tried in between and rejected too.)
 
-   Pure CSS, the same tools as the slides: the outgoing .pan-from is sticky
-   and one screen tall, a .pan-runway after it gives it a stretch of scroll to
-   stay stuck for, and the incoming .pan-pin is pulled up over that runway by
-   a negative margin, so its sticky stage is held over the same stretch. One
-   view timeline on the incoming pin drives both sides — shared across the
-   two sections by timeline-scope on <main> — so they cannot drift apart.
+   Pure CSS, the same tools as the slides. The outgoing stage is sticky and
+   one screen tall; its pin is taller by the hold before the move and by R =
+   --pan-run, the move itself. The incoming pin is pulled up by R + one
+   screen (margin-top), so it starts exactly when the outgoing hold ends,
+   and it is R + 1.5 screens tall: the move over its first R (R / (R + 50svh)
+   = 66.667% of its contain range at R = 100svh), then a half-screen hold.
+   One view timeline on the incoming pin drives both sides — shared across
+   sections by timeline-scope on <main> — so they cannot drift apart. Each
+   incoming stage is full bleed and opaque, so it covers the outgoing one's
+   edges as they meet.
 
-   The geometry: the runway is --pan-run tall; the pin starts one screen
-   above the runway, i.e. at the moment .pan-from sticks, and its stage is
-   held for its height less a screen. The move runs over the first --pan-run
-   of that, then the incoming screen holds. A jump to #publications or
-   #contact lands a quarter of a screen into that hold (scroll-margin), not on
-   the frame where the move ends: a late font or image shifting the page by a
-   few pixels would otherwise leave it stopped mid-move.
+   A jump to #career or #contact lands a quarter of a screen into the
+   arrived hold (scroll-margin), not on the frame where the move ends: a late
+   font or image shifting the page by a few pixels would otherwise leave it
+   stopped mid-move.
 
    Off: below 1100px or 600px tall, under reduced motion, without scroll
-   timelines — and the moment keyboard focus is in either pair, because a
-   card pushed off screen would take focus while invisible (WCAG 2.4.7);
-   test/e2e/content.e2e.mjs checks each of those. */
-.pan-runway {
-  display: none;
-}
-
+   timelines — and keyboard focus in a stage stops that stage moving,
+   because a link pushed off screen would take focus while invisible (WCAG
+   2.4.7); test/e2e/content.e2e.mjs ("pans") checks each of those. */
 @media (min-width: 1100px) and (min-height: 600px) and (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) and (timeline-scope: --x) {
     main {
-      --pan-run: 150svh;
-      timeline-scope: --pan-pub, --pan-contact;
+      --pan-run: 100svh;
+      timeline-scope: --pan-career, --pan-work, --pan-contact;
     }
 
-    #projects {
-      padding-bottom: 0;
+    #about,
+    #projects,
+    #places {
       overflow-x: clip;
     }
 
-    #publications {
+    #projects,
+    #places {
+      padding-bottom: 0;
+    }
+
+    /* Sections a pin is pulled up into: no top padding, and their own block
+       formatting context, so the negative margin moves the pin rather than
+       collapsing through to the section. */
+    #career,
+    #contact {
       padding-top: 0;
       overflow-x: clip;
       display: flow-root;
       scroll-margin-top: calc(75svh - var(--nav-h));
     }
 
-    #projects .pan-from {
-      animation-timeline: --pan-pub;
-      /* 150 of the 200svh the stage is held, as for Contact: it held a whole
-         screen after the pan once, a second pause straight after the first. */
-      --pan-end: 75%;
+    #places {
+      padding-top: 0;
+      scroll-margin-top: calc(-10svh - var(--nav-h));
     }
 
-    #projects .pan-runway {
-      display: block;
+    /* ── The outgoing sides: a hold, then the move. */
+    .slide-pin--about {
+      height: calc(130svh + var(--pan-run));
+    }
+
+    #projects .slide-pin--title,
+    .pan-pin--places {
+      height: calc(150svh + var(--pan-run));
+    }
+
+    .slide-pin--about .slide-progress {
+      animation-range: contain 0% contain 30svh;
+    }
+
+    #projects .slide-pin--title .slide-progress {
+      animation-range: contain 0% contain 50svh;
+    }
+
+    /* z-index 1: the incoming section is later in the tree and positioned,
+       and its pulled-up box would otherwise sit on top of the held screen
+       for hit-testing, swallowing every click and drag meant for it (found
+       when the carousel's buttons could not be clicked). The incoming stage
+       is z-index 2, so it still covers this one as it arrives. */
+    .slide-pin--about .slide-stage,
+    #projects .slide-pin--title .slide-stage,
+    .pan-pin--places .pan-stage {
+      z-index: 1;
+      animation: pan-out linear both;
+      animation-range: contain 0% contain 66.667%;
+    }
+
+    .slide-pin--about .slide-stage {
+      animation-timeline: --pan-career;
+    }
+
+    #projects .slide-pin--title .slide-stage {
+      animation-timeline: --pan-work;
+    }
+
+    .pan-pin--places .pan-stage {
+      animation-timeline: --pan-contact;
+    }
+
+    /* ── The incoming sides: pulled up over the outgoing move. */
+    #career .slide-pin--title,
+    .pan-pin--work,
+    .pan-pin--contact {
+      height: calc(var(--pan-run) + 150svh);
+      margin-top: calc(-1 * (var(--pan-run) + 100svh));
+    }
+
+    /* Inset 0, not the html scroll-padding (the navbar): 0% is the pin's top
+       at the viewport's top, the moment the outgoing hold ends. Written in
+       the shorthand, which would otherwise reset it. */
+    #career .slide-pin--title {
+      view-timeline: --pan-career block 0, --slide block 0;
+    }
+
+    .pan-pin--work {
+      view-timeline: --pan-work block 0;
+    }
+
+    .pan-pin--contact {
+      margin-inline: calc(50% - 50vw);
+      view-timeline: --pan-contact block 0;
+    }
+
+    /* The arrived card's bar fills over its hold, not over the move. */
+    #career .slide-pin--title .slide-progress {
+      animation-range: contain var(--pan-run) contain 100%;
+    }
+
+    #career .slide-pin--title .slide-stage,
+    .pan-pin--work .pan-stage,
+    .pan-pin--contact .pan-stage {
+      z-index: 2;
+      animation: pan-in linear both;
+      animation-range: contain 0% contain 66.667%;
+    }
+
+    /* Full bleed out of the container, content still on the page's one left
+       edge: the stage's background has to cover the whole screen it pans
+       over. (Percentages here are of the pin, i.e. of the container.) */
+    :is(#career, #projects) .slide-pin--title .slide-stage,
+    .pan-pin--work .pan-stage {
+      margin-inline: calc(50% - 50vw);
+      padding-inline: calc(50vw - 50%);
+    }
+
+    #career .slide-pin--title .slide-stage {
+      background: var(--bg-alt);
+      animation-timeline: --pan-career;
+    }
+
+    #projects .slide-pin--title .slide-stage,
+    .pan-pin--work .pan-stage {
+      background: var(--bg);
+    }
+
+    .pan-pin--work .pan-stage {
+      animation-timeline: --pan-work;
+    }
+
+    .pan-pin--contact .pan-stage {
+      background: var(--bg-alt);
+      justify-content: center;
+      animation-timeline: --pan-contact;
+    }
+
+    .pan-stage {
+      position: sticky;
+      top: 0;
+      height: 100svh;
+      padding-top: var(--nav-h);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .pan-pin--work .pan-stage {
+      justify-content: center;
     }
 
     /* The carousel gets the pinned screen as its ceiling and shrinks its card
@@ -3026,73 +3299,17 @@ a.edit-clip-body:focus-visible {
       max-height: calc(100svh - var(--nav-h));
     }
 
-    #publications .pan-pin {
-      height: calc(var(--pan-run) + 150svh);
-      margin-top: calc(-1 * (var(--pan-run) + 100svh));
-      margin-inline: calc(50% - 50vw);
-      view-timeline: --slide block, --pan-pub block;
-      /* Not the html scroll-padding (the navbar): 0% is the pin's top at
-         the viewport's top, the moment .pan-from sticks. */
-      view-timeline-inset: 0, 0;
-    }
-
-    #publications .pan-pin .slide-stage {
-      z-index: 2;
-      background: var(--bg-alt);
-      padding-inline: max(var(--gutter), calc((100vw - var(--container)) / 2));
-      animation: pan-in linear both;
-      animation-timeline: --pan-pub;
-      animation-range: contain 0% contain 75%;
-    }
-
-    #places {
-      padding-bottom: 0;
-      overflow-x: clip;
-    }
-
-    #contact {
-      padding-top: 0;
-      overflow-x: clip;
-      display: flow-root;
-      scroll-margin-top: calc(75svh - var(--nav-h));
-    }
-
-    #places .pan-from {
-      animation-timeline: --pan-contact;
-      /* 150 of the 200svh the stage is held. */
-      --pan-end: 75%;
-    }
-
-    #places .pan-runway {
-      display: block;
-    }
-
-    .pan-pin--contact {
-      height: calc(var(--pan-run) + 150svh);
-      margin-top: calc(-1 * (var(--pan-run) + 100svh));
-      margin-inline: calc(50% - 50vw);
-      view-timeline: --pan-contact block;
-      view-timeline-inset: 0;
-    }
-
-    .pan-pin--contact .pan-stage {
-      position: sticky;
-      top: 0;
-      z-index: 2;
-      height: 100svh;
-      padding-top: var(--nav-h);
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      background: var(--bg-alt);
-      animation: pan-in linear both;
-      animation-timeline: --pan-contact;
-      animation-range: contain 0% contain 75%;
+    .pan-pin--places .pan-stage {
+      background: var(--bg);
     }
 
     /* The map as one screen: header, then the map fitted to the height
        left over, then the legend and the line about the dataviz pieces. */
-    .pan-from--places {
+    .places-screen {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
       justify-content: space-between;
       gap: clamp(0.75rem, 2svh, 1.5rem);
       padding-block: clamp(1.5rem, 5svh, 3.5rem);
@@ -3116,45 +3333,24 @@ a.edit-clip-body:focus-visible {
       }
     }
 
-    .pan-runway {
-      height: var(--pan-run);
-    }
-
     /* In a flex column, margin-inline: auto would shrink a container to its
        content; these hold the page's one left edge instead. */
-    :is(.pan-from, .pan-stage) > .container {
+    :is(.places-screen, .pan-stage) > .container {
       width: 100%;
     }
 
-    .pan-from {
-      position: sticky;
-      /* Above the next section's box, which is pulled up over the whole hold of
-         this one: that section is later in the tree and positioned, so without
-         a z-index its (empty) container sits on top and swallows every click
-         meant for what is on screen. The carousel's buttons and drag could not
-         be reached with a mouse. The incoming stage is z-index 2, so it still
-         covers this screen when it arrives. */
-      z-index: 1;
-      top: var(--nav-h);
-      height: calc(100svh - var(--nav-h));
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      animation: pan-out linear both;
-      animation-range: contain 0% contain var(--pan-end, 60%);
-    }
-
-    /* Keyboard focus inside either side stops that side moving: a card
-       pushed off screen would take focus while invisible (WCAG 2.4.7). Only
-       the animation goes — the layout stays, so focusing does not jump the
-       page by two and a half screens. */
-    .pan-from:has(:focus-visible),
-    .pan-pin:has(:focus-visible) :is(.slide-stage, .pan-stage) {
+    /* Keyboard focus inside a stage stops that stage moving: a link pushed
+       off screen would take focus while invisible (WCAG 2.4.7). Only the
+       animation goes — the layout stays, so focusing does not jump the page
+       by screens. */
+    :is(.slide-pin, .pan-pin):has(:focus-visible) :is(.slide-stage, .pan-stage) {
       animation: none;
     }
   }
 }
 
+/* The incoming screen comes in from the right as the held one leaves to the
+   left, side by side, like a camera panning across a wider set. */
 @keyframes pan-in {
   from {
     translate: 100vw 0;
@@ -3460,7 +3656,9 @@ a.edit-clip-body:focus-visible {
   padding: calc(var(--nav-h) + 3rem) var(--gap) 3rem;
   background-image: var(--project-hero-img);
   background-size: cover;
-  background-position: center;
+  /* A page whose photo's subject is off centre sets its own (the MPI hero:
+     the dragon's head is at the left end). */
+  background-position: var(--project-hero-pos, center);
   isolation: isolate;
   overflow: hidden;
 }
@@ -3624,6 +3822,49 @@ a.edit-clip-body:focus-visible {
 .cyl.is-dragging {
   cursor: grabbing;
 }
+
+/* A faint chevron at each edge of the picture: the row goes on sideways, and
+   is browsed by dragging (the wheel scrolls the page). Decoration only —
+   aria-hidden, no pointer, gone once the visitor has browsed. */
+.cyl-cues {
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--cyl-h, 60%);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: clamp(0.75rem, 2.5vw, 2.5rem);
+  pointer-events: none;
+  color: var(--text);
+  opacity: 0.55;
+  transition: opacity 0.5s ease;
+}
+
+.cyl--browsed .cyl-cues {
+  opacity: 0;
+}
+
+.cyl-cue {
+  width: clamp(14px, 1.4vw, 20px);
+  height: auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 1px 4px rgb(var(--shadow-rgb) / 0.8));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cyl-cue--prev {
+    animation: cyl-nudge-prev 2.6s ease-in-out infinite;
+  }
+  .cyl-cue--next {
+    animation: cyl-nudge-next 2.6s ease-in-out infinite;
+  }
+}
+@keyframes cyl-nudge-prev { 50% { translate: -6px 0; } }
+@keyframes cyl-nudge-next { 50% { translate: 6px 0; } }
 
 .cyl-canvas {
   display: block;
@@ -4537,11 +4778,6 @@ a.edit-clip-body:focus-visible {
   .publications-list,
   .pub-year-group {
     grid-template-columns: 1fr;
-  }
-
-  .hero-actions {
-    flex-direction: column;
-    align-items: flex-start;
   }
 
   .btn {
@@ -5845,6 +6081,7 @@ a.edit-clip-body:focus-visible {
 }
 
 @media print {
+  .scroll-hint { display: none; }
   /* Repoint the palette itself rather than chasing individual selectors: every
      rule already reads var(--text) / var(--bg-card) / …, so one override sheet
      turns the whole site legible on paper. */
@@ -5938,7 +6175,6 @@ a.edit-clip-body:focus-visible {
   #globe-canvas,
   .globe-legend,
   .globe-subtitle,
-  .hero-actions,
   .nav-toggle,
   .cmd-trigger-hint {
     display: none !important;

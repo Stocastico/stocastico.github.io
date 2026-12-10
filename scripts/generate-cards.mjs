@@ -100,8 +100,6 @@ const TARGETS = {
        links, so a visitor without JavaScript gets a scroll-snap row of them. */
     'generated:project-cards': () =>
       PROJECTS.map((p, i) => projectCardHtml(p, i, { animate: false })),
-    'generated:publication-items': () =>
-      publicationsListLines(PUBLICATIONS.filter((p) => p.featured), { grouped: false }),
     'generated:contact-email': () => contactEmailLines(CONTACT_EMAIL),
     /* The three About numbers. `Years Exp.` is the one input here that moves on
        its own — it is (this year - 2008) — so the committed HTML goes one year

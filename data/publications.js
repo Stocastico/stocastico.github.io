@@ -8,14 +8,13 @@
      title:    "My paper",      // full title
      authors:  "A. Name et al.",
      venue:    "Journal / Conference",
-     url:      "https://…",     // optional; omit or set "" to suppress link
-     featured: true             // optional; shown in the homepage section
+     url:      "https://…"      // optional; omit or set "" to suppress link
    }
 
-   The most recent papers should appear first. Entries with `featured: true`
-   surface in the homepage "Selected Papers" section; the full list (this whole
-   array) is rendered on publications.html. Both pages are server-rendered into
-   static HTML by `npm run generate-cards`, then hydrated by js/main.js.
+   The most recent papers should appear first. The whole array is rendered on
+   publications.html (server-rendered by `npm run generate-cards`, then
+   hydrated by js/main.js) and drawn as the papers lane of the homepage's
+   career timeline.
 
    `url` points at the canonical publisher page (DOI where available). A handful
    of older workshop papers / abstracts have no official online record and are
@@ -29,7 +28,6 @@ export const PUBLICATIONS = [
         authors: 'S. Masneri, A. Domínguez, G. Pacho, M. Zorrilla, M. Larrañaga, A. Arruarte',
         venue: 'Virtual Reality (Springer), Vol. 28',
         url: 'https://doi.org/10.1007/s10055-024-00952-x',
-        featured: true,
     },
     {
         year: '2024',
@@ -51,7 +49,6 @@ export const PUBLICATIONS = [
         authors: 'S. Masneri, A. Domínguez, M. Sanz, M. Zorrilla, M. Larrañaga, A. Arruarte',
         venue: 'Virtual Reality (Springer), Vol. 27(3)',
         url: 'https://doi.org/10.1007/s10055-023-00764-5',
-        featured: true,
     },
     {
         year: '2023',
@@ -66,7 +63,6 @@ export const PUBLICATIONS = [
         authors: 'S. Masneri, A. Domínguez, M. Zorrilla, M. Larrañaga, A. Arruarte',
         venue: 'Journal of Universal Computer Science, Vol. 28(6)',
         url: 'https://doi.org/10.3897/jucs.76535',
-        featured: true,
     },
     {
         year: '2022',

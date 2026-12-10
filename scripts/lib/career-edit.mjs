@@ -84,6 +84,117 @@ function rootUrl(url) {
   return /^(https?:)?\//.test(url) ? url : `/${url}`;
 }
 
+
+/* Deterministic noise: the same data draws the same waveform on every build,
+   or the drift guard would red a timeline nobody changed. */
+function mulberry32(seed) {
+  return () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function hashString(s) {
+  let h = 2166136261;
+  for (const c of String(s)) h = Math.imul(h ^ c.codePointAt(0), 16777619);
+  return h >>> 0;
+}
+
+export const WAVE_W = 2000; // viewBox width; the height is 100, the zero line at 50
+const WAVE_STEP = 2;        // one sample every 2 units: 1000 across the edit
+const WAVE_HALF = 46;       // the loudest a sample may be, up from the zero line
+
+/* The papers lane as a sound file: one burst of signal per paper, centred in
+   its slice of the year, summed into an envelope, so a busy year is loud and
+   a year with nothing is the noise floor. Drawn the way an editor draws audio:
+   jagged peaks round a zero line, and inside them a steadier RMS core that
+   wanders slowly and trembles a little, as a level meter does.
+   Returns the amplitude of each sample (0..WAVE_HALF); both halves of the
+   picture are the same numbers, mirrored. Seeded from the titles, so the same
+   data draws the same wave and the drift guard holds. */
+export function papersWave(publications, { start, span, now }) {
+  const byYear = new Map();
+  for (const p of publications) {
+    const y = Number(p.year);
+    if (!byYear.has(y)) byYear.set(y, []);
+    byYear.get(y).push(p);
+  }
+  const bursts = [];
+  for (const [y, ps] of byYear) {
+    ps.forEach((p, k) => bursts.push({
+      at: y + (k + 1) / (ps.length + 1),
+      width: Math.max(0.09, 1 / (ps.length + 1) / 1.7),
+      gain: 0.78 + (hashString(p.title) % 23) / 100,
+    }));
+  }
+  const rand = mulberry32(hashString(publications.map((p) => p.title).join('|')));
+  const peak = [];
+  const rms = [];
+  let slow = 0.8; // a slowly wandering level, so the core breathes rather than buzzes
+  for (let x = WAVE_STEP; x <= WAVE_W; x += WAVE_STEP) {
+    const year = start + (x / WAVE_W) * span;
+    if (year > now) break;
+    let e = 0;
+    for (const b of bursts) e += b.gain * Math.exp(-(((year - b.at) / b.width) ** 2));
+    const env = Math.min(1, e);
+    slow += (0.3 + 0.7 * rand() - slow) * 0.18;
+    /* Peaks skew high and drop out now and then, like speech; the floor is a
+       hair of room noise either side of the line. */
+    const p = Math.max(env * (0.25 + 0.75 * rand() ** 0.55) * WAVE_HALF, 0.4 + rand() * 1.1);
+    const r = Math.min(p * 0.85, Math.max(env * (slow * 0.5 + 0.18 * rand()) * WAVE_HALF, 0.3));
+    peak.push(Math.round(p));
+    rms.push(Math.round(r));
+  }
+  return { peak, rms };
+}
+
+/* One half of the waveform as a closed path: from the zero line, one relative
+   step per sample, back down to the line. The other half is a <use> of it. */
+function halfPath(amps) {
+  let d = 'M0 50';
+  let prev = 0;
+  for (const a of amps) {
+    const dy = prev - a;
+    d += `l${WAVE_STEP}${dy < 0 ? dy : ' ' + dy}`;
+    prev = a;
+  }
+  return d + 'V50Z';
+}
+
+function papersLane(publications, { start, end, span, pct }) {
+  const byYear = new Map();
+  for (const p of publications) {
+    const y = Number(p.year);
+    if (!byYear.has(y)) byYear.set(y, []);
+    byYear.get(y).push(p);
+  }
+  const items = [];
+  for (const [y, ps] of [...byYear].sort((a, b) => a[0] - b[0])) {
+    ps.forEach((p, k) => {
+      const at = pct(((y - start + k / ps.length) / span) * 100);
+      const len = pct((1 / ps.length / span) * 100);
+      /* Tooltips near either end of the edit open inwards. */
+      const edge = at < 6 ? ' is-start' : at > 88 ? ' is-end' : '';
+      items.push(`<li class="edit-paper${edge}" style="--clip-at: ${at}; --clip-len: ${len}" data-year="${y}" data-title="${escapeHtml(p.title)}" data-venue="${escapeHtml(p.venue || '')}">`
+        + `<span class="visually-hidden">${y}: ${escapeHtml(p.title)}${p.venue ? `, ${escapeHtml(p.venue)}` : ''}</span></li>`);
+    });
+  }
+  const { peak, rms } = papersWave(publications, { start, span, now: end });
+  const endX = peak.length * WAVE_STEP;
+  const mirror = 'transform="matrix(1 0 0 -1 0 100)"';
+  items.push('<li class="edit-wave" aria-hidden="true">'
+    + `<svg class="edit-wave-svg" viewBox="0 0 ${WAVE_W} 100" preserveAspectRatio="none" focusable="false">`
+    + `<path class="edit-wave-zero" d="M0 50H${endX}"/>`
+    + `<path class="edit-wave-peak" id="edit-wave-peak" d="${halfPath(peak)}"/>`
+    + `<use class="edit-wave-peak" href="#edit-wave-peak" ${mirror}/>`
+    + `<path class="edit-wave-rms" id="edit-wave-rms" d="${halfPath(rms)}"/>`
+    + `<use class="edit-wave-rms" href="#edit-wave-rms" ${mirror}/>`
+    + '</svg></li>');
+  return items;
+}
+
 export function careerEditLines({ career, education, places, projects, timelineProjects = [], publications }) {
   const { start, end } = timelineBounds({ career, education, places, projects, timelineProjects, publications });
   /* The ruler runs TAIL years past the present, empty: when the scrub stops
@@ -153,13 +264,12 @@ export function careerEditLines({ career, education, places, projects, timelineP
     title: e.city, meta: '', label: `${e.city}, ${e.year}`,
   })).filter(Boolean);
 
-  /* Papers are ticks, not clips: one list item per year, carrying the count,
-     drawn as that many marks. */
-  const byYear = new Map();
-  for (const p of publications) byYear.set(Number(p.year), (byYear.get(Number(p.year)) || 0) + 1);
-  const paperItems = [...byYear.entries()].sort((a, b) => a[0] - b[0]).map(([y, n]) =>
-    `    <li class="edit-papers" style="--clip-at: ${pct(((y - start) / span) * 100)}; --clip-len: ${pct((1 / span) * 100)}; --papers: ${n}" data-papers="${n}">`
-    + `<span class="visually-hidden">${y}: ${n} ${n === 1 ? 'paper' : 'papers'}</span></li>`);
+  /* Papers are the edit's audio track: a waveform loud in the years with
+     many papers and silent in the years with none. The picture is
+     aria-hidden; each paper is also a list item of its own — a slice of its
+     year that the pointer finds and the tooltip reads (data-year/-title/
+     -venue), and a sentence a screen reader hears. */
+  const paperItems = papersLane(publications, { start, end, span, pct });
 
   const ruler = [];
   for (let y = start; y < end; y += 2) {
@@ -177,7 +287,7 @@ export function careerEditLines({ career, education, places, projects, timelineP
 
   return [
     `<div class="edit-scroll" role="region" aria-label="Career timeline, ${start} to ${end - 1}" tabindex="0">`,
-    `  <div class="edit" style="--edit-rows: ${totalRows}; --now-at: ${nowAt}">`,
+    `  <div class="edit" style="--edit-rows: ${totalRows}; --now-at: ${nowAt}; --years: ${span}">`,
     `  <div class="edit-ruler" aria-hidden="true">`,
     ...ruler,
     '  </div>',
@@ -185,7 +295,7 @@ export function careerEditLines({ career, education, places, projects, timelineP
     '  <div class="edit-lane" data-lane="papers">',
     '    <h3 class="edit-lane-name" id="edit-lane-papers"><a href="/publications.html">Papers</a></h3>',
     '    <ol class="edit-track" aria-labelledby="edit-lane-papers" style="--track-rows: 1">',
-    ...paperItems.map((l) => `  ${l}`),
+    ...paperItems.map((l) => `      ${l}`),
     '    </ol>',
     '  </div>',
     '  </div>',

@@ -105,6 +105,7 @@ import {
   initMobileMenu,
   initCmdTriggerHint,
   showToast,
+  initPaperTips,
 } from './ui.js';
 
 /* ═══════════════════════════════════════════════════════════
@@ -197,17 +198,9 @@ function renderPublications(publications) {
   const list = document.getElementById('publications-list');
   if (!list) return;
 
-  /* publications.html opts in via data-render="all" and lists every paper;
-     the homepage shows the featured subset (falling back to the newest 3). */
-  const showAll = list.getAttribute && list.getAttribute('data-render') === 'all';
-  let shown;
-  if (showAll) {
-    shown = publications;
-  } else {
-    const featured = publications.filter((p) => p && p.featured);
-    shown = featured.length ? featured : publications.slice(0, 3);
-  }
-  list.innerHTML = publicationsListLines(shown, { grouped: showAll }).join('');
+  /* Only publications.html has the list now (the homepage's "On paper"
+     section became the timeline's waveform), and it lists every paper. */
+  list.innerHTML = publicationsListLines(publications, { grouped: true }).join('');
 }
 
 /* Project cards — data source: PROJECTS (data/projects.js). Used by
@@ -611,6 +604,7 @@ if (typeof document !== 'undefined') {
   initContactCopy();
   _pushTeardown(initBackToTop());
   _pushTeardown(initCommandPalette());
+  _pushTeardown(initPaperTips());
   initCmdTriggerHint();
   initTaglineReveal();
 
@@ -661,6 +655,15 @@ if (typeof document !== 'undefined') {
     import('./hero-grid.js').then(({ HeroGrid }) => {
       _disposables.push(new HeroGrid(heroEl, () => heroEl.classList.add('is-drawn')));
     });
+  }
+
+  /* ── The TV intro: the hero on a 1960s television, zoomed into on scroll ──
+     js/tv-intro.js. Desktop and tablet with motion allowed only; the module
+     (and its stylesheet and the room photograph) is never fetched elsewhere.
+     The query is repeated here so a phone does not download the chunk just to
+     learn it is not wanted. */
+  if (heroEl && matchMedia('(min-width: 768px) and (prefers-reduced-motion: no-preference) and (forced-colors: none)').matches) {
+    import('./tv-intro.js').then(({ TvIntro }) => { _disposables.push(new TvIntro(heroEl)); });
   }
 
   /* Lazy-init helper: build a heavy WebGL/Canvas component only when its

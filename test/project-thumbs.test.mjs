@@ -147,3 +147,22 @@ test('every SVG bg is a stencil: no full-frame background rect', () => {
     assert.doesNotMatch(svg, full, `${p.bg} has a background rect`);
   }
 });
+
+/* A wide photograph whose subject sits at one end: the attention crop kept
+   the bearded dragon's tail and cut off its head (review of #188). `thumbCrop`
+   anchors the 16:9 crop instead, and it is part of the recipe hash, so
+   changing it forces a regeneration. */
+test('thumbCrop anchors the crop, and the MPI card keeps the head (left)', async () => {
+  const job = thumbJobs(PROJECTS).find((j) => j.id === 'mpi-brain-research');
+  assert.equal(job.crop, 'left', 'the MPI thumbnail is not anchored to the left, where the head is');
+  const [a] = thumbJobs([{ id: 'x', kind: 'work', bg: 'img/projects/mpi-brain-bg.webp' }]);
+  const [b] = thumbJobs([{ id: 'x', kind: 'work', bg: 'img/projects/mpi-brain-bg.webp', thumbCrop: 'left' }]);
+  assert.notEqual(a.hash, b.hash, 'thumbCrop is not part of the recipe hash');
+  assert.throws(() => thumbJobs([{ id: 'x', kind: 'work', bg: 'img/projects/mpi-brain-bg.webp', thumbCrop: 'middle-ish' }]), /thumbCrop/);
+  /* The head is the brightest-edged, darkest-eyed part of the left fifth of
+     the source: the shipped thumbnail's left edge must match the source's. */
+  const src = await sharp(path.join(ROOT, 'img/projects/mpi-brain-bg.webp')).resize({ height: THUMB_H }).extract({ left: 0, top: 0, width: 60, height: THUMB_H }).greyscale().raw().toBuffer();
+  const out = await sharp(path.join(ROOT, 'public', thumbUrl(PROJECTS.find((p) => p.id === 'mpi-brain-research')).slice(1))).extract({ left: 0, top: 0, width: 60, height: THUMB_H }).greyscale().raw().toBuffer();
+  const diff = src.reduce((s, v, i) => s + Math.abs(v - out[i]), 0) / src.length;
+  assert.ok(diff < 12, `the thumbnail's left edge is not the photo's left edge (mean diff ${diff.toFixed(1)})`);
+});
