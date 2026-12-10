@@ -148,10 +148,12 @@ describe('carousel: keyboard, pointer, wheel', () => {
       assert.equal(await page.$eval(`${HOST} .cyl-open`, (a) => a.getAttribute('aria-label')), `Open ${PROJECTS[1].title}`);
       await page.keyboard.press('ArrowLeft');
       await page.waitForFunction((t) => document.querySelector('#projects-carousel .cyl-title').textContent.trim() === t, PROJECTS[0].title);
-      /* It loops: left from the first is the last. */
+      /* It loops: left from the first is the last it shows (not AVATecH,
+         which it leaves out — see test/carousel.test.mjs). */
+      const shown = PROJECTS.filter((p) => p.carousel !== false);
       await page.keyboard.press('ArrowLeft');
       await page.waitForFunction((t) => document.querySelector('#projects-carousel .cyl-title').textContent.trim() === t,
-        PROJECTS[PROJECTS.length - 1].title);
+        shown[shown.length - 1].title);
     } finally { await page.close(); }
   });
 
