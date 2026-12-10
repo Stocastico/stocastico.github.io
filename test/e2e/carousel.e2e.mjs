@@ -165,6 +165,40 @@ describe('carousel: keyboard, pointer, wheel', () => {
     } finally { await page.close(); }
   });
 
+  /* A faint cue that the row goes on sideways (review: "the user has to
+     swipe to browse them. Maybe add a faint hint for left right"): a chevron
+     at each edge of the picture, never in the way of a click, gone once the
+     visitor has browsed. */
+  test('a faint left/right cue sits at the edges until the visitor browses', async () => {
+    const { page } = await open(VIEWPORTS.desktop);
+    try {
+      await hold(page);
+      const cues = () => page.evaluate((h) => {
+        const cv = document.querySelector(`${h} canvas`).getBoundingClientRect();
+        return [...document.querySelectorAll(`${h} .cyl-cue`)].map((el) => {
+          const r = el.getBoundingClientRect();
+          const cs = getComputedStyle(el);
+          let o = 1;
+          for (let n = el; n && n.nodeType === 1; n = n.parentElement) o *= +getComputedStyle(n).opacity;
+          return { x: (r.left + r.right) / 2 - cv.left, y: (r.top + r.bottom) / 2 - cv.top, w: cv.width, h: cv.height,
+            o, pe: cs.pointerEvents, hidden: el.closest('[aria-hidden="true"]') !== null };
+        });
+      }, HOST);
+      const a = await cues();
+      assert.equal(a.length, 2, `${a.length} cues`);
+      assert.ok(a[0].x < a[0].w * 0.2 && a[1].x > a[1].w * 0.8, `cues not at the edges: ${a.map((c) => Math.round(c.x))}`);
+      for (const c of a) {
+        assert.ok(Math.abs(c.y - c.h / 2) < c.h * 0.15, 'a cue is not at the middle of the picture');
+        assert.ok(c.o > 0.2 && c.o < 0.9, `a cue at opacity ${c.o}: it should be faint, not absent`);
+        assert.equal(c.pe, 'none', 'a cue takes the pointer');
+        assert.ok(c.hidden, 'a cue is not aria-hidden');
+      }
+      await page.click(`${HOST} .cyl-btn >> nth=1`);
+      await page.waitForTimeout(900);
+      for (const c of await cues()) assert.ok(c.o < 0.05, `the cue is still showing after browsing (${c.o})`);
+    } finally { await page.close(); }
+  });
+
   test('dragging moves to another project, and does not follow the link it started on', async () => {
     const { page } = await open(VIEWPORTS.desktop);
     try {

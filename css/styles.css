@@ -3821,6 +3821,49 @@ a.edit-clip-body:focus-visible {
   cursor: grabbing;
 }
 
+/* A faint chevron at each edge of the picture: the row goes on sideways, and
+   is browsed by dragging (the wheel scrolls the page). Decoration only —
+   aria-hidden, no pointer, gone once the visitor has browsed. */
+.cyl-cues {
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--cyl-h, 60%);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: clamp(0.75rem, 2.5vw, 2.5rem);
+  pointer-events: none;
+  color: var(--text);
+  opacity: 0.55;
+  transition: opacity 0.5s ease;
+}
+
+.cyl--browsed .cyl-cues {
+  opacity: 0;
+}
+
+.cyl-cue {
+  width: clamp(14px, 1.4vw, 20px);
+  height: auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 1px 4px rgb(var(--shadow-rgb) / 0.8));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cyl-cue--prev {
+    animation: cyl-nudge-prev 2.6s ease-in-out infinite;
+  }
+  .cyl-cue--next {
+    animation: cyl-nudge-next 2.6s ease-in-out infinite;
+  }
+}
+@keyframes cyl-nudge-prev { 50% { translate: -6px 0; } }
+@keyframes cyl-nudge-next { 50% { translate: 6px 0; } }
+
 .cyl-canvas {
   display: block;
   width: 100%;

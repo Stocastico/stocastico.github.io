@@ -177,6 +177,10 @@ export class CylinderCarousel {
     r.setAttribute('aria-label', 'Projects');
     r.innerHTML = `
       <canvas class="cyl-canvas" aria-hidden="true"></canvas>
+      <div class="cyl-cues" aria-hidden="true">
+        <svg class="cyl-cue cyl-cue--prev" viewBox="0 0 16 40" focusable="false"><path d="M14 2 2 20 14 38"/></svg>
+        <svg class="cyl-cue cyl-cue--next" viewBox="0 0 16 40" focusable="false"><path d="M2 2 14 20 2 38"/></svg>
+      </div>
       <a class="cyl-open" draggable="false"></a>
       <div class="cyl-bar">
         <button class="cyl-btn" type="button" aria-label="Previous project">←</button>
@@ -278,6 +282,7 @@ export class CylinderCarousel {
     this.canvas.width = Math.round(W * this.dpr);
     this.canvas.height = Math.round(this.H * this.dpr);
     this.canvas.style.height = `${this.H}px`;
+    this.root.style.setProperty('--cyl-h', `${this.H}px`);
     this._cards.clear();
     this._render();
   }
@@ -359,6 +364,12 @@ export class CylinderCarousel {
 
   _render() {
     if (!this.W) return;
+    // The edge cues say "this goes on sideways"; once the visitor has moved
+    // off the first card, by any input, they know, and the cues go.
+    if (!this._browsed && Math.abs(this.pos) > 0.25) {
+      this._browsed = true;
+      this.root.classList.add('cyl--browsed');
+    }
     const { ctx, W, H, dpr, cardW, cardH, pitch } = this;
     const bend = this.mode === 'bend';
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
