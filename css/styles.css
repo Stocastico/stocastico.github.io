@@ -1249,10 +1249,6 @@ body::before {
   margin-bottom: 1.75rem;
 }
 
-.places-teaser .globe-intro {
-  max-width: 52ch;
-}
-
 .world-map-figure {
   margin: 0 auto;
   /* The one element allowed out of the container. The viewBox is ~2.5:1, so
@@ -3312,10 +3308,33 @@ a.edit-clip-body:focus-visible {
       flex-direction: column;
       justify-content: space-between;
       gap: clamp(0.75rem, 2svh, 1.5rem);
-      padding-block: clamp(1.5rem, 5svh, 3.5rem);
+      padding-block: clamp(1rem, 4svh, 3.5rem);
 
+      /* Nothing stacks under the map that can sit beside something: the
+         legend goes next to the closing line. Stacked (with an intro under
+         the title, since cut) they left the map 264px tall at 1440×900. */
       .globe-header {
         margin-bottom: 0;
+
+        .section-title {
+          margin-bottom: 0;
+        }
+      }
+
+      > .container:last-child {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        align-items: start;
+        column-gap: clamp(2rem, 4vw, 4rem);
+
+        .world-map-legend {
+          margin-top: 0.2em;
+        }
+
+        .places-more {
+          margin: 0;
+          max-width: 90ch;
+        }
       }
 
       .world-map-figure {

@@ -1012,6 +1012,31 @@ describe('pans', () => {
     } finally { await page.close(); }
   });
 
+  /* The map was fitted to whatever height the stacked title, intro, legend
+     and closing paragraph left over: 665×264 at 1440×900, 309×123 at
+     1280×720 — a thumbnail on the screen that exists to show it. The intro
+     now sits beside the title and the legend beside the closing line. */
+  for (const viewport of [VIEWPORTS.desktop, { width: 1920, height: 1080 }, { width: 1280, height: 720 }, { width: 1100, height: 640 }]) {
+    test(`desktop ${viewport.width}×${viewport.height}: the world map fills most of the Places screen, and the screen fits`, async () => {
+      const page = await newPage(browser, server, { viewport });
+      try {
+        await page.goto(server.base + '/index.html#places', { waitUntil: 'networkidle' });
+        await page.waitForTimeout(1000);
+        const r = await page.evaluate(() => {
+          const b = (q) => document.querySelector(q).getBoundingClientRect();
+          return { map: b('.world-map'), tag: b('#places .section-tag'), more: b('#places .places-more'), stage: b('#places .pan-stage') };
+        });
+        const { width: vw, height: vh } = viewport;
+        /* Before: 46%/51%/24%/15% of the width, 29%/36%/17%/10% of the
+           height. Width is what the old layout failed on everywhere; height
+           is what a short window can spare once the title is on it. */
+        assert.ok(r.map.width >= vw * 0.55 && r.map.height >= vh * 0.36, `map only ${Math.round(r.map.width)}×${Math.round(r.map.height)} on a ${vw}×${vh} screen`);
+        assert.ok(r.tag.top >= r.stage.top - 1 && r.more.bottom <= r.stage.bottom + 1,
+          `the Places screen overflows (${Math.round(r.tag.top)}…${Math.round(r.more.bottom)} in ${Math.round(r.stage.top)}…${Math.round(r.stage.bottom)})`);
+      } finally { await page.close(); }
+    });
+  }
+
   test('a nav jump to Career, Places or Contact lands on its screen, not mid-pan', async () => {
     for (const [anchor, stage] of [['#career', '#career .slide-pin--title .slide-stage'], ['#places', '#places .pan-stage'], ['#contact', '#contact .pan-stage']]) {
       /* A fresh page each time: a second hash on the same document is a
