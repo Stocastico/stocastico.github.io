@@ -813,6 +813,39 @@ body::before {
   margin-inline: auto;
 }
 
+/* "Scroll ↓" at the bottom of the first screen, gone at the first scroll. A
+   scroll timeline over the first 120px rather than a listener; where scroll
+   timelines are unsupported it simply scrolls away with the hero. On the TV
+   intro (js/tv-intro.js) it is moved out of the hero onto the pin, so it is
+   not shrunk onto the TV's screen. */
+.scroll-hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: clamp(1rem, 3vh, 1.75rem);
+  margin: 0;
+  text-align: center;
+  font-family: var(--font-ui);
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+.scroll-hint-arrow { display: inline-block; }
+
+@supports (animation-timeline: scroll()) {
+  .scroll-hint {
+    animation: scroll-hint-out linear both;
+    animation-timeline: scroll(root block);
+    animation-range: 0 120px;
+  }
+}
+@keyframes scroll-hint-out { to { opacity: 0; visibility: hidden; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .scroll-hint-arrow { animation: scroll-hint-bob 1.8s ease-in-out infinite; }
+}
+@keyframes scroll-hint-bob { 50% { transform: translateY(0.3em); } }
+
 /* The box the grid paints into. Its proportion is reserved up front, with the
    text <h1> centred inside it, so the canvas landing a few hundred ms later
    swaps one picture of the name for another instead of shoving the page down.
@@ -5916,6 +5949,7 @@ a.edit-clip-body:focus-visible {
 }
 
 @media print {
+  .scroll-hint { display: none; }
   /* Repoint the palette itself rather than chasing individual selectors: every
      rule already reads var(--text) / var(--bg-card) / …, so one override sheet
      turns the whole site legible on paper. */

@@ -1,0 +1,208 @@
+/* The TV intro: the homepage opens on a 1960s television in a room, with the
+   live hero on its screen, and the scroll zooms into the screen until the TV
+   is gone and the hero fills the window. Then the page scrolls on.
+
+   The hero is the real #hero, not a picture of it: it is moved into a sticky
+   stage and scaled onto the screen's rectangle every frame, so the grid's
+   static bursts play on the TV and the name is the page's heading all along.
+   The TV itself is decoration built here (aria-hidden), so no-JS visitors,
+   phones (under 768px), reduced motion and forced colours never get it and
+   keep the plain hero. Loaded lazily from js/main.js; css/tv-intro.css rides
+   with this chunk. */
+import '../css/tv-intro.css';
+
+export const TV_QUERY = '(min-width: 768px) and (prefers-reduced-motion: no-preference) and (forced-colors: none)';
+
+/* Geometry of the set, in the TV's own pixels: the screen is 640×400 with its
+   centre at (410, 260), which is the zoom's transform origin. */
+const SCREEN_W = 640;
+const SCREEN_H = 400;
+const ROOM_W = 3077;
+const ROOM_H = 1925;
+/* Where the TV sits in the room photograph, from the screen centre at the
+   start (the room is framed, not the TV). */
+const START_DX = 106.5;
+const START_DY = -176;
+
+const clamp01 = (x) => Math.max(0, Math.min(1, x));
+const smooth = (x) => x * x * (3 - 2 * x);
+
+/* Everything about one frame, as numbers. Pure, so the arithmetic is unit
+   tested: p is scroll progress through the intro, 0..1. */
+export function tvFrame(p, W, H) {
+  const S = Math.max(W / SCREEN_W, H / SCREEN_H) * 1.03;      /* screen covers the window */
+  const s0 = Math.max(W / ROOM_W, H / ROOM_H) * 1.02;          /* room covers the window */
+  const k = smooth(Math.min(1, p / 0.85));
+  const s = s0 * Math.pow(S / s0, k);
+  const tx = START_DX * s * (1 - k);
+  const ty = START_DY * s * (1 - k);
+  /* The hero is fitted inside the screen (contain), never past full size. */
+  const hs = Math.min(1, (SCREEN_W * s) / W, (SCREEN_H * s) / H);
+  return {
+    s, tx, ty, hs,
+    tvOpacity: 1 - clamp01((p - 0.5) / 0.25),
+    scan: 1 - clamp01((p - 0.6) / 0.25),
+    /* Volume turns up all the way through the zoom; the channel clicks over
+       in steps of one numeral, four times. */
+    volume: -120 + 240 * Math.min(1, p / 0.85),
+    channel: -135 + (270 / 11) * Math.min(4, Math.floor(p * 5)),
+  };
+}
+
+const svg = (tag, attrs, inner = '') =>
+  `<${tag} ${Object.entries(attrs).map(([k, v]) => `${k}="${v}"`).join(' ')}>${inner}</${tag}>`;
+
+function knobSvg(kind, ticks, numbered) {
+  const c = 80;
+  let dial = '';
+  for (let i = 0; i < ticks; i++) {
+    const a = ((-135 + (270 * i) / (ticks - 1)) * Math.PI) / 180;
+    const sin = Math.sin(a);
+    const cos = Math.cos(a);
+    dial += svg('line', { x1: c + sin * 52, y1: c - cos * 52, x2: c + sin * 60, y2: c - cos * 60, stroke: 'var(--tv-print)', 'stroke-width': 2.4 });
+    if (numbered) {
+      dial += svg('text', { x: c + sin * 72, y: c - cos * 72 + 4, 'font-size': 10, fill: 'var(--tv-print)', 'text-anchor': 'middle', 'font-family': 'var(--font-mono)' }, i + 2);
+    }
+  }
+  let flutes = '';
+  for (let i = 0; i < 20; i++) {
+    const a = (i * 18 * Math.PI) / 180;
+    flutes += svg('line', { x1: c + Math.sin(a) * 34, y1: c - Math.cos(a) * 34, x2: c + Math.sin(a) * 40, y2: c - Math.cos(a) * 40, stroke: 'rgb(0 0 0 / 0.45)', 'stroke-width': 2 });
+  }
+  return svg('svg', { class: `tv-knob tv-knob--${kind}`, viewBox: '0 0 160 160', width: 160, height: 160 },
+    svg('g', { class: 'tv-knob-dial' }, dial)
+    + svg('circle', { cx: c, cy: c, r: 42, fill: 'var(--tv-brass)' })
+    + svg('circle', { cx: c, cy: c, r: 38, fill: 'var(--tv-bakelite)', stroke: 'rgb(255 255 255 / 0.25)', 'stroke-width': 1.5 })
+    + svg('g', { class: 'tv-knob-turn', transform: `rotate(0 ${c} ${c})` },
+      flutes + svg('line', { x1: c, y1: c - 8, x2: c, y2: c - 32, stroke: 'var(--tv-brass)', 'stroke-width': 5, 'stroke-linecap': 'round' })));
+}
+
+function artHtml() {
+  return `<img class="tv-room" src="/img/tv-room.webp" alt="" decoding="async">
+    <div class="tv-wallshadow"></div>
+    <div class="tv-contact" style="left:96px"></div><div class="tv-contact" style="left:640px"></div>
+    <svg class="tv-antenna" viewBox="0 0 260 160"><g stroke="#cfcfcf" stroke-width="5" stroke-linecap="round" fill="none"><path d="M130 158 L24 14"/><path d="M130 158 L236 30"/></g><circle cx="130" cy="158" r="22" fill="#2a1a0e"/><circle cx="24" cy="14" r="6" fill="#cfcfcf"/><circle cx="236" cy="30" r="6" fill="#cfcfcf"/></svg>
+    <div class="tv-leg" style="left:110px;transform:rotate(7deg)"></div><div class="tv-leg" style="left:650px;transform:rotate(-7deg)"></div>
+    <div class="tv-body"></div><div class="tv-bezel"></div><div class="tv-screen-ground"></div>
+    <div class="tv-panel"></div>
+    ${knobSvg('channel', 12, true)}${knobSvg('volume', 9, false)}
+    <div class="tv-label tv-label--channel">CANAL</div><div class="tv-label tv-label--volume">VOL</div>
+    <div class="tv-plate">SM·60</div>
+    <div class="tv-grille">${'<i></i>'.repeat(7)}</div>`;
+}
+
+export class TvIntro {
+  constructor(hero) {
+    this.hero = hero;
+    this.mq = matchMedia(TV_QUERY);
+    this._onMq = () => (this.mq.matches ? this._build() : this._unbuild());
+    this.mq.addEventListener('change', this._onMq);
+    this._onScroll = () => this._queue();
+    this._onResize = () => { this._measure(); this._queue(); };
+    this._raf = 0;
+    if (this.mq.matches) this._build();
+  }
+
+  /* Building or removing the pin adds or takes away a screen and more above
+     everything else. Landed on /#contact, or reloaded halfway down, the page
+     has already scrolled; keep what was on screen where it was. */
+  _keepPlace(change) {
+    const target = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    const ref = !target && scrollY > 0 ? document.getElementById('about') : null;
+    const before = ref?.getBoundingClientRect().top;
+    change();
+    /* A jump to an anchor is redone from scratch (it may still be in flight,
+       smoothly); anything else is moved by what the pin added. */
+    if (target && target !== this.hero) target.scrollIntoView({ behavior: 'instant' });
+    else if (ref) window.scrollTo({ top: scrollY + ref.getBoundingClientRect().top - before, behavior: 'instant' });
+  }
+
+  _build() {
+    if (this.pin) return;
+    this._keepPlace(() => this._buildNow());
+  }
+
+  _buildNow() {
+    const hero = this.hero;
+    this.hint = hero.querySelector('.scroll-hint');
+    this.placeholder = document.createComment('tv-intro');
+    hero.before(this.placeholder);
+
+    const pin = document.createElement('div');
+    pin.className = 'tv-pin';
+    const stage = document.createElement('div');
+    stage.className = 'tv-stage';
+    const art = document.createElement('div');
+    art.className = 'tv-zoom tv-art';
+    art.setAttribute('aria-hidden', 'true');
+    art.innerHTML = artHtml();
+    const glass = document.createElement('div');
+    glass.className = 'tv-zoom tv-glass';
+    glass.setAttribute('aria-hidden', 'true');
+    glass.innerHTML = '<div class="tv-screen"><div class="tv-scan"></div><div class="tv-vignette"></div><div class="tv-glare"></div></div>';
+    stage.append(art, hero, glass);
+    pin.append(stage);
+    if (this.hint) pin.append(this.hint);
+    this.placeholder.after(pin);
+
+    this.pin = pin;
+    this.stage = stage;
+    this.volume = art.querySelector('.tv-knob--volume .tv-knob-turn');
+    this.channel = art.querySelector('.tv-knob--channel .tv-knob-turn');
+    addEventListener('scroll', this._onScroll, { passive: true });
+    addEventListener('resize', this._onResize);
+    this._measure();
+    this._paint();
+  }
+
+  _unbuild() {
+    if (!this.pin) return;
+    this._keepPlace(() => this._unbuildNow());
+  }
+
+  _unbuildNow() {
+    removeEventListener('scroll', this._onScroll);
+    removeEventListener('resize', this._onResize);
+    cancelAnimationFrame(this._raf);
+    this._raf = 0;
+    this.placeholder.replaceWith(this.hero);
+    if (this.hint) this.hero.append(this.hint);
+    this.pin.remove();
+    this.pin = this.stage = null;
+  }
+
+  _measure() {
+    this.top = this.pin.getBoundingClientRect().top + scrollY;
+    this.run = Math.max(1, this.pin.offsetHeight - innerHeight);
+  }
+
+  _queue() {
+    if (!this._raf) this._raf = requestAnimationFrame(() => { this._raf = 0; this._paint(); });
+  }
+
+  _paint() {
+    if (!this.pin) return;
+    const W = innerWidth;
+    const H = innerHeight;
+    const p = clamp01((scrollY - this.top) / this.run);
+    const f = tvFrame(p, W, H);
+    const st = this.stage.style;
+    st.setProperty('--tv-s', f.s);
+    st.setProperty('--tv-tx', `${f.tx}px`);
+    st.setProperty('--tv-ty', `${f.ty}px`);
+    st.setProperty('--tv-o', f.tvOpacity);
+    st.setProperty('--tv-scan', f.scan);
+    /* The screen's centre is the window's centre moved by (tx, ty); the hero
+       is scaled about its own centre, which is the window's. */
+    st.setProperty('--tv-hx', `${f.tx}px`);
+    st.setProperty('--tv-hy', `${f.ty}px`);
+    st.setProperty('--tv-hs', f.hs);
+    this.volume.setAttribute('transform', `rotate(${f.volume.toFixed(1)} 80 80)`);
+    this.channel.setAttribute('transform', `rotate(${f.channel.toFixed(1)} 80 80)`);
+  }
+
+  destroy() {
+    this._unbuild();
+    this.mq.removeEventListener('change', this._onMq);
+  }
+}

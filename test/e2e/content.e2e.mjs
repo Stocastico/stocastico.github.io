@@ -424,8 +424,12 @@ describe('hero: the name as static', () => {
 
   for (const [label, viewport] of [['desktop', VIEWPORTS.desktop], ['tablet', VIEWPORTS.tablet], ['phone', VIEWPORTS.mobile]]) {
     test(`${label}: the text name and the grid are the same size and sit on the same line, and nothing moves when the grid draws`, async () => {
-      const before = await newPage(browser, server, { viewport });
-      const after = await newPage(browser, server, { viewport });
+      /* Reduced motion keeps the TV intro away (it scales the hero onto its
+         screen, and this compares sizes in pixels); the grid still draws. A
+         phone never gets the TV, so it keeps the default. */
+      const motion = viewport.width >= 768 ? 'reduce' : 'no-preference';
+      const before = await newPage(browser, server, { viewport, reducedMotion: motion });
+      const after = await newPage(browser, server, { viewport, reducedMotion: motion });
       try {
         await before.route('**/assets/hero-grid-*.js', (route) => route.abort());
         await before.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
@@ -1306,6 +1310,106 @@ describe('hero fills the first screen', () => {
         }));
         assert.ok(r.about >= r.vh - 1, `#about starts at ${Math.round(r.about)}px in a ${r.vh}px window`);
         assert.ok(r.name >= 0 && r.name < r.vh / 2, `the name sits at ${Math.round(r.name)}px`);
+      } finally { await page.close(); }
+    });
+  }
+});
+
+/* ─── The TV intro ────────────────────────────────────────────────────────
+   On a screen at least 768px wide with motion allowed, the homepage opens on
+   a 1960s television in a room, with the live hero on its screen; scrolling
+   zooms into the screen until the TV is gone and the hero fills the window
+   (js/tv-intro.js). The knobs turn as you scroll, the labels sit clear of the
+   dials, and a "Scroll" hint at the bottom goes away at the first scroll.
+   Phones, reduced motion and no-JS get the plain hero (and the hint). */
+describe('TV intro', () => {
+  const state = (page) => page.evaluate(() => {
+    const pin = document.querySelector('.tv-pin');
+    const art = document.querySelector('.tv-art');
+    const hint = document.querySelector('.scroll-hint');
+    const hero = document.getElementById('hero').getBoundingClientRect();
+    const hr = hint?.getBoundingClientRect();
+    const angle = (sel) => {
+      const t = document.querySelector(sel)?.getAttribute('transform') || '';
+      return +(t.match(/rotate\(([-\d.]+)/) || [])[1];
+    };
+    return {
+      pin: !!pin, run: pin ? pin.offsetHeight - innerHeight : 0,
+      artOpacity: art ? +getComputedStyle(art).opacity : null,
+      heroW: hero.width, heroH: hero.height, vw: innerWidth, vh: innerHeight,
+      hint: hint ? { opacity: +getComputedStyle(hint).opacity, top: hr.top, bottom: hr.bottom } : null,
+      volume: angle('.tv-knob--volume .tv-knob-turn'), channel: angle('.tv-knob--channel .tv-knob-turn'),
+    };
+  });
+  const settle = async (page, y) => {
+    await page.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), y);
+    await page.waitForFunction((y) => Math.abs(scrollY - y) < 2, y);
+    await page.waitForTimeout(250);
+  };
+
+  for (const [width, height] of [[1440, 900], [1536, 730], [768, 1024]]) {
+    test(`${width}×${height}: opens on the TV with the hero on its screen, and zooms into the full hero`, async () => {
+      const page = await newPage(browser, server, { viewport: { width, height } });
+      try {
+        await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
+        await page.waitForSelector('.tv-pin', { state: 'attached', timeout: 5000 });
+        await page.waitForTimeout(200);
+        const s0 = await state(page);
+        assert.equal(s0.artOpacity, 1, 'the TV is not showing on load');
+        assert.ok(s0.heroW < width * 0.6, `the hero is ${Math.round(s0.heroW)}px wide on load: it is not on the TV's screen`);
+        assert.ok(s0.hint && s0.hint.opacity > 0.5 && s0.hint.bottom <= height && s0.hint.top > height * 0.75,
+          `no scroll hint at the bottom of the first screen: ${JSON.stringify(s0.hint)}`);
+
+        await settle(page, 300);
+        const s1 = await state(page);
+        assert.ok(s1.hint.opacity < 0.05, `the scroll hint is still showing after a scroll (${s1.hint.opacity})`);
+        assert.ok(Math.abs(s1.volume - s0.volume) > 10, `the volume knob did not turn (${s0.volume} → ${s1.volume})`);
+
+        await settle(page, s0.run);
+        const s2 = await state(page);
+        assert.equal(s2.artOpacity, 0, 'the TV is still showing at the end of the intro');
+        assert.ok(Math.abs(s2.heroW - width) < 2 && s2.heroH >= height - 1,
+          `the hero is ${Math.round(s2.heroW)}×${Math.round(s2.heroH)} at the end, not the whole window`);
+        assert.notEqual(s2.channel, s0.channel, 'the channel knob never clicked over');
+      } finally { await page.close(); }
+    });
+  }
+
+  test('the knob labels sit clear of the dials', async () => {
+    const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop });
+    try {
+      await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
+      await page.waitForSelector('.tv-pin', { state: 'attached', timeout: 5000 });
+      const hits = await page.evaluate(() => {
+        const out = [];
+        const labels = [...document.querySelectorAll('.tv-label')];
+        const dials = [...document.querySelectorAll('.tv-knob-dial')].map((d) => d.getBoundingClientRect());
+        if (labels.length !== 2 || dials.length !== 2) return [`${labels.length} labels, ${dials.length} dials`];
+        for (const label of labels) {
+          /* The label's text, not its box: the box spans the panel. */
+          const range = document.createRange();
+          range.selectNodeContents(label);
+          const t = range.getBoundingClientRect();
+          for (const d of dials) {
+            if (t.left < d.right && t.right > d.left && t.top < d.bottom && t.bottom > d.top) out.push(`${label.textContent} overlaps a dial`);
+          }
+        }
+        return out;
+      });
+      assert.deepEqual(hits, []);
+    } finally { await page.close(); }
+  });
+
+  for (const [label, opts] of [['reduced motion', { viewport: VIEWPORTS.desktop, reducedMotion: 'reduce' }], ['phone', { viewport: VIEWPORTS.mobile }]]) {
+    test(`${label}: no TV, the plain hero, and the hint`, async () => {
+      const page = await newPage(browser, server, opts);
+      try {
+        await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
+        await page.waitForTimeout(600);
+        const s = await state(page);
+        assert.equal(s.pin, false, 'the TV intro ran');
+        assert.ok(Math.abs(s.heroW - s.vw) < 2, 'the hero is not full width');
+        assert.ok(s.hint && s.hint.opacity > 0.5 && s.hint.bottom <= s.vh, 'no scroll hint');
       } finally { await page.close(); }
     });
   }

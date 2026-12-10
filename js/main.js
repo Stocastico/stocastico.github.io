@@ -657,6 +657,15 @@ if (typeof document !== 'undefined') {
     });
   }
 
+  /* ── The TV intro: the hero on a 1960s television, zoomed into on scroll ──
+     js/tv-intro.js. Desktop and tablet with motion allowed only; the module
+     (and its stylesheet and the room photograph) is never fetched elsewhere.
+     The query is repeated here so a phone does not download the chunk just to
+     learn it is not wanted. */
+  if (heroEl && matchMedia('(min-width: 768px) and (prefers-reduced-motion: no-preference) and (forced-colors: none)').matches) {
+    import('./tv-intro.js').then(({ TvIntro }) => { _disposables.push(new TvIntro(heroEl)); });
+  }
+
   /* Lazy-init helper: build a heavy WebGL/Canvas component only when its
      canvas is about to enter the viewport. The maps live in the #places
      section near the bottom of the page — eagerly building the globe costs a
