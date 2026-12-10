@@ -3656,7 +3656,9 @@ a.edit-clip-body:focus-visible {
   padding: calc(var(--nav-h) + 3rem) var(--gap) 3rem;
   background-image: var(--project-hero-img);
   background-size: cover;
-  background-position: center;
+  /* A page whose photo's subject is off centre sets its own (the MPI hero:
+     the dragon's head is at the left end). */
+  background-position: var(--project-hero-pos, center);
   isolation: isolate;
   overflow: hidden;
 }
