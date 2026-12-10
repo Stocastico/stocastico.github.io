@@ -197,7 +197,10 @@ describe('navigation', () => {
       const atNav = await page.evaluate(() => {
         const link = document.querySelector('#nav-links a[href$="cv.html"]');
         const r = link.getBoundingClientRect();
-        const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        /* The bar's own height, not the link's current top: on the homepage
+           the navbar is slid out of view while the TV intro shows. */
+        const y = document.getElementById('navbar').offsetHeight / 2;
+        const hit = document.elementFromPoint(r.left + r.width / 2, y);
         return hit ? hit.closest('#cmd-overlay') !== null : false;
       });
       assert.equal(atNav, true,

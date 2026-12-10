@@ -31,6 +31,7 @@ const RUNTIME_VARS = new Set([
   '--track-rows',
   '--edit-rows',
   '--now-at',           //   and where the present is on it
+  '--years',            //   the ruler's span in years: one gridline each
 ]);
 
 test('css: every var(--x) in styles.css resolves to a definition', () => {

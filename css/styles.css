@@ -2413,6 +2413,8 @@ body::before {
   position: relative;
   height: 1.75rem;
   border-bottom: 1px solid var(--border);
+  /* A minor tick every year; the labelled years carry the major ones. */
+  background: repeating-linear-gradient(90deg, var(--text-faint) 0 1px, transparent 1px calc(100% / var(--years, 27))) bottom / 100% 5px no-repeat;
 
   span {
     position: absolute;
@@ -2470,7 +2472,11 @@ body::before {
   margin: 0;
   padding: 0;
   list-style: none;
-  background: rgb(var(--shadow-rgb) / 0.22);
+  /* A faint gridline at every year, as an editor draws the ruler's ticks down
+     through the tracks, over the track's own darker ground. */
+  background:
+    repeating-linear-gradient(90deg, rgb(var(--text-rgb) / 0.05) 0 1px, transparent 1px calc(100% / var(--years, 27))),
+    rgb(var(--shadow-rgb) / 0.22);
 }
 
 .edit-lane[data-lane='work'] { --lane: var(--accent); }
@@ -2508,20 +2514,26 @@ body::before {
   }
 }
 
+/* A clip as an editor draws one: the lane's colour as a solid band along
+   the top and a thin frame, the body a dark tint of it, the name in the
+   page's text colour. It used to be a slab of the full colour with dark text,
+   and five lanes of saturated slabs side by side read as a bar chart. */
 .edit-clip-body {
   display: flex;
   flex-direction: column;
   justify-content: center;
   height: 100%;
-  padding: 0 0.5rem;
+  padding: 3px 0.5rem 0;
   overflow: hidden;
   white-space: nowrap;
-  color: var(--on-accent);
-  background: var(--lane);
-  /* The splice: a darker left edge, the way an editor marks where a clip
-     begins. */
-  border-left: 3px solid rgb(var(--shadow-rgb) / 0.35);
+  color: var(--text);
+  background:
+    linear-gradient(var(--lane), var(--lane)) top / 100% 3px no-repeat,
+    linear-gradient(180deg, color-mix(in oklab, var(--lane) 30%, var(--bg)), color-mix(in oklab, var(--lane) 18%, var(--bg)));
+  border: 1px solid color-mix(in oklab, var(--lane) 55%, transparent);
+  border-radius: var(--r-sm);
   text-decoration: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .edit-clip-title,
@@ -2543,8 +2555,10 @@ body::before {
 }
 
 a.edit-clip-body:hover {
-  outline: 2px solid var(--text);
-  outline-offset: -2px;
+  border-color: var(--lane);
+  background:
+    linear-gradient(var(--lane), var(--lane)) top / 100% 3px no-repeat,
+    linear-gradient(180deg, color-mix(in oklab, var(--lane) 42%, var(--bg)), color-mix(in oklab, var(--lane) 26%, var(--bg)));
 }
 
 a.edit-clip-body:focus-visible {
@@ -2556,8 +2570,7 @@ a.edit-clip-body:focus-visible {
 .edit-clip.is-personal .edit-clip-body {
   color: var(--accent2-text);
   background: transparent;
-  border: 1px solid var(--lane);
-  border-left-width: 3px;
+  border: 1px dashed var(--lane);
 }
 
 /* Papers: the edit's audio track. A waveform built by the generator, loud in

@@ -287,7 +287,7 @@ export function careerEditLines({ career, education, places, projects, timelineP
 
   return [
     `<div class="edit-scroll" role="region" aria-label="Career timeline, ${start} to ${end - 1}" tabindex="0">`,
-    `  <div class="edit" style="--edit-rows: ${totalRows}; --now-at: ${nowAt}">`,
+    `  <div class="edit" style="--edit-rows: ${totalRows}; --now-at: ${nowAt}; --years: ${span}">`,
     `  <div class="edit-ruler" aria-hidden="true">`,
     ...ruler,
     '  </div>',
