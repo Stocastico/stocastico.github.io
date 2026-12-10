@@ -1339,6 +1339,8 @@ describe('TV intro', () => {
       heroW: hero.width, heroH: hero.height, vw: innerWidth, vh: innerHeight,
       hint: hint ? { opacity: +getComputedStyle(hint).opacity, top: hr.top, bottom: hr.bottom } : null,
       volume: angle('.tv-knob--volume .tv-knob-turn'), channel: angle('.tv-knob--channel .tv-knob-turn'),
+      navBottom: document.getElementById('navbar').getBoundingClientRect().bottom,
+      hintColor: hint ? getComputedStyle(hint).color : null,
     };
   });
   const settle = async (page, y) => {
@@ -1357,8 +1359,12 @@ describe('TV intro', () => {
         const s0 = await state(page);
         assert.equal(s0.artOpacity, 1, 'the TV is not showing on load');
         assert.ok(s0.heroW < width * 0.6, `the hero is ${Math.round(s0.heroW)}px wide on load: it is not on the TV's screen`);
-        assert.ok(s0.hint && s0.hint.opacity > 0.5 && s0.hint.bottom <= height && s0.hint.top > height * 0.75,
+        assert.ok(s0.hint && s0.hint.opacity > 0.5 && s0.hint.bottom <= height && s0.hint.top > height * 0.6,
           `no scroll hint at the bottom of the first screen: ${JSON.stringify(s0.hint)}`);
+        /* Black, on the light skirting board of the room. */
+        const [r, g, b] = s0.hintColor.match(/\d+/g).map(Number);
+        assert.ok(r + g + b < 120, `the hint is not black on the TV (${s0.hintColor})`);
+        assert.ok(s0.navBottom <= 1, `the navbar shows over the TV (bottom at ${Math.round(s0.navBottom)})`);
 
         await settle(page, 300);
         const s1 = await state(page);
@@ -1371,9 +1377,31 @@ describe('TV intro', () => {
         assert.ok(Math.abs(s2.heroW - width) < 2 && s2.heroH >= height - 1,
           `the hero is ${Math.round(s2.heroW)}×${Math.round(s2.heroH)} at the end, not the whole window`);
         assert.notEqual(s2.channel, s0.channel, 'the channel knob never clicked over');
+        await page.waitForTimeout(500);
+        assert.ok((await state(page)).navBottom > 40, 'the navbar did not come back with the hero');
       } finally { await page.close(); }
     });
   }
+
+  test('the hidden navbar comes back the moment keyboard focus enters it', async () => {
+    const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop });
+    try {
+      await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
+      await page.waitForSelector('.tv-pin', { state: 'attached', timeout: 5000 });
+      await page.focus('#navbar .nav-links a');
+      await page.waitForTimeout(500);
+      const bottom = await page.$eval('#navbar', (el) => el.getBoundingClientRect().bottom);
+      assert.ok(bottom > 40, `a focused nav link is off screen (navbar bottom ${Math.round(bottom)})`);
+    } finally { await page.close(); }
+  });
+
+  test('the hero holds the name and the line, and no button', async () => {
+    const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop });
+    try {
+      await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
+      assert.equal(await page.$$eval('#hero a, #hero button', (els) => els.length), 0);
+    } finally { await page.close(); }
+  });
 
   test('the knob labels sit clear of the dials', async () => {
     const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop });

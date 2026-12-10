@@ -24,6 +24,10 @@ const ROOM_H = 1925;
 const START_DX = 106.5;
 const START_DY = -176;
 
+/* The room's light skirting board, in the TV's pixels (y): where the scroll
+   hint sits on the first screen. */
+const BOARD_Y = 1068;
+
 const clamp01 = (x) => Math.max(0, Math.min(1, x));
 const smooth = (x) => x * x * (3 - 2 * x);
 
@@ -40,6 +44,10 @@ export function tvFrame(p, W, H) {
   const hs = Math.min(1, (SCREEN_W * s) / W, (SCREEN_H * s) / H);
   return {
     s, tx, ty, hs,
+    /* Where the board crosses the window, kept a little above its bottom. */
+    hintY: Math.min(H - 24, H / 2 + ty + (BOARD_Y - 260) * s),
+    /* The navbar stays hidden until the TV has gone. */
+    hideNav: p < 0.75,
     tvOpacity: 1 - clamp01((p - 0.5) / 0.25),
     scan: 1 - clamp01((p - 0.6) / 0.25),
     /* Volume turns up all the way through the zoom; the channel clicks over
@@ -169,11 +177,13 @@ export class TvIntro {
     if (this.hint) this.hero.append(this.hint);
     this.pin.remove();
     this.pin = this.stage = null;
+    document.documentElement.classList.remove('tv-hide-nav');
   }
 
   _measure() {
     this.top = this.pin.getBoundingClientRect().top + scrollY;
     this.run = Math.max(1, this.pin.offsetHeight - innerHeight);
+    this.pin.style.setProperty('--tv-hint-y', `${tvFrame(0, innerWidth, innerHeight).hintY}px`);
   }
 
   _queue() {
@@ -199,6 +209,7 @@ export class TvIntro {
     st.setProperty('--tv-hs', f.hs);
     this.volume.setAttribute('transform', `rotate(${f.volume.toFixed(1)} 80 80)`);
     this.channel.setAttribute('transform', `rotate(${f.channel.toFixed(1)} 80 80)`);
+    document.documentElement.classList.toggle('tv-hide-nav', f.hideNav);
   }
 
   destroy() {

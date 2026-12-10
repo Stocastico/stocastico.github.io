@@ -136,14 +136,32 @@
   box-shadow: 0 1px 0 rgb(255 255 255 / 0.18);
 }
 
-/* The hint belongs to the first screen of the pin, not to the shrunken hero. */
+/* The hint belongs to the first screen of the pin, not to the shrunken hero:
+   js/tv-intro.js sets its top so it sits on the room's light skirting board,
+   and it is set in black there. */
 .tv-pin > .scroll-hint {
-  top: calc(100svh - 3rem);
+  top: var(--tv-hint-y, calc(100svh - 3rem));
   bottom: auto;
+  translate: 0 -50%;
   z-index: 3;
   max-width: none;
-  color: var(--tv-print);
-  text-shadow: 0 1px 4px rgb(0 0 0 / 0.8);
+  color: #14100c;
+  font-weight: 600;
+}
+
+/* The navbar stays out of the room until the hero is reached (the class is
+   on <html> while the TV shows). It comes back the moment keyboard focus or
+   the mobile menu is inside it. translate, like transform, would make the bar
+   the containing block of the fixed mobile menu — harmless here, since the
+   bar is not translated while the menu is open. */
+#navbar {
+  transition: translate 0.35s ease;
+}
+.tv-hide-nav #navbar:not(:focus-within):not(:has([aria-expanded="true"])) {
+  translate: 0 -110%;
+}
+.tv-hide-nav .back-to-top {
+  visibility: hidden;
 }
 
 @media print {
