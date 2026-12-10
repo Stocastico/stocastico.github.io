@@ -790,14 +790,25 @@ body::before {
    #hero no longer clips (it used to, for the scene canvases), so nothing in it
    can be cut off at any scroll position; the content.e2e guard for that still
    applies and now holds trivially. */
+/* The hero is the whole first screen: the content centred in it, and About
+   reached by scrolling rather than peeking in under the name. It used to be
+   as tall as its content (~520-570px), which on an ordinary laptop left a
+   fifth of the screen to the next section's title. */
 #hero {
   position: relative;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   padding: clamp(5.5rem, 12vh, 8rem) var(--gutter) clamp(2.5rem, 6vh, 4rem);
 }
 
 /* Same measure and left edge as every .container below it, so the name, the
-   copy and each section title start on one vertical line. */
+   copy and each section title start on one vertical line. (width: 100%
+   because in a flex column margin-inline: auto would shrink each child to
+   its content.) */
 #hero > * {
+  width: 100%;
   max-width: var(--container);
   margin-inline: auto;
 }

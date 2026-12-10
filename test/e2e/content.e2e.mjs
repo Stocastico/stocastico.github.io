@@ -1287,3 +1287,26 @@ describe('papers lane tooltip', () => {
     } finally { await page.close(); }
   });
 });
+
+/* The hero is the whole first screen: About is reached by scrolling, not
+   peeking in under the name. The hero used to be as tall as its content
+   (~520-570px), so on an ordinary laptop a fifth of the screen was the
+   next section's title. */
+describe('hero fills the first screen', () => {
+  for (const [width, height] of [[1440, 900], [1536, 730], [1366, 650], [1920, 1080], [768, 1024], [390, 844]]) {
+    test(`${width}×${height}: nothing of About is on screen on load`, async () => {
+      const page = await newPage(browser, server, { viewport: { width, height } });
+      try {
+        await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
+        await page.waitForTimeout(400);
+        const r = await page.evaluate(() => ({
+          about: document.querySelector('#about').getBoundingClientRect().top,
+          name: document.querySelector('.hero-name').getBoundingClientRect().top,
+          vh: innerHeight,
+        }));
+        assert.ok(r.about >= r.vh - 1, `#about starts at ${Math.round(r.about)}px in a ${r.vh}px window`);
+        assert.ok(r.name >= 0 && r.name < r.vh / 2, `the name sits at ${Math.round(r.name)}px`);
+      } finally { await page.close(); }
+    });
+  }
+});
