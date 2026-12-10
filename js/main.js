@@ -64,7 +64,7 @@
    which is exactly what puts it back in the eager graph. */
 
 /* Shared environment helpers + escapeHtml (shared with js/ui.js) */
-import { prefersReducedMotion, hasWebGLSupport, escapeHtml } from './utils.js';
+import { prefersReducedMotion, hasWebGLSupport, escapeHtml, keepAnchor } from './utils.js';
 
 /* Card / list-item markup — shared with the static generator
    (scripts/generate-cards.mjs) so SSR and client markup never drift. */
@@ -571,7 +571,9 @@ if (typeof document !== 'undefined') {
   if (projCarousel) {
     Promise.all([import('../data/projects.js'), import('./cylinder-carousel.js')])
       .then(([{ PROJECTS }, { CylinderCarousel }]) => {
-        const carousel = new CylinderCarousel(projCarousel, carouselItems(PROJECTS));
+        /* The canvas is shorter than the cards it replaces, so a jump to an
+           anchor below it that is still in flight would overshoot. */
+        const carousel = keepAnchor(() => new CylinderCarousel(projCarousel, carouselItems(PROJECTS)));
         _disposables.push({ destroy: () => carousel.destroy() });
       });
   }
