@@ -1100,6 +1100,55 @@ describe('pans', () => {
     });
   }
 
+  /* A trackpad user who sees the timeline or a pan move sideways swipes
+     sideways — which on a Mac is "back a page". Over those screens a
+     sideways wheel scrolls the page instead (forward = down), and the
+     browser's swipe never sees it. Anywhere else, and over the carousel
+     (which takes sideways wheels itself), the page leaves it alone. */
+  test('desktop: a sideways swipe over the timeline or a pan scrolls the page; elsewhere it does not', async () => {
+    const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop });
+    try {
+      await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
+      const vh = VIEWPORTS.desktop.height;
+      const swipe = async (at, dx) => {
+        await go(page, at);
+        await page.mouse.move(720, 450);
+        const y0 = await page.evaluate(() => scrollY);
+        await page.mouse.wheel(dx, 0);
+        await page.waitForTimeout(300);
+        return (await page.evaluate(() => scrollY)) - y0;
+      };
+      const editTop = await pinTop(page, '.edit-pin');
+      assert.ok(await swipe(editTop + vh * 0.5, 240) >= 200, 'a swipe left over the timeline did not move it forward');
+      assert.ok(await swipe(editTop + vh * 0.5, -240) <= -200, 'a swipe right over the timeline did not move it back');
+      const contactTop = await pinTop(page, '#contact .pan-pin');
+      assert.ok(await swipe(contactTop + vh * 0.3, 240) >= 200, 'a swipe over the places → contact pan did nothing');
+
+      assert.equal(await swipe(0, 240), 0, 'a sideways swipe over the hero scrolled the page');
+      const pos = () => page.$eval('#projects-carousel', (el) => el.querySelector('.cyl-caption')?.textContent);
+      const workTop = await pinTop(page, '#projects .pan-pin');
+      await go(page, workTop + vh * 1.2);
+      const before = await pos();
+      assert.equal(await swipe(workTop + vh * 1.2, 240), 0, 'a swipe over the carousel scrolled the page');
+      await page.waitForTimeout(1200);
+      assert.notEqual(await pos(), before, 'a swipe over the carousel no longer moves the carousel');
+    } finally { await page.close(); }
+  });
+
+  test('reduced motion: a sideways swipe is left to the browser', async () => {
+    const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop, reducedMotion: 'reduce' });
+    try {
+      await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
+      const top = await pinTop(page, '.edit-pin');
+      await go(page, top);
+      await page.mouse.move(720, 450);
+      const y0 = await page.evaluate(() => scrollY);
+      await page.mouse.wheel(240, 0);
+      await page.waitForTimeout(300);
+      assert.equal(await page.evaluate(() => scrollY), y0);
+    } finally { await page.close(); }
+  });
+
   test('reduced motion: no pan, everything in the normal flow', async () => {
     const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop, reducedMotion: 'reduce' });
     try {
