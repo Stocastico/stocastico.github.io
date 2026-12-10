@@ -422,6 +422,37 @@ describe('hero: the name as static', () => {
     return { top: r.top, width: r.width, height: r.height, inkBottom: r.top + (bottom + 1) * scale, next };
   });
 
+  /* For the first ~120 ms Chromium sometimes reports the <h1> with the UA's
+     style (700, normal width, 32px) although the stylesheet is in — seen when
+     the carousel is built first. The grid read it once, fitted the fallback
+     shape and kept it: 318px tall instead of 427 on a tablet, the name in the
+     wrong type for the whole visit, ~1 load in 15. Simulated here with a
+     sheet that holds the wrong style for the first 200 ms. */
+  test('the grid redraws in the <h1>\'s real type if the first style it reads is wrong', async () => {
+    const viewport = VIEWPORTS.tablet;
+    const normal = await newPage(browser, server, { viewport, reducedMotion: 'reduce' });
+    const skewed = await newPage(browser, server, { viewport, reducedMotion: 'reduce' });
+    try {
+      await normal.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
+      await normal.waitForSelector('#hero.is-drawn', { timeout: 8000 });
+      const want = await normal.$eval('#field-canvas', (c) => c.height);
+
+      await skewed.addInitScript(() => {
+        document.addEventListener('DOMContentLoaded', () => {
+          const s = document.createElement('style');
+          s.textContent = '#hero .hero-name { font-weight: 700 !important; font-stretch: 100% !important; }';
+          document.head.append(s);
+          setTimeout(() => s.remove(), 200);
+        });
+      });
+      await skewed.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
+      await skewed.waitForSelector('#hero.is-drawn', { timeout: 8000 });
+      await skewed.waitForTimeout(1500);
+      const got = await skewed.$eval('#field-canvas', (c) => c.height);
+      assert.equal(got, want, `the grid kept the shape of the style it first read (${got}px tall, ${want}px when read right)`);
+    } finally { await normal.close(); await skewed.close(); }
+  });
+
   for (const [label, viewport] of [['desktop', VIEWPORTS.desktop], ['tablet', VIEWPORTS.tablet], ['phone', VIEWPORTS.mobile]]) {
     test(`${label}: the text name and the grid are the same size and sit on the same line, and nothing moves when the grid draws`, async () => {
       /* Reduced motion keeps the TV intro away (it scales the hero onto its
@@ -1050,6 +1081,24 @@ describe('pans', () => {
       } finally { await page.close(); }
     }
   });
+
+  /* Below the pans a jump is an ordinary smooth scroll, and the browser fixes
+     its target when it starts. The carousel then replaces the no-JS cards
+     above Places with a shorter canvas (877 → 611px on a phone), and the
+     scroll ran on to the old target: Places' heading 266px above the screen. */
+  for (const viewport of [VIEWPORTS.mobile, VIEWPORTS.tablet]) {
+    test(`${viewport.width}×${viewport.height}: a jump to Places or Contact lands on its heading after the carousel replaces the cards`, async () => {
+      for (const anchor of ['#places', '#contact']) {
+        const page = await newPage(browser, server, { viewport });
+        try {
+          await page.goto(server.base + '/index.html' + anchor, { waitUntil: 'networkidle' });
+          await page.waitForTimeout(1500);
+          const top = await page.$eval(`${anchor} .section-tag`, (el) => el.getBoundingClientRect().top);
+          assert.ok(top >= 0 && top < viewport.height / 2, `${anchor}: heading at ${Math.round(top)}px`);
+        } finally { await page.close(); }
+      }
+    });
+  }
 
   test('reduced motion: no pan, everything in the normal flow', async () => {
     const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop, reducedMotion: 'reduce' });

@@ -26,7 +26,7 @@ import {
    dynamically imports them so Three.js is not in the per-page bundle. */
 import { Globe3D, GlobeFallback2D, isEuropeanSecondaryPin } from '../js/globe.js';
 import { hasCoords } from '../js/utils.js';
-import { HeroGrid, glitchBands } from '../js/hero-grid.js';
+import { HeroGrid, glitchBands, RESTYLE_CHECK_MS } from '../js/hero-grid.js';
 import { __setThreeForTests, __resetThreeForTests } from '../js/three-context.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -1335,12 +1335,13 @@ test('HeroGrid: a torn frame differs from the plain one, uses palette colours, a
 test('HeroGrid: bursts are scheduled when motion is allowed, never under reduced motion, and destroy() cancels them', () => {
   fieldEnv(({ root }) => {
     const calm = new HeroGrid(root);
-    assert.equal(calm._timers.length, 0, 'reduced motion must not schedule a burst');
+    // The only timers are the two re-reads of the <h1>'s style (_restyle).
+    assert.equal(calm._timers.length, RESTYLE_CHECK_MS.length, 'reduced motion must not schedule a burst');
     calm.destroy();
   }, { reduced: true });
   fieldEnv(({ root }) => {
     const hg = new HeroGrid(root, null, { random: () => 0 });
-    assert.equal(hg._timers.length, 1, 'one burst is scheduled, not a loop');
+    assert.equal(hg._timers.length, RESTYLE_CHECK_MS.length + 1, 'one burst is scheduled, not a loop');
     hg.destroy();
     assert.equal(hg._timers.length, 0, 'destroy() leaves a timer behind');
     assert.equal(hg.ctx, null);

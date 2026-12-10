@@ -125,6 +125,8 @@ export function stretchKeyword(value) {
 
 /* Longest the first paint waits for the display face before drawing anyway. */
 const FONT_WAIT_MS = 2500;
+/* When to read the <h1>'s style again (see _restyle). */
+export const RESTYLE_CHECK_MS = [400, 1500];
 
 const INK = 0.35; // coverage above which a cell counts as ink
 
@@ -184,7 +186,32 @@ export class HeroGrid {
       if (this._waiting) this._later(settle, FONT_WAIT_MS);
     }
 
+    /* Chromium sometimes reports the <h1> with the browser's own style
+       (700, normal width) for the first ~120 ms although the stylesheet is
+       in — seen when the carousel is built first — and a grid fitted to that
+       kept the wrong type for the whole visit. Read it again once the page
+       has settled, and redraw if it was not what it is now. */
+    for (const ms of RESTYLE_CHECK_MS) this._later(() => this._restyle(fonts), ms);
+
     if (!prefersReducedMotion()) this._schedule(BURST.firstAfterMs);
+  }
+
+  _typeOf(cs = getComputedStyle(this.root.querySelector('h1') || this.root)) {
+    return `${cs.fontWeight} ${cs.fontStretch} ${cs.fontFamily}`;
+  }
+
+  _restyle(fonts) {
+    if (!this.ctx || this._typeOf() === this._type) return;
+    this._layout();
+    if (this._waiting) return; // the font wait draws when it settles
+    this._draw(null);
+    /* The real face may not be in yet (the wrong weight is what was asked
+       for); draw again once it is. */
+    fonts?.load(this._font(100)).then(() => {
+      if (!this.ctx) return;
+      this._layout();
+      this._draw(null);
+    }, () => {});
   }
 
   _later(fn, ms) {
@@ -236,6 +263,7 @@ export class HeroGrid {
        the no-JS text are the same type and a CSS change moves both. */
     const cs = getComputedStyle(this.root.querySelector('h1') || this.root);
     const head = `${cs.fontWeight || 800} ${stretchKeyword(cs.fontStretch)}`;
+    this._type = this._typeOf(cs);
     const probe = document.createElement('canvas').getContext('2d');
     const font = (s) => `${head} ${s}px ${cs.fontFamily}`;
     this._font = font;

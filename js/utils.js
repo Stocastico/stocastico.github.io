@@ -117,3 +117,19 @@ export function escapeHtml(raw) {
     .replaceAll('"', '&quot;')
     .replaceAll("'", '&#39;');
 }
+
+/**
+ * Run `change` (something that moves the page's layout) and then redo the
+ * jump to the URL's #anchor, if there is one. A jump on arrival is a smooth
+ * scroll whose target the browser fixed when it started, so content above the
+ * anchor changing height mid-flight sends it to the wrong place: the carousel
+ * replacing the no-JS cards overshot #places by 266px on a phone. `skip` is
+ * an element whose own jump needs no redoing.
+ */
+export function keepAnchor(change, skip = null) {
+  const id = location.hash.length > 1 && decodeURIComponent(location.hash.slice(1));
+  const target = id && document.getElementById(id);
+  const out = change();
+  if (target && target !== skip) target.scrollIntoView({ behavior: 'instant' });
+  return out;
+}

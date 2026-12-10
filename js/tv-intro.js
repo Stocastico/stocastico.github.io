@@ -10,6 +10,7 @@
    keep the plain hero. Loaded lazily from js/main.js; css/tv-intro.css rides
    with this chunk. */
 import '../css/tv-intro.css';
+import { keepAnchor } from './utils.js';
 
 export const TV_QUERY = '(min-width: 768px) and (prefers-reduced-motion: no-preference) and (forced-colors: none)';
 
@@ -115,14 +116,13 @@ export class TvIntro {
      everything else. Landed on /#contact, or reloaded halfway down, the page
      has already scrolled; keep what was on screen where it was. */
   _keepPlace(change) {
-    const target = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)));
-    const ref = !target && scrollY > 0 ? document.getElementById('about') : null;
+    const jump = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    const ref = !jump && scrollY > 0 ? document.getElementById('about') : null;
     const before = ref?.getBoundingClientRect().top;
-    change();
     /* A jump to an anchor is redone from scratch (it may still be in flight,
        smoothly); anything else is moved by what the pin added. */
-    if (target && target !== this.hero) target.scrollIntoView({ behavior: 'instant' });
-    else if (ref) window.scrollTo({ top: scrollY + ref.getBoundingClientRect().top - before, behavior: 'instant' });
+    keepAnchor(change, this.hero);
+    if (ref) window.scrollTo({ top: scrollY + ref.getBoundingClientRect().top - before, behavior: 'instant' });
   }
 
   _build() {
