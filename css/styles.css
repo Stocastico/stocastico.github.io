@@ -3060,11 +3060,13 @@ a.edit-clip-body:focus-visible {
   }
 }
 
-/* ─── Pans: two section changes move sideways (review of #188) ──────────
+/* ─── Covers: two section changes lay the next screen over the held one ──
    Projects → Places → Contact. The outgoing screen (the project carousel;
-   the map) holds full screen, and the incoming one arrives from the right and
-   pushes it off to the left, the way a deck's push transition does. Places is
-   both: the screen Projects pans into and the one that pans out to Contact.
+   the map) holds full screen, and the incoming one rises over it from below
+   while it sinks back. Places is both: the screen that covers Projects and
+   the one Contact covers. (They were sideways pans at first — the class
+   names still say pan — and a sideways move in a page that scrolls down read
+   as a wrong turn, next to a carousel that itself moves sideways.)
 
    Pure CSS, the same tools as the slides. The outgoing side is sticky and one
    screen tall; the incoming .pan-pin is pulled up by a negative margin so its
@@ -3254,15 +3256,20 @@ a.edit-clip-body:focus-visible {
   }
 }
 
+/* The incoming screen rises from below; the held one stays where it is and
+   dims and sinks back a little as it is covered, so the cover reads as one
+   sheet laid over another. No opacity: the held screen's text is never
+   de-emphasised while it can be read, only darkened as it disappears. */
 @keyframes pan-in {
   from {
-    translate: 100vw 0;
+    translate: 0 100svh;
   }
 }
 
 @keyframes pan-out {
   to {
-    translate: -100vw 0;
+    scale: 0.94;
+    filter: brightness(0.45);
   }
 }
 

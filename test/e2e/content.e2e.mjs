@@ -926,13 +926,14 @@ describe('type roles: chrome is never set in the prose face', () => {
 });
 
 /* ─────────────────────────────────────────────────────────────────────────────
-   Pans (review of #188): two section changes on the homepage move sideways
-   instead of down. The project cards hold full screen and Places pushes them
-   off to the left from the right; then Contact does the same to Places.
+   Covers (were pans, review of #188): two section changes on the homepage
+   hold the outgoing screen while the next one rises over it from below. They
+   moved sideways first, and a sideways move in a page that scrolls down read
+   as a wrong turn (the carousel already moves sideways inside that screen).
    Pure CSS — a sticky panel on the way out, a sticky stage on the way in,
    both driven by one view timeline — so everything here asks where the
-   browser put things. The move has to be horizontal: both sides keep their
-   vertical position while it runs.
+   browser put things. The held screen keeps its place while the next one
+   rises over it, and nothing moves sideways.
    ───────────────────────────────────────────────────────────────────────────── */
 describe('pans', () => {
   const PAIRS = [
@@ -944,35 +945,36 @@ describe('pans', () => {
     await page.waitForTimeout(350);
   };
   const boxes = (page, p) => page.evaluate(({ from, stage }) => {
-    const r = (q) => { const b = document.querySelector(q).getBoundingClientRect(); return { left: b.left, right: b.right, top: b.top }; };
+    const r = (q) => { const b = document.querySelector(q).getBoundingClientRect(); return { left: b.left, right: b.right, top: b.top, cx: (b.left + b.right) / 2, cy: (b.top + b.bottom) / 2 }; };
     return { from: r(from), stage: r(stage) };
   }, p);
 
   for (const viewport of [VIEWPORTS.desktop, { width: 1920, height: 1080 }, { width: 1100, height: 700 }]) {
     for (const p of PAIRS) {
-      test(`desktop ${viewport.width}×${viewport.height}: ${p.name} moves sideways`, async () => {
+      test(`desktop ${viewport.width}×${viewport.height}: ${p.name}: the next screen rises over the held one`, async () => {
         const page = await newPage(browser, server, { viewport });
         try {
           await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
-          const vw = viewport.width;
+          const vh = viewport.height;
           const top = await page.$eval(p.pin, (el) => el.getBoundingClientRect().top + scrollY);
           await go(page, top - 200);
           await page.waitForTimeout(900); // the reveal
           await go(page, top);
           const a = await boxes(page, p);
-          assert.ok(a.from.left >= -1 && a.from.right <= vw + 1, `${p.from} not on screen at the start (${Math.round(a.from.left)})`);
-          assert.ok(a.stage.left >= vw - 1, `${p.stage} already on screen at the start (${Math.round(a.stage.left)})`);
+          assert.ok(a.from.left >= -1 && a.from.right <= viewport.width + 1, `${p.from} not on screen at the start (${Math.round(a.from.left)})`);
+          assert.ok(a.stage.top >= vh - 1, `${p.stage} already on screen at the start (top ${Math.round(a.stage.top)})`);
 
-          await go(page, top + viewport.height * 0.6);
+          await go(page, top + vh * 0.6);
           const b = await boxes(page, p);
-          assert.ok(b.from.left < -20 && b.stage.left < vw - 20 && b.stage.left > 20, `no sideways move midway: from ${Math.round(b.from.left)}, stage ${Math.round(b.stage.left)}`);
-          assert.ok(Math.abs(b.from.top - a.from.top) <= 2, `${p.from} moved vertically during the pan (${Math.round(a.from.top)} → ${Math.round(b.from.top)})`);
-          assert.ok(Math.abs(b.stage.top) <= 1, `${p.stage} is not pinned during the pan (top ${Math.round(b.stage.top)})`);
+          assert.ok(b.stage.top > 20 && b.stage.top < vh - 20, `${p.stage} is not on its way up midway (top ${Math.round(b.stage.top)})`);
+          assert.ok(Math.abs(b.stage.left) <= 1, `${p.stage} moves sideways (left ${Math.round(b.stage.left)})`);
+          /* Its centre: it sinks back (scales about its centre) as it is covered. */
+          assert.ok(Math.abs(b.from.cy - a.from.cy) <= 2 && Math.abs(b.from.cx - a.from.cx) <= 1,
+            `${p.from} did not hold while covered (centre ${Math.round(a.from.cx)},${Math.round(a.from.cy)} → ${Math.round(b.from.cx)},${Math.round(b.from.cy)})`);
 
-          await go(page, top + viewport.height * 1.5);
+          await go(page, top + vh * 1.5);
           const c = await boxes(page, p);
-          assert.ok(Math.abs(c.stage.left) <= 1, `${p.stage} did not arrive (left ${Math.round(c.stage.left)})`);
-          assert.ok(c.from.right <= 1, `${p.from} is still on screen after the pan`);
+          assert.ok(Math.abs(c.stage.top) <= 1 && Math.abs(c.stage.left) <= 1, `${p.stage} did not arrive (${Math.round(c.stage.left)}, ${Math.round(c.stage.top)})`);
         } finally { await page.close(); }
       });
     }
@@ -998,8 +1000,8 @@ describe('pans', () => {
       }
       const placesTop = await page.$eval('#places .pan-pin', (el) => el.getBoundingClientRect().top + scrollY);
       await go(page, placesTop + vh * 1.95);
-      const map = await page.$eval('#places .pan-from', (el) => el.getBoundingClientRect().left);
-      assert.ok(Math.abs(map) <= 1, `the map started leaving before its hold ended (${Math.round(map)})`);
+      const contact = await page.$eval('#contact .pan-stage', (el) => el.getBoundingClientRect().top);
+      assert.ok(contact >= vh - 1, `Contact started covering the map before its hold ended (top ${Math.round(contact)})`);
     } finally { await page.close(); }
   });
 
