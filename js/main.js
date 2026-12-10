@@ -668,6 +668,13 @@ if (typeof document !== 'undefined') {
     import('./tv-intro.js').then(({ TvIntro }) => { _disposables.push(new TvIntro(heroEl)); });
   }
 
+  /* A sideways swipe over the timeline and the pans scrolls the page rather
+     than going back a page (js/sideways-wheel.js). Desktop with motion only,
+     where those screens are pinned; the module checks that per event. */
+  if (document.querySelector('.edit-pin') && matchMedia('(min-width: 1100px) and (prefers-reduced-motion: no-preference)').matches) {
+    import('./sideways-wheel.js').then(({ initSidewaysWheel }) => _pushTeardown(initSidewaysWheel()));
+  }
+
   /* Lazy-init helper: build a heavy WebGL/Canvas component only when its
      canvas is about to enter the viewport. The maps live in the #places
      section near the bottom of the page — eagerly building the globe costs a
