@@ -2493,6 +2493,16 @@ body::before {
   }
 }
 
+/* A portrait phone has ~350px for the whole edit, and pinned names took 120
+   of them all the way back to the present. There they are a legend at the
+   start of the edit (2000) and scroll away with it; the clips carry the
+   lane colours, so the lanes stay told apart without them. */
+@media (max-width: 599.98px) {
+  .edit-lane-name {
+    position: static;
+  }
+}
+
 .edit-track {
   grid-column: 2;
   position: relative;
