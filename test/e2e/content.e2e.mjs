@@ -534,21 +534,37 @@ describe('career timeline', () => {
     } finally { await page.close(); }
   });
 
-  test('phone: it opens on the present, with the lane names still in view', async () => {
+  /* On a portrait phone the lane names are a legend at the start of the edit
+     (2000), not a column pinned over it: pinned, they took 120 of the 348px
+     the edit has, and a visitor who had read them once at the start kept
+     paying for them all the way back to the present. The clips carry the
+     lane colours, so the lanes stay told apart once the names are gone. */
+  test('phone: it opens on the present; the lane names sit at the start and scroll away', async () => {
     const page = await newPage(browser, server, { viewport: { width: 390, height: 844 } });
     try {
       await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
-      const r = await page.evaluate(() => {
+      const measure = () => page.evaluate(() => {
         const box = document.querySelector('.edit-scroll').getBoundingClientRect();
         const latest = [...document.querySelectorAll('.edit-lane[data-lane="work"] .edit-clip')]
           .map((c) => c.getBoundingClientRect())
           .sort((a, b) => b.right - a.right)[0];
         const name = document.querySelector('.edit-lane-name').getBoundingClientRect();
-        return { boxL: box.left, boxR: box.right, clipL: latest.left, clipR: latest.right, nameL: name.left };
+        return { boxL: box.left, boxR: box.right, clipL: latest.left, clipR: latest.right, nameL: name.left, nameR: name.right };
       });
+      const r = await measure();
       assert.ok(r.clipR <= r.boxR + 1 && r.clipL >= r.boxL,
         `the latest role is not in view on load (${Math.round(r.clipL)}–${Math.round(r.clipR)} in ${Math.round(r.boxL)}–${Math.round(r.boxR)})`);
-      assert.ok(Math.abs(r.nameL - r.boxL) <= 2, 'the lane names should be pinned to the left edge');
+      assert.ok(r.nameR <= r.boxL + 1, `the lane names are still over the present (${Math.round(r.nameL)}–${Math.round(r.nameR)})`);
+
+      await page.$eval('.edit-scroll', (el) => { el.scrollLeft = -el.scrollWidth; });
+      await page.waitForTimeout(200);
+      const past = await measure();
+      assert.ok(Math.abs(past.nameL - past.boxL) <= 2, 'at the start of the edit the lane names are not in view');
+
+      await page.$eval('.edit-scroll', (el) => { el.scrollLeft = -el.scrollWidth / 2; });
+      await page.waitForTimeout(200);
+      const mid = await measure();
+      assert.ok(mid.nameR <= mid.boxL + 1, `scrolled back towards the present, the lane names stayed (${Math.round(mid.nameL)}–${Math.round(mid.nameR)})`);
     } finally { await page.close(); }
   });
 });
