@@ -187,9 +187,11 @@ test('careerEditLines: a `short` name is what the clip shows; the full name stay
      text; the full name is still the tooltip and what a screen reader hears. */
   const shorts = [...CV_CAREER, ...CV_EDUCATION, ...PROJECTS].filter((e) => e.short);
   /* Two lines fit on the full-screen edit, so the names were lengthened
-     again in the review of #191. */
+     again in the review of #191. Degrees are the abbreviation alone: the
+     institution is the clip's second line, and on a phone "PhD in
+     Computer…" was cut before it said anything. */
   for (const want of ['AGT', 'UFC fighter tracking', 'MLOps on GCP', 'RAG for banking', 'Audience engagement',
-    'MSc in Telecommunications Eng.', 'Gaussian Splatting', 'AR Geography', 'BrandIA', 'Software for neuroscience']) {
+    'Ph.D.', 'M.Sc.', 'B.Sc.', 'Gaussian Splatting', 'AR Geography', 'BrandIA', 'Software for neuroscience']) {
     assert.ok(shorts.some((e) => e.short === want), `no entry is shortened to "${want}"`);
   }
   for (const e of shorts) {
