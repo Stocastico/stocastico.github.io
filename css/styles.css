@@ -4196,7 +4196,7 @@ a.edit-clip-body:focus-visible {
 .site-footer {
   padding-block: 2rem;
   border-top: 1px solid var(--border);
-  text-align: center;
+  /* Left, like every section above it: the page's one left edge (#194). */
   font-family: var(--font-ui);
   font-size: 0.8rem;
   color: var(--text-faint);
@@ -4217,7 +4217,6 @@ a.edit-clip-body:focus-visible {
 .footer-social {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
   gap: 1.25rem;
   margin-bottom: 0.85rem;
 }

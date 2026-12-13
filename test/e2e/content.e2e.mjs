@@ -1259,6 +1259,31 @@ describe('footer: the back-to-top button keeps clear of the credit', () => {
   }
 });
 
+/* One left edge (#194): every section starts where the logo does. The footer
+   was the last thing centred, so the page ended on a different axis from the
+   one it was read on. Each line of the footer starts on the logo's edge. */
+describe('footer: starts on the page\'s one left edge', () => {
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+    test(`${viewport.width}px`, async () => {
+      const page = await newPage(browser, server, { viewport, reducedMotion: 'reduce' });
+      try {
+        await page.goto(server.base + '/now.html', { waitUntil: 'networkidle' });
+        const r = await page.evaluate(() => {
+          const logo = document.querySelector('.nav-logo').getBoundingClientRect().left;
+          const first = (el) => {
+            const range = document.createRange();
+            range.selectNodeContents(el);
+            return Math.min(...[...range.getClientRects()].filter((x) => x.width).map((x) => x.left));
+          };
+          return { logo, social: first(document.querySelector('.footer-social')), credit: first(document.querySelector('.site-footer p')) };
+        });
+        assert.ok(Math.abs(r.social - r.logo) <= 2, `profiles start at ${r.social}px, the logo at ${r.logo}px`);
+        assert.ok(Math.abs(r.credit - r.logo) <= 2, `credit starts at ${r.credit}px, the logo at ${r.logo}px`);
+      } finally { await page.close(); }
+    });
+  }
+});
+
 describe('contact: the address wraps only at the @', () => {
   for (const width of [320, 375, 390]) {
     test(`${width}px`, async () => {
