@@ -873,3 +873,14 @@ test('project: a caption is escaped in both the element and the label', () => {
   assert.match(html, /<caption>Fish &amp; chips &lt;b&gt;<\/caption>/);
   assert.match(html, /aria-label="Fish &amp; chips &lt;b&gt;, scrollable"/);
 });
+
+/* The template is what a new project is started from, so it must pass the
+   same validation as a real draft — a template missing a required field
+   (`summary` was added to the schema without it) hands every new project
+   an error on its first run. */
+test('project: docs/project-template.md passes validation', () => {
+  const text = fs.readFileSync(path.join(__dirname, '..', 'docs', 'project-template.md'), 'utf8');
+  const { frontmatter } = splitFrontmatter(text);
+  const fm = parseFrontmatter(frontmatter);
+  assert.doesNotThrow(() => validateProjectFrontmatter(fm, 'project-template.md'));
+});
