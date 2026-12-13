@@ -850,7 +850,7 @@ describe('slides', () => {
 
         const top = await pinTop(page, pin);
         const look = () => page.evaluate((n) => {
-          const parts = ['.section-title', '.photo-card', '.about-text-col p:last-of-type', '.social-links', '.stats-row']
+          const parts = ['.section-title', '.photo-card', '.about-text-col p:last-of-type', '.stats-row']
             .map((q) => [q, document.querySelector(`#about ${q}`).getBoundingClientRect()]);
           return { stage: document.querySelector('#about .slide-stage').getBoundingClientRect().top,
             out: parts.filter(([, r]) => r.top < n - 1 || r.bottom > innerHeight + 1).map(([q, r]) => `${q} ${Math.round(r.top)}–${Math.round(r.bottom)}`),

@@ -332,3 +332,16 @@ for (const page of PAGES) {
     assert.deepEqual(hidden, [], 'the page heading waits on the scroll reveal');
   });
 }
+
+/* The homepage linked each profile three times: buttons under the bio, the
+   contact cards, and the footer. Three identical rows of LinkedIn / Scholar /
+   GitHub on one page is noise; Contact is where a reader goes to reach out,
+   and the footer is the site-wide fallback. Inside <main>, once each. */
+test('html: index.html links each profile once inside <main>', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
+  const main = html.slice(html.indexOf('<main'), html.indexOf('</main>'));
+  for (const url of ['https://www.linkedin.com/in/stefanomasneri/', 'https://scholar.google.com/citations?user=AvJA648AAAAJ&hl=en', 'https://github.com/Stocastico']) {
+    const n = main.split(`href="${url}"`).length - 1;
+    assert.equal(n, 1, `${url} is linked ${n} times inside <main>`);
+  }
+});
