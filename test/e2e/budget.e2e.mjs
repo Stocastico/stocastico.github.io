@@ -35,8 +35,10 @@ const BUDGETS = [
      number that actually matters. 32.5 KB before the data modules moved
      behind their DOM gates, 15.8 KB after, and 10.7 KB after the redesign
      (#195: the WebGL/CNN heroes, the theme switch and the card tilt went).
-     Lowered from 20 to keep the ~25-30% headroom meaningful. */
-  { prefix: 'main-', ext: '.js', maxKB: 14, what: 'shared entry chunk (every page)' },
+     Lowered from 20 to keep the ~25-30% headroom meaningful. 11.2 KB until
+     the section builders left for js/page-sections.js (the client adopts the
+     server-rendered sections, so no page runs them), 8.2 KB after: 10. */
+  { prefix: 'main-', ext: '.js', maxKB: 10, what: 'shared entry chunk (every page)' },
   /* One stylesheet for the whole site. 13.0 KB before the redesign, 14.3 KB
      after it (the timeline, the slides, the travel chart) — the one budget
      that did not shrink, so it stays at 17. */

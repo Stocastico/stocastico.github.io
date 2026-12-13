@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import {
   renderCV,
   renderSkills,
-} from '../js/main.js';
+} from '../js/page-sections.js';
 
 /* ── DOM helpers ─────────────────────────────────────────────────────────── */
 

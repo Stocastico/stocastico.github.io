@@ -6,8 +6,13 @@ import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 
 import {
-  formatIsoDate,
   renderPublications,
+  renderCV,
+  renderSkills,
+  renderProjects,
+} from '../js/page-sections.js';
+import {
+  formatIsoDate,
   setFooterYear,
   initNavbar,
   initMobileMenu,
@@ -16,10 +21,7 @@ import {
   animateCounter,
   copyContactEmail,
   initContactCopy,
-  renderCV,
-  renderSkills,
   initBackToTop,
-  renderProjects,
   initCommandPalette,
 } from '../js/main.js';
 /* Three.js-backed classes are now imported from their source modules — main.js
@@ -1981,9 +1983,9 @@ test('Globe3D.destroy() is safe to call on a partial instance (LOCATIONS undefin
    in plain text. */
 
 test('renderGlobeA11yList: populates a list with grouped pins, regions, and trips', async () => {
-  const { renderGlobeA11yList } = await import('../js/main.js');
+  const { renderGlobeA11yList } = await import('../js/page-sections.js');
   assert.equal(typeof renderGlobeA11yList, 'function',
-    'main.js must export renderGlobeA11yList');
+    'page-sections.js must export renderGlobeA11yList');
 
   /* Minimal DOM stub for the section element. */
   const container = {
@@ -2019,7 +2021,7 @@ test('renderGlobeA11yList: populates a list with grouped pins, regions, and trip
 });
 
 test('renderGlobeA11yList: omits empty groups and tolerates missing fields', async () => {
-  const { renderGlobeA11yList } = await import('../js/main.js');
+  const { renderGlobeA11yList } = await import('../js/page-sections.js');
   const container = { innerHTML: '', setAttribute() {} };
   renderGlobeA11yList(container, {
     pins: [{ type: 'lived', name: 'A' }],
@@ -2034,7 +2036,7 @@ test('renderGlobeA11yList: omits empty groups and tolerates missing fields', asy
 });
 
 test('renderGlobeA11yList: escapes HTML in location names', async () => {
-  const { renderGlobeA11yList } = await import('../js/main.js');
+  const { renderGlobeA11yList } = await import('../js/page-sections.js');
   const container = { innerHTML: '', setAttribute() {} };
   renderGlobeA11yList(container, {
     pins: [{ type: 'lived', name: '<script>alert(1)</script>' }],
@@ -2050,9 +2052,9 @@ test('renderGlobeA11yList: escapes HTML in location names', async () => {
    disclosure tree with safe external links, and degrade gracefully. */
 
 test('renderUnescoAccordion: builds nested continent/country disclosure with site links', async () => {
-  const { renderUnescoAccordion } = await import('../js/main.js');
+  const { renderUnescoAccordion } = await import('../js/page-sections.js');
   assert.equal(typeof renderUnescoAccordion, 'function',
-    'main.js must export renderUnescoAccordion');
+    'page-sections.js must export renderUnescoAccordion');
   const container = { innerHTML: '' };
   renderUnescoAccordion(container, {
     continents: [
@@ -2075,14 +2077,14 @@ test('renderUnescoAccordion: builds nested continent/country disclosure with sit
 });
 
 test('renderUnescoAccordion: shows a placeholder when there are no continents', async () => {
-  const { renderUnescoAccordion } = await import('../js/main.js');
+  const { renderUnescoAccordion } = await import('../js/page-sections.js');
   const container = { innerHTML: '' };
   renderUnescoAccordion(container, { continents: [] });
   assert.match(container.innerHTML, /unesco-empty/);
 });
 
 test('renderUnescoAccordion: escapes HTML in site and country names', async () => {
-  const { renderUnescoAccordion } = await import('../js/main.js');
+  const { renderUnescoAccordion } = await import('../js/page-sections.js');
   const container = { innerHTML: '' };
   renderUnescoAccordion(container, {
     continents: [
@@ -2122,8 +2124,8 @@ const LINKS_FIXTURE = {
 };
 
 test('renderLinks: builds a filter toolbar and a de-duplicated card grid', async () => {
-  const { renderLinks } = await import('../js/main.js');
-  assert.equal(typeof renderLinks, 'function', 'main.js must export renderLinks');
+  const { renderLinks } = await import('../js/page-sections.js');
+  assert.equal(typeof renderLinks, 'function', 'page-sections.js must export renderLinks');
   const container = { innerHTML: '' };
   renderLinks(container, LINKS_FIXTURE);
   const html = container.innerHTML;
@@ -2143,7 +2145,7 @@ test('renderLinks: builds a filter toolbar and a de-duplicated card grid', async
 });
 
 test('renderLinks: renders each site exactly once even across categories', async () => {
-  const { renderLinks } = await import('../js/main.js');
+  const { renderLinks } = await import('../js/page-sections.js');
   const container = { innerHTML: '' };
   renderLinks(container, LINKS_FIXTURE);
   const cards = container.innerHTML.match(/class="link-card-item"/g) || [];
@@ -2151,14 +2153,14 @@ test('renderLinks: renders each site exactly once even across categories', async
 });
 
 test('renderLinks: shows a placeholder when there are no links', async () => {
-  const { renderLinks } = await import('../js/main.js');
+  const { renderLinks } = await import('../js/page-sections.js');
   const container = { innerHTML: '' };
   renderLinks(container, { categories: [], links: [] });
   assert.match(container.innerHTML, /links-empty/);
 });
 
 test('renderLinks: escapes HTML in names, descriptions and urls', async () => {
-  const { renderLinks } = await import('../js/main.js');
+  const { renderLinks } = await import('../js/page-sections.js');
   const container = { innerHTML: '' };
   renderLinks(container, {
     categories: [{ slug: 'ai', label: '<b>AI</b>' }],
@@ -2171,7 +2173,7 @@ test('renderLinks: escapes HTML in names, descriptions and urls', async () => {
 });
 
 test('linkMatchesFilter: "all" matches everything; a slug matches only its members', async () => {
-  const { linkMatchesFilter } = await import('../js/main.js');
+  const { linkMatchesFilter } = await import('../js/page-sections.js');
   assert.equal(linkMatchesFilter(['ai'], 'all'), true);
   assert.equal(linkMatchesFilter([], 'all'), true);
   assert.equal(linkMatchesFilter(['ai', 'visual-explanation'], 'visual-explanation'), true);
@@ -2611,4 +2613,19 @@ test('main.js loads no data module statically', () => {
     assert.match(code, new RegExp(`import\\(['"]\\.\\./data/${mod}\\.js['"]\\)`),
       `data/${mod}.js should be loaded with a dynamic import()`);
   }
+});
+
+/* The section builders are the other half of the same rule. Since the client
+   adopts the server-rendered CV, cards, papers, UNESCO list and blogroll
+   instead of re-rendering them (test/e2e/ssr-adopt.e2e.mjs), the builders in
+   js/render-cards.js / js/render-page.js run on no page in production, yet a
+   static import put ~4 KB gzip of them — a third of the shared chunk — on all
+   21 pages. They are reached through js/page-sections.js, imported at the
+   DOM gates that need it. */
+test('main.js imports no section builder statically', () => {
+  const code = fs.readFileSync(path.join(ROOT, 'js', 'main.js'), 'utf8')
+    .replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+  const statik = code.match(/^\s*import\s+(?:[\s\S]*?from\s+)?['"]\.\/(render-cards|render-page|page-sections)\.js['"]/gm) || [];
+  assert.deepEqual(statik.map((m) => m.trim()), [], 'section code must load behind a dynamic import()');
+  assert.match(code, /import\(['"]\.\/page-sections\.js['"]\)/, 'and the dynamic import must exist');
 });
