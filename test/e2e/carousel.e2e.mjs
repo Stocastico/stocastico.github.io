@@ -181,7 +181,7 @@ describe('carousel: keyboard, pointer, wheel', () => {
           let o = 1;
           for (let n = el; n && n.nodeType === 1; n = n.parentElement) o *= +getComputedStyle(n).opacity;
           return { x: (r.left + r.right) / 2 - cv.left, y: (r.top + r.bottom) / 2 - cv.top, w: cv.width, h: cv.height,
-            o, pe: cs.pointerEvents, hidden: el.closest('[aria-hidden="true"]') !== null };
+            o, cw: r.width, pe: cs.pointerEvents, hidden: el.closest('[aria-hidden="true"]') !== null };
         });
       }, HOST);
       const a = await cues();
@@ -189,10 +189,22 @@ describe('carousel: keyboard, pointer, wheel', () => {
       assert.ok(a[0].x < a[0].w * 0.2 && a[1].x > a[1].w * 0.8, `cues not at the edges: ${a.map((c) => Math.round(c.x))}`);
       for (const c of a) {
         assert.ok(Math.abs(c.y - c.h / 2) < c.h * 0.15, 'a cue is not at the middle of the picture');
-        assert.ok(c.o > 0.2 && c.o < 0.9, `a cue at opacity ${c.o}: it should be faint, not absent`);
+        // A hint, not a control: the review found 0.55 and 20px "too prominent".
+        assert.ok(c.o > 0.15 && c.o <= 0.35, `a cue at opacity ${c.o}: it should be faint, not absent`);
+        assert.ok(c.cw <= 14, `a cue ${c.cw}px wide: it should be small`);
         assert.equal(c.pe, 'none', 'a cue takes the pointer');
         assert.ok(c.hidden, 'a cue is not aria-hidden');
       }
+      // The prev/next buttons are quiet too: no frame and a muted arrow at rest.
+      const btn = await page.$eval(`${HOST} .cyl-btn`, (b) => {
+        const cs = getComputedStyle(b);
+        const muted = getComputedStyle(document.documentElement).getPropertyValue('--text-muted').trim();
+        const probe = document.createElement('span'); probe.style.color = muted; document.body.append(probe);
+        const mutedRgb = getComputedStyle(probe).color; probe.remove();
+        return { border: cs.borderTopColor, width: parseFloat(cs.borderTopWidth), color: cs.color, mutedRgb };
+      });
+      assert.ok(btn.width === 0 || /, 0\)$|transparent/.test(btn.border), `the buttons have a frame at rest (${btn.border})`);
+      assert.equal(btn.color, btn.mutedRgb, 'the button arrows are not muted at rest');
       await page.click(`${HOST} .cyl-btn >> nth=1`);
       await page.waitForTimeout(900);
       for (const c of await cues()) assert.ok(c.o < 0.05, `the cue is still showing after browsing (${c.o})`);
