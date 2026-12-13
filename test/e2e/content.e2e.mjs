@@ -54,7 +54,10 @@ const hiddenAnimated = (page, scope = 'document') => page.evaluate((sel) => {
   return { total: els.length, hidden };
 }, scope);
 
-const PAGES_WITH_SECTIONS = ['/index.html', '/publications.html', '/projects.html', '/links.html'];
+/* links.html left this list when its header stopped waiting on the reveal
+   (an <h1> paints at first paint — test/html-quality.test.mjs): the header was
+   the page's only [data-animate], and the check below requires at least one. */
+const PAGES_WITH_SECTIONS = ['/index.html', '/publications.html', '/projects.html'];
 
 describe('reveal: nothing on screen stays invisible', () => {
   /* Three widths, not five: desktop and mobile are where the reveal actually
