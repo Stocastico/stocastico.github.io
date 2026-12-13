@@ -345,3 +345,21 @@ test('html: index.html links each profile once inside <main>', () => {
     assert.equal(n, 1, `${url} is linked ${n} times inside <main>`);
   }
 });
+
+/* The ⌘K palette's homepage sections (the ones with no href) show the
+   section's title as their hint. Two copies of one string drift: changing a
+   title in index.html must change it here too, or the palette offers a
+   heading the page no longer has. */
+test('html: the ⌘K hints for homepage sections are the sections\' titles', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
+  const ui = fs.readFileSync(path.join(ROOT, 'js/ui.js'), 'utf8');
+  const norm = (t) => t.replace(/<[^>]+>/g, '').replace(/[’']/g, "'").replace(/&amp;/g, '&').trim();
+  const entries = [...ui.matchAll(/\{ id: '(\w+)',\s*label: '[^']*',\s*hint: (['"])([^'"]*)\2,(?![^}]*href)/g)];
+  assert.ok(entries.length >= 3, `found ${entries.length} homepage entries in SECTIONS`);
+  for (const [, id, , hint] of entries) {
+    const at = html.indexOf(`id="${id}"`);
+    assert.ok(at >= 0, `no #${id} on the homepage`);
+    const title = html.slice(at).match(/class="section-title">([\s\S]*?)<\/h2>/)[1];
+    assert.equal(norm(hint), norm(title), `⌘K hint for #${id}`);
+  }
+});

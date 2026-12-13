@@ -316,7 +316,7 @@ export function initCommandPalette() {
   };
 
   const SECTIONS = [
-    { id: 'about',        label: 'About',        hint: 'Hello there!', icon: ICONS.about },
+    { id: 'about',        label: 'About',        hint: 'Behind the camera', icon: ICONS.about },
     { id: 'now',          label: 'Now',           hint: 'What I’m up to lately', href: '/now.html', icon: ICONS.now },
     { id: 'projects',     label: 'Projects',      hint: 'What I’ve been building', href: '/projects.html', icon: ICONS.projects },
     { id: 'publications', label: 'Publications',  hint: 'Full paper list', href: '/publications.html', icon: ICONS.paper },
