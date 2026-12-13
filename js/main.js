@@ -534,27 +534,34 @@ if (typeof document !== 'undefined') {
 
   document.addEventListener('DOMContentLoaded', () => {
 
-  /* Render dynamic content. Every section below is already server-rendered
-     into the HTML by generate-cards, so these re-renders are enhancement, not
-     load-bearing — which is what lets them wait for a dynamic import(). The
-     element check comes first so a page without the section never fetches the
-     data at all. */
+  /* Every section below is server-rendered into the HTML by generate-cards,
+     and test/generate-cards.test.mjs holds that markup to the same builders.
+     So a section that arrives filled is adopted as it is: re-rendering it
+     replaced the served nodes with identical ones at opacity 0, which on a
+     slow connection was a visible blink (shown, gone, faded in again), moved
+     LCP to the copy and fetched data nothing needed (test/e2e/ssr-adopt).
+     The client render remains only for a section that arrives empty. */
+  const served = (el) => el && el.childElementCount > 0;
   const pubList = document.getElementById('publications-list');
-  if (pubList) {
+  if (pubList && !served(pubList)) {
     import('../data/publications.js').then(({ PUBLICATIONS }) => {
       renderPublications(PUBLICATIONS);
       revealNewContent(pubList);
     });
   }
   const projGrid = document.getElementById('projects-grid');
-  if (projGrid) {
+  if (projGrid && served(projGrid)) {
+    initProjectFilter();
+  } else if (projGrid) {
     import('../data/projects.js').then(({ PROJECTS }) => {
       renderProjects(PROJECTS);
       revealNewContent(projGrid);
-      /* After the re-render, so the chips filter the cards that are actually
-         on the page rather than the ones generate-cards baked in. */
+      /* After the render, so the chips filter the cards that are actually
+         on the page. */
       initProjectFilter();
     });
+  }
+  if (projGrid) {
     /* Pack the cards under each other (a few hundred bytes, only where
        there are cards). Observes the grid, so it follows the re-render. */
     import('./masonry.js').then(({ initMasonry }) => {
@@ -579,7 +586,7 @@ if (typeof document !== 'undefined') {
   }
   const cvTimeline = document.getElementById('cv-timeline');
   const cvSkills = document.getElementById('cv-skills');
-  if (cvTimeline || cvSkills) {
+  if ((cvTimeline && !served(cvTimeline)) || (cvSkills && !served(cvSkills))) {
     import('../data/cv.js').then(({ CV_CAREER, CV_EDUCATION, CV_SKILLS }) => {
       renderCV(CV_CAREER, CV_EDUCATION);
       renderSkills(CV_SKILLS);
@@ -761,7 +768,7 @@ if (typeof document !== 'undefined') {
   /* UNESCO World Heritage accordion (travel page only) — 20 KB of tree that
      the other 20 pages have no use for. */
   const unescoAccordion = document.getElementById('unesco-accordion');
-  if (unescoAccordion) {
+  if (unescoAccordion && !served(unescoAccordion)) {
     import('../data/unesco.js').then(({ UNESCO }) => {
       renderUnescoAccordion(unescoAccordion, UNESCO);
       revealNewContent(unescoAccordion);
@@ -770,7 +777,9 @@ if (typeof document !== 'undefined') {
 
   /* Curated blogroll (links page only) */
   const linksGrid = document.getElementById('links-grid');
-  if (linksGrid) {
+  if (linksGrid && served(linksGrid)) {
+    wireLinksFilter(linksGrid);
+  } else if (linksGrid) {
     import('../data/links.js').then(({ LINKS }) => {
       renderLinks(linksGrid, LINKS);
       revealNewContent(linksGrid);
