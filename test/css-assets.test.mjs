@@ -81,13 +81,6 @@ test('css: html and body use overflow-x: clip', () => {
   assert(css.includes('overflow-x: clip;'), 'Expected html/body overflow-x to be clip');
 });
 
-test('css: named easing tokens are defined', () => {
-  const css = fs.readFileSync(path.join(ROOT, 'css/styles.css'), 'utf8');
-  for (const token of ['--ease-out', '--ease-in', '--ease-in-out']) {
-    assert(css.includes(`${token}:`), `Missing CSS custom property ${token}`);
-  }
-});
-
 /* Return the declaration block (text between { and }) for a top-level rule
    whose selector is exactly `selector`. Card rules contain no nested braces. */
 function ruleBlock(css, selector) {
@@ -431,4 +424,53 @@ test('no uppercase-tracked labels: chrome is sentence case (#190)', () => {
     .replace(/\/\*[\s\S]*?\*\//g, '');
   const hits = [...css.matchAll(/([^{}]+)\{[^}]*text-transform:\s*uppercase/g)].map((m) => m[1].trim());
   assert.deepEqual(hits, [], `uppercase labels: ${hits.join(', ')}`);
+});
+
+/* Dead selectors. The stylesheet ships to every page under a gzip budget that
+   has run to within bytes of its ceiling (test/e2e/budget.e2e.mjs), so a rule
+   for markup that no longer exists is paid for on all 21 pages. `.btn-sm`
+   outlived the hero's "Download CV" button it was written for. A class counts
+   as used if any HTML page or any script (which may build markup) names it as
+   a whole word. */
+test('css: every class selector in styles.css is named by some page or script', () => {
+  const css = fs.readFileSync(path.join(ROOT, 'css/styles.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const classes = new Set([...css.matchAll(/\.(-?[a-zA-Z_][\w-]*)/g)].map((m) => m[1]));
+  const SKIP = new Set(['node_modules', 'dist', '.git', 'test', 'now-archive', 'docs', '.cache']);
+  const files = [];
+  const walk = (dir) => {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (SKIP.has(e.name)) continue;
+      const p = path.join(dir, e.name);
+      if (e.isDirectory()) walk(p);
+      else if (/\.(html|js|mjs|cjs|md)$/.test(e.name)) files.push(p);
+    }
+  };
+  walk(ROOT);
+  const src = files.map((f) => fs.readFileSync(f, 'utf8')).join('\n');
+  const esc = (s) => s.replace(/[-]/g, '\\-');
+  const dead = [...classes].filter((c) => !new RegExp(`(^|[^\\w-])${esc(c)}($|[^\\w-])`).test(src));
+  assert.deepEqual(dead, [], `no page or script uses: ${dead.map((c) => '.' + c).join(' ')}`);
+});
+
+/* Dead tokens. A custom property nothing reads is a design decision nobody
+   applies: the spacing scale defined nine steps and the site used one, so the
+   scale promised a rhythm the stylesheet did not keep. Every hand-written
+   token must be read by some var() or by a script. The @theme-generated block
+   is exempt — generate-theme owns it and emits the palette as a whole. */
+test('css: every hand-written custom property is read somewhere', () => {
+  const raw = fs.readFileSync(path.join(ROOT, 'css/styles.css'), 'utf8');
+  const css = raw.replace(/\/\* @theme-generated-start[\s\S]*?@theme-generated-end \*\//, '')
+    .replace(/\/\*[\s\S]*?\*\//g, '');
+  const defined = new Set([...css.matchAll(/(?:^|[{;])\s*(--[\w-]+)\s*:/gm)].map((m) => m[1]));
+  const others = ['css/tv-intro.css', 'css/fonts.css'].map((f) => fs.readFileSync(path.join(ROOT, f), 'utf8'));
+  const scripts = fs.readdirSync(path.join(ROOT, 'js')).filter((f) => f.endsWith('.js'))
+    .map((f) => fs.readFileSync(path.join(ROOT, 'js', f), 'utf8'));
+  const lib = fs.readdirSync(path.join(ROOT, 'scripts/lib')).filter((f) => f.endsWith('.mjs'))
+    .map((f) => fs.readFileSync(path.join(ROOT, 'scripts/lib', f), 'utf8'));
+  const pages = fs.readdirSync(ROOT).filter((f) => f.endsWith('.html')).map((f) => fs.readFileSync(path.join(ROOT, f), 'utf8'));
+  const all = [raw, ...others, ...scripts, ...lib, ...pages].join('\n');
+  const read = new Set([...all.matchAll(/var\(\s*(--[\w-]+)/g)].map((m) => m[1]));
+  const named = (v) => new RegExp(`['"\`]${v}['"\`]`).test(all);
+  const dead = [...defined].filter((v) => !read.has(v) && !named(v));
+  assert.deepEqual(dead, [], `defined, never read: ${dead.join(' ')}`);
 });

@@ -54,7 +54,10 @@ const hiddenAnimated = (page, scope = 'document') => page.evaluate((sel) => {
   return { total: els.length, hidden };
 }, scope);
 
-const PAGES_WITH_SECTIONS = ['/index.html', '/publications.html', '/projects.html', '/links.html'];
+/* links.html left this list when its header stopped waiting on the reveal
+   (an <h1> paints at first paint — test/html-quality.test.mjs): the header was
+   the page's only [data-animate], and the check below requires at least one. */
+const PAGES_WITH_SECTIONS = ['/index.html', '/publications.html', '/projects.html'];
 
 describe('reveal: nothing on screen stays invisible', () => {
   /* Three widths, not five: desktop and mobile are where the reveal actually
@@ -777,6 +780,38 @@ describe('projects: the cards pack under each other', () => {
   }
 });
 
+/* A card is a preview, the detail page is the write-up. Cards show a short
+   `summary` of deliberately varied length, clamped at five lines only as a
+   safety net. The point of varying them is the masonry: cards of one height
+   pack into a plain grid and the stagger disappears. */
+describe('projects: card descriptions are a preview', () => {
+  for (const vp of [VIEWPORTS.desktop, VIEWPORTS.mobile]) {
+    test(`${vp.width}px: at most five lines, full text kept, heights differ`, async () => {
+      const page = await newPage(browser, server, { viewport: vp, reducedMotion: 'reduce' });
+      try {
+        await page.goto(server.base + '/projects.html', { waitUntil: 'networkidle' });
+        const r = await page.$$eval('#projects-grid .project-card__desc', (ds) => ds.map((d) => ({
+          lines: Math.round(d.getBoundingClientRect().height / parseFloat(getComputedStyle(d).lineHeight)),
+          clipped: d.scrollHeight > d.clientHeight + 1,
+          text: d.textContent.trim().length,
+          card: d.closest('.project-card').offsetHeight,
+        })));
+        assert.ok(r.length > 0);
+        const over = r.filter((x) => x.lines > 5);
+        assert.deepEqual(over, [], `${over.length} descriptions run past five lines`);
+        assert.ok(r.every((x) => x.text > 40), 'a description lost its text');
+        if (vp === VIEWPORTS.desktop) {
+          assert.equal(r.filter((x) => x.clipped).length, 0,
+            'a summary is cut by the clamp at desktop width; shorten it');
+          const hs = r.map((x) => x.card);
+          assert.ok(Math.max(...hs) - Math.min(...hs) >= 40,
+            `cards are all within ${Math.max(...hs) - Math.min(...hs)}px of each other; the masonry has nothing to stagger`);
+        }
+      } finally { await page.close(); }
+    });
+  }
+});
+
 /* ─── /now: the standing intro is not the update ─────────────────────────
    The lead says what the page is ("what I'd tell you over a coffee") and
    stays the same; the paragraphs after it are the update and change. They
@@ -847,7 +882,7 @@ describe('slides', () => {
 
         const top = await pinTop(page, pin);
         const look = () => page.evaluate((n) => {
-          const parts = ['.section-title', '.photo-card', '.about-text-col p:last-of-type', '.social-links', '.stats-row']
+          const parts = ['.section-title', '.photo-card', '.about-text-col p:last-of-type', '.stats-row']
             .map((q) => [q, document.querySelector(`#about ${q}`).getBoundingClientRect()]);
           return { stage: document.querySelector('#about .slide-stage').getBoundingClientRect().top,
             out: parts.filter(([, r]) => r.top < n - 1 || r.bottom > innerHeight + 1).map(([q, r]) => `${q} ${Math.round(r.top)}–${Math.round(r.bottom)}`),
@@ -1251,6 +1286,31 @@ describe('footer: the back-to-top button keeps clear of the credit', () => {
           return [...range.getClientRects()].filter((r) => r.width && r.right > btn.left && r.left < btn.right && r.bottom > btn.top && r.top < btn.bottom).length;
         });
         assert.equal(hit, 0, 'the back-to-top button is within 8px of the footer credit');
+      } finally { await page.close(); }
+    });
+  }
+});
+
+/* One left edge (#194): every section starts where the logo does. The footer
+   was the last thing centred, so the page ended on a different axis from the
+   one it was read on. Each line of the footer starts on the logo's edge. */
+describe('footer: starts on the page\'s one left edge', () => {
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+    test(`${viewport.width}px`, async () => {
+      const page = await newPage(browser, server, { viewport, reducedMotion: 'reduce' });
+      try {
+        await page.goto(server.base + '/now.html', { waitUntil: 'networkidle' });
+        const r = await page.evaluate(() => {
+          const logo = document.querySelector('.nav-logo').getBoundingClientRect().left;
+          const first = (el) => {
+            const range = document.createRange();
+            range.selectNodeContents(el);
+            return Math.min(...[...range.getClientRects()].filter((x) => x.width).map((x) => x.left));
+          };
+          return { logo, social: first(document.querySelector('.footer-social')), credit: first(document.querySelector('.site-footer p')) };
+        });
+        assert.ok(Math.abs(r.social - r.logo) <= 2, `profiles start at ${r.social}px, the logo at ${r.logo}px`);
+        assert.ok(Math.abs(r.credit - r.logo) <= 2, `credit starts at ${r.credit}px, the logo at ${r.logo}px`);
       } finally { await page.close(); }
     });
   }

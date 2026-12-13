@@ -76,9 +76,9 @@ test('project-filter: the toolbar is labelled as a filter group', () => {
 /* ── (b) the matcher ─────────────────────────────────────────────────────── */
 
 test('project-filter: projectMatchesFilter returns the right subset per facet', async () => {
-  const { projectMatchesFilter } = await import('../js/main.js');
+  const { projectMatchesFilter } = await import('../js/page-sections.js');
   assert.equal(typeof projectMatchesFilter, 'function',
-    'main.js must export projectMatchesFilter');
+    'page-sections.js must export projectMatchesFilter');
 
   assert.equal(projectMatchesFilter(['computer-vision'], 'all'), true);
   assert.equal(projectMatchesFilter([], 'all'), true);

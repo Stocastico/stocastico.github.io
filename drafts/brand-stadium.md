@@ -6,6 +6,7 @@ year:        "2025"
 tags:        "Computer Vision, Media & Live Events"
 bg:          "img/projects/annotated-stadium.webp"
 og:          "img/projects/og/brand-stadium.png"
+summary: "How long is each sponsor on screen during a football match? A detector and a 52-brand classifier, working through motion blur and LED boards that change every week. In production on Azure."
 description: "Measures how much screen time each brand gets in a football broadcast. A YOLO detector finds the boards, a DenseNet201 sorts them into 52 brands, despite motion blur, a 40× class imbalance, and LED ads that change weekly. In production on Azure."
 ---
 

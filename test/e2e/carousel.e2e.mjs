@@ -316,6 +316,31 @@ describe('carousel: without JavaScript, and on a phone', () => {
     } finally { await page.close(); }
   });
 
+  /* Building the carousel replaced the children of a scroll container, and
+     Chromium measures a shift inside a scroller in the scroller's own
+     coordinates: the swap scored 0.59-0.66 CLS on every width below 1100px,
+     with the carousel three screens below the fold. Six times the "poor"
+     threshold, on the page search engines rank. */
+  test('building the carousel shifts no layout (CLS 0 on a phone and a tablet)', async () => {
+    for (const viewport of [VIEWPORTS.mobile, { width: 768, height: 1024 }]) {
+      const page = await newPage(browser, server, { viewport });
+      try {
+        await page.addInitScript(() => {
+          window.__cls = [];
+          new PerformanceObserver((l) => l.getEntries().forEach((e) => {
+            if (!e.hadRecentInput) window.__cls.push([e.value, e.sources.map((s) => s.node?.id || s.node?.className || '?').join()]);
+          })).observe({ type: 'layout-shift', buffered: true });
+        });
+        await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
+        await page.waitForSelector(`${HOST}.cyl canvas`);
+        await page.waitForTimeout(500);
+        const shifts = await page.evaluate(() => window.__cls);
+        const total = shifts.reduce((s, [v]) => s + v, 0);
+        assert.ok(total < 0.01, `CLS ${total.toFixed(3)} at ${viewport.width}px: ${JSON.stringify(shifts)}`);
+      } finally { await page.close(); }
+    }
+  });
+
   test('phone: the card fills the screen, nothing overflows and the caption is there', async () => {
     const { page } = await open(VIEWPORTS.mobile);
     try {

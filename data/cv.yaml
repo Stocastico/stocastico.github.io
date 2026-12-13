@@ -191,6 +191,7 @@ timeline_projects:
 education:
   - year: "2019 – 2024"
     degree: "PhD in Computer Science"
+    short: "Ph.D."
     institution: "Euskal Herriko Unibertsitatea (UPV/EHU)"
     location: "Bilbao, ES"
     description: >
@@ -211,12 +212,13 @@ education:
 
   - year: "2005 – 2008"
     degree: "MSc in Telecommunications Engineering"
-    short: "MSc in Telecommunications Eng."
+    short: "M.Sc."
     institution: "Università degli Studi di Brescia"
     location: "Brescia, IT"
 
   - year: "2000 – 2005"
     degree: "BSc in Information Technology"
+    short: "B.Sc."
     institution: "Università degli Studi di Brescia"
     location: "Brescia, IT"
 

@@ -95,6 +95,7 @@ export const CV_EDUCATION = [
   {
     year:            '2019 – 2024',
     degree:          'PhD in Computer Science',
+    short:           'Ph.D.',
     institution:     'Euskal Herriko Unibertsitatea (UPV/EHU)',
     location:        'Bilbao, ES',
     description:     'Thesis: "A Novel Architecture for Collaborative Augmented Reality Experiences for Education." Graduated cum laude, publishing 10+ papers over the period.',
@@ -107,13 +108,14 @@ export const CV_EDUCATION = [
   {
     year:        '2005 – 2008',
     degree:      'MSc in Telecommunications Engineering',
-    short:       'MSc in Telecommunications Eng.',
+    short:       'M.Sc.',
     institution: 'Università degli Studi di Brescia',
     location:    'Brescia, IT',
   },
   {
     year:        '2000 – 2005',
     degree:      'BSc in Information Technology',
+    short:       'B.Sc.',
     institution: 'Università degli Studi di Brescia',
     location:    'Brescia, IT',
   },

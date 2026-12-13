@@ -63,20 +63,12 @@
    defaults. A default would have to name the module at the top of the file,
    which is exactly what puts it back in the eager graph. */
 
-/* Shared environment helpers + escapeHtml (shared with js/ui.js) */
-import { prefersReducedMotion, hasWebGLSupport, escapeHtml, keepAnchor } from './utils.js';
+/* Shared environment helpers */
+import { prefersReducedMotion, hasWebGLSupport, keepAnchor } from './utils.js';
 
-/* Card / list-item markup — shared with the static generator
-   (scripts/generate-cards.mjs) so SSR and client markup never drift. */
-import { projectCardHtml, publicationsListLines, carouselItems } from './render-cards.js';
-
-/* Page-section markup (CV timeline + skills, UNESCO accordion, links grid) —
-   shared with the same generator, for the same reason. These three pages used
-   to ship as empty shells; see the header of js/render-page.js. */
-import {
-  cvTimelineLines, cvSkillsLines, unescoAccordionLines, linksGridLines, linksCountLabel,
-  projectFilterLines, projectsCountLabel,
-} from './render-page.js';
+/* No section builder here: js/render-cards.js and js/render-page.js are
+   reached through js/page-sections.js (or, for the carousel, directly) with a
+   dynamic import() at the gate that needs them. See that module's header. */
 
 /* No theme import here any more. THEME/rgba were read by exactly one thing in
    this file — initAnimatedFavicon(), now deleted — and every other colour-baked
@@ -192,271 +184,11 @@ export function initContactCopy() {
   button.addEventListener('click', () => { copyContactEmail(button, email); });
 }
 
-/* Publication items — data source: PUBLICATIONS (data/publications.js).
-   Tests pass a mock array as the first argument. */
-function renderPublications(publications) {
-  const list = document.getElementById('publications-list');
-  if (!list) return;
-
-  /* Only publications.html has the list now (the homepage's "On paper"
-     section became the timeline's waveform), and it lists every paper. */
-  list.innerHTML = publicationsListLines(publications, { grouped: true }).join('');
-}
-
-/* Project cards — data source: PROJECTS (data/projects.js). Used by
-   projects.html, which lists every project; the homepage has a carousel
-   instead (initProjectCarousel below). */
-
-/* Thin wrapper around the shared builder (kept for the public test surface). */
-function renderProjectCard(project, i, opts) {
-  return projectCardHtml(project, i, opts);
-}
-
-function renderProjects(projects) {
-  var grid = document.getElementById('projects-grid');
-  if (!grid) return;
-
-  if (!projects || !projects.length) {
-    grid.innerHTML = '<div class="projects-coming-soon" data-animate>Coming soon — projects will appear here.</div>';
-    return;
-  }
-  /* Heading rank matches what generate-cards baked into projects.html: the
-     page goes <h1> Portfolio → cards, so they are h2. Passing a different one
-     here would make the re-render disagree with the served HTML. */
-  grid.innerHTML = projects.map(function (p, i) {
-    return renderProjectCard(p, i, { level: 2 });
-  }).join('');
-}
-
-/* True when a project (its list of facet slugs) should be shown under the
-   active filter. 'all' matches everything. Pure + exported so the show/hide
-   rule can be unit-tested without a DOM — same contract as linkMatchesFilter
-   further down, deliberately. */
-export function projectMatchesFilter(slugs, filter) {
-  if (filter === 'all' || !filter) return true;
-  return Array.isArray(slugs) && slugs.indexOf(filter) !== -1;
-}
-
-/* Wire the facet chips above the project grid. Single-select, aria-pressed
-   maintained, a polite live count, and cards hidden with the `hidden`
-   attribute — never removed.
-
-   Removal would be the easier implementation and the wrong one: this page is
-   the target of the CV's role -> project cross-links, and a grid that empties
-   itself is a page whose content depends on which chip was last clicked. The
-   [hidden] cards stay in the DOM, in order, findable by Ctrl+F's "all matches"
-   and by anything anchored here.
-
-   Deliberately a sibling of wireLinksFilter() rather than a generalisation of
-   it. The two share a shape, not a data model — links match slugs they carry
-   directly, projects match slugs derived from labels — and the links page
-   works. Merging them would put the working one at risk to save nine lines. */
-function wireProjectFilter(root) {
-  if (!root || typeof root.querySelector !== 'function') return;
-  const toolbar = root.querySelector('.projects-toolbar');
-  const grid = root.querySelector('#projects-grid');
-  if (!toolbar || !grid) return;
-  const countEl = root.querySelector('.projects-count');
-  const chips = Array.from(toolbar.querySelectorAll('.project-chip'));
-
-  const apply = (filter, label) => {
-    const cards = Array.from(grid.querySelectorAll('.project-card'));
-    let shown = 0;
-    for (const card of cards) {
-      const slugs = (card.getAttribute('data-tags') || '').split(' ').filter(Boolean);
-      const match = projectMatchesFilter(slugs, filter);
-      card.hidden = !match;
-      if (match) shown += 1;
-    }
-    for (const chip of chips) {
-      const active = chip.getAttribute('data-filter') === filter;
-      chip.classList.toggle('is-active', active);
-      chip.setAttribute('aria-pressed', active ? 'true' : 'false');
-    }
-    if (countEl) {
-      countEl.textContent = projectsCountLabel(
-        shown, cards.length, filter === 'all' ? '' : label);
-    }
-  };
-
-  toolbar.addEventListener('click', (e) => {
-    const chip = e.target.closest && e.target.closest('.project-chip');
-    if (!chip || !toolbar.contains(chip)) return;
-    apply(chip.getAttribute('data-filter'),
-      chip.getAttribute('data-label') || chip.textContent.trim());
-  });
-}
-
-/* Wire the server-rendered chips. Gated on the toolbar existing, so it is a
-   no-op on the homepage, which shows three shuffled cards and has nothing
-   worth filtering.
-
-   Unlike renderLinks(), this does NOT re-render the toolbar first. It does not
-   need to: generate-cards bakes the chips from projectFilterLines() and
-   test/generate-cards.test.mjs fails on drift, so the served markup already is
-   what the builder produces. renderLinks() re-renders because wireLinksFilter()
-   assumes a DOM it built; here the only DOM the wiring assumes is the chips'
-   own attributes, and it reads the cards fresh on every click, so it does not
-   care that renderProjects() replaces the grid underneath it on load. */
-export function initProjectFilter() {
-  if (typeof document === 'undefined') return;
-  wireProjectFilter(document);
-}
-
 /* Footer year. The HTML bakes the year current at authoring time so a no-JS
    visitor never sees an empty "©  Stefano Masneri"; this only refreshes it. */
 function setFooterYear() {
   const el = document.getElementById('footer-year');
   if (el) el.textContent = new Date().getFullYear();
-}
-
-/* ═══════════════════════════════════════════════════════════
-   CURRICULUM VITAE — TIMELINE RENDERING
-   Tests pass mocked career/education arrays as arguments.
-
-   The markup itself lives in js/render-page.js, which generate-cards also
-   imports — cv.html now ships the timeline server-rendered, and re-rendering
-   it here from the same builder is what keeps the two from drifting.
-   ═══════════════════════════════════════════════════════════ */
-function renderCV(career, education) {
-  if (typeof document === 'undefined') return;
-  const timeline = document.getElementById('cv-timeline');
-  if (!timeline) return;
-  timeline.innerHTML = cvTimelineLines(career, education).join('\n');
-}
-
-/* ═══════════════════════════════════════════════════════════
-   CURRICULUM VITAE — SKILLS PANELS
-   Tests pass a mocked CV_SKILLS object as the first argument.
-   ═══════════════════════════════════════════════════════════ */
-function renderSkills(skills) {
-  if (typeof document === 'undefined') return;
-  const container = document.getElementById('cv-skills');
-  if (!container) return;
-  container.innerHTML = cvSkillsLines(skills).join('\n');
-}
-
-/* Renders a screen-reader / keyboard-accessible alternative to the 3D
-   globe. The canvas itself is unreachable for non-pointer users; this
-   list exposes the same data (lived/current/worktrip/holiday pins,
-   regions, and multi-city trips) in plain semantic HTML. The container
-   is visually-hidden but discoverable by assistive tech via the
-   aria-describedby on the canvas.
-
-   The group headings are <h2>, not <h4>. They used to be h4 under a page whose
-   deepest heading is the <h1> "Travel & Places" — a two-level skip, and
-   heading navigation is the whole reason a screen-reader user would come here
-   rather than to the canvas. Nothing catches it automatically: axe classes
-   heading-order as best-practice and test/e2e/a11y.e2e.mjs excludes those on
-   purpose. The list is visually hidden, so the rank has no visual consequence
-   to weigh against the semantic one. */
-export function renderGlobeA11yList(container, locations) {
-  if (!container || !locations) return;
-  const TYPE_LABEL = {
-    lived:    'Lived',
-    current:  'Current',
-    worktrip: 'Worktrip',
-    holiday:  'Holiday',
-  };
-
-  /* Group pins by type so screen-reader users hear them in a
-     predictable order: Lived → Current → Worktrip → Holiday. */
-  const grouped = { lived: [], current: [], worktrip: [], holiday: [] };
-  for (const p of (locations.pins || [])) {
-    if (grouped[p.type]) grouped[p.type].push(p);
-  }
-
-  const sections = [];
-  for (const [type, items] of Object.entries(grouped)) {
-    if (!items.length) continue;
-    const lis = items.map(p => {
-      const info = p.info ? ` &mdash; ${escapeHtml(p.info)}` : '';
-      return `<li>${escapeHtml(p.name)}${info}</li>`;
-    }).join('');
-    sections.push(
-      `<h2>${TYPE_LABEL[type]} (${items.length})</h2>` +
-      `<ul>${lis}</ul>`
-    );
-  }
-  if ((locations.regions || []).length) {
-    const lis = locations.regions.map(r => {
-      const info = r.info ? ` &mdash; ${escapeHtml(r.info)}` : '';
-      return `<li>${escapeHtml(r.name)}${info}</li>`;
-    }).join('');
-    sections.push(`<h2>Regions (${locations.regions.length})</h2><ul>${lis}</ul>`);
-  }
-  if ((locations.trips || []).length) {
-    const lis = locations.trips.map(t => {
-      const cities = (t.cities || []).map(c => escapeHtml(c.name)).join(', ');
-      return `<li>${escapeHtml(t.name)}${cities ? ': ' + cities : ''}</li>`;
-    }).join('');
-    sections.push(`<h2>Trips (${locations.trips.length})</h2><ul>${lis}</ul>`);
-  }
-  container.innerHTML = sections.join('');
-}
-
-/* Renders the UNESCO World Heritage accordion on the travel page. Gated on
-   #unesco-accordion; markup and its rationale live in js/render-page.js, which
-   generate-cards uses to bake the same tree into travel.html. */
-export function renderUnescoAccordion(container, data) {
-  if (!container) return;
-  container.innerHTML = unescoAccordionLines(data).join('\n');
-}
-
-/* True when a link (its list of category slugs) should be shown under the
-   active filter. 'all' matches everything. Pure + exported so the show/hide
-   rule can be unit-tested without a DOM. */
-export function linkMatchesFilter(categories, filter) {
-  if (filter === 'all' || !filter) return true;
-  return Array.isArray(categories) && categories.indexOf(filter) !== -1;
-}
-
-/* linksCountLabel() lives in js/render-page.js — the server-rendered count and
-   the one this file rewrites on every filter click must read identically. */
-
-/* Wire up the category filter chips: clicking a chip shows only the cards in
-   that category (or all). Single-select, accessible (aria-pressed + a polite
-   live count). No-op when handed a non-DOM container (unit tests). */
-function wireLinksFilter(container) {
-  if (!container || typeof container.querySelector !== 'function') return;
-  const toolbar = container.querySelector('.links-toolbar');
-  const countEl = container.querySelector('.links-count');
-  if (!toolbar) return;
-  const chips = Array.from(toolbar.querySelectorAll('.link-chip'));
-  const items = Array.from(container.querySelectorAll('.link-card-item'));
-  const total = items.length;
-
-  const apply = (filter, label) => {
-    let shown = 0;
-    for (const item of items) {
-      const cats = (item.getAttribute('data-categories') || '').split(' ').filter(Boolean);
-      const match = linkMatchesFilter(cats, filter);
-      item.hidden = !match;
-      if (match) shown += 1;
-    }
-    for (const chip of chips) {
-      const active = chip.getAttribute('data-filter') === filter;
-      chip.classList.toggle('is-active', active);
-      chip.setAttribute('aria-pressed', active ? 'true' : 'false');
-    }
-    if (countEl) countEl.textContent = linksCountLabel(shown, total, filter === 'all' ? '' : label);
-  };
-
-  toolbar.addEventListener('click', (e) => {
-    const chip = e.target.closest && e.target.closest('.link-chip');
-    if (!chip || !toolbar.contains(chip)) return;
-    apply(chip.getAttribute('data-filter'), chip.getAttribute('data-label') || chip.textContent.trim());
-  });
-}
-
-/* Renders the curated blogroll on the links page and wires its filter chips.
-   Gated on #links-grid; markup lives in js/render-page.js, which generate-cards
-   uses to bake the same grid into links.html. The re-render is what lets the
-   chips assume a DOM they built themselves. */
-export function renderLinks(container, data) {
-  if (!container) return;
-  container.innerHTML = linksGridLines(data).join('\n');
-  wireLinksFilter(container);
 }
 
 /* Run destroy() on every disposable when the page is being torn down.
@@ -505,11 +237,6 @@ export function initLifecycleCleanup(disposables) {
    from their source modules instead. */
 export {
   formatIsoDate,
-  renderPublications,
-  renderProjects,
-  renderProjectCard,
-  renderCV,
-  renderSkills,
   setFooterYear,
   initNavbar,
   initMobileMenu,
@@ -534,27 +261,34 @@ if (typeof document !== 'undefined') {
 
   document.addEventListener('DOMContentLoaded', () => {
 
-  /* Render dynamic content. Every section below is already server-rendered
-     into the HTML by generate-cards, so these re-renders are enhancement, not
-     load-bearing — which is what lets them wait for a dynamic import(). The
-     element check comes first so a page without the section never fetches the
-     data at all. */
+  /* Every section below is server-rendered into the HTML by generate-cards,
+     and test/generate-cards.test.mjs holds that markup to the same builders.
+     So a section that arrives filled is adopted as it is: re-rendering it
+     replaced the served nodes with identical ones at opacity 0, which on a
+     slow connection was a visible blink (shown, gone, faded in again), moved
+     LCP to the copy and fetched data nothing needed (test/e2e/ssr-adopt).
+     The client render remains only for a section that arrives empty. */
+  const served = (el) => el && el.childElementCount > 0;
   const pubList = document.getElementById('publications-list');
-  if (pubList) {
-    import('../data/publications.js').then(({ PUBLICATIONS }) => {
+  if (pubList && !served(pubList)) {
+    Promise.all([import('../data/publications.js'), import('./page-sections.js')]).then(([{ PUBLICATIONS }, { renderPublications }]) => {
       renderPublications(PUBLICATIONS);
       revealNewContent(pubList);
     });
   }
   const projGrid = document.getElementById('projects-grid');
-  if (projGrid) {
-    import('../data/projects.js').then(({ PROJECTS }) => {
+  if (projGrid && served(projGrid)) {
+    import('./page-sections.js').then(({ initProjectFilter }) => initProjectFilter());
+  } else if (projGrid) {
+    Promise.all([import('../data/projects.js'), import('./page-sections.js')]).then(([{ PROJECTS }, { renderProjects, initProjectFilter }]) => {
       renderProjects(PROJECTS);
       revealNewContent(projGrid);
-      /* After the re-render, so the chips filter the cards that are actually
-         on the page rather than the ones generate-cards baked in. */
+      /* After the render, so the chips filter the cards that are actually
+         on the page. */
       initProjectFilter();
     });
+  }
+  if (projGrid) {
     /* Pack the cards under each other (a few hundred bytes, only where
        there are cards). Observes the grid, so it follows the re-render. */
     import('./masonry.js').then(({ initMasonry }) => {
@@ -569,8 +303,8 @@ if (typeof document !== 'undefined') {
      keeps a working row of links. */
   const projCarousel = document.getElementById('projects-carousel');
   if (projCarousel) {
-    Promise.all([import('../data/projects.js'), import('./cylinder-carousel.js')])
-      .then(([{ PROJECTS }, { CylinderCarousel }]) => {
+    Promise.all([import('../data/projects.js'), import('./cylinder-carousel.js'), import('./render-cards.js')])
+      .then(([{ PROJECTS }, { CylinderCarousel }, { carouselItems }]) => {
         /* The canvas is shorter than the cards it replaces, so a jump to an
            anchor below it that is still in flight would overshoot. */
         const carousel = keepAnchor(() => new CylinderCarousel(projCarousel, carouselItems(PROJECTS)));
@@ -579,8 +313,8 @@ if (typeof document !== 'undefined') {
   }
   const cvTimeline = document.getElementById('cv-timeline');
   const cvSkills = document.getElementById('cv-skills');
-  if (cvTimeline || cvSkills) {
-    import('../data/cv.js').then(({ CV_CAREER, CV_EDUCATION, CV_SKILLS }) => {
+  if ((cvTimeline && !served(cvTimeline)) || (cvSkills && !served(cvSkills))) {
+    Promise.all([import('../data/cv.js'), import('./page-sections.js')]).then(([{ CV_CAREER, CV_EDUCATION, CV_SKILLS }, { renderCV, renderSkills }]) => {
       renderCV(CV_CAREER, CV_EDUCATION);
       renderSkills(CV_SKILLS);
       revealNewContent(cvTimeline);
@@ -723,7 +457,8 @@ if (typeof document !== 'undefined') {
     return Promise.all([
       import('./globe.js'),
       import('../data/locations.js'),
-    ]).then(([{ Globe3D, GlobeFallback2D }, { LOCATIONS }]) => {
+      import('./page-sections.js'),
+    ]).then(([{ Globe3D, GlobeFallback2D }, { LOCATIONS }, { renderGlobeA11yList }]) => {
       /* A newer build superseded this one (e.g. a theme switch landed while
          the Three.js chunk was in flight). Bail before constructing so we
          never overwrite the fresh globe with a stale one or leak an orphaned
@@ -761,8 +496,8 @@ if (typeof document !== 'undefined') {
   /* UNESCO World Heritage accordion (travel page only) — 20 KB of tree that
      the other 20 pages have no use for. */
   const unescoAccordion = document.getElementById('unesco-accordion');
-  if (unescoAccordion) {
-    import('../data/unesco.js').then(({ UNESCO }) => {
+  if (unescoAccordion && !served(unescoAccordion)) {
+    Promise.all([import('../data/unesco.js'), import('./page-sections.js')]).then(([{ UNESCO }, { renderUnescoAccordion }]) => {
       renderUnescoAccordion(unescoAccordion, UNESCO);
       revealNewContent(unescoAccordion);
     });
@@ -770,8 +505,10 @@ if (typeof document !== 'undefined') {
 
   /* Curated blogroll (links page only) */
   const linksGrid = document.getElementById('links-grid');
-  if (linksGrid) {
-    import('../data/links.js').then(({ LINKS }) => {
+  if (linksGrid && served(linksGrid)) {
+    import('./page-sections.js').then(({ wireLinksFilter }) => wireLinksFilter(linksGrid));
+  } else if (linksGrid) {
+    Promise.all([import('../data/links.js'), import('./page-sections.js')]).then(([{ LINKS }, { renderLinks }]) => {
       renderLinks(linksGrid, LINKS);
       revealNewContent(linksGrid);
     });

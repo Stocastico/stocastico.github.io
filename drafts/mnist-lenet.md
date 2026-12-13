@@ -6,6 +6,7 @@ year:        "2026"
 tags:        "Data & Interactive"
 bg:          "img/projects/mnist-lenet.svg"
 og:          "img/projects/mnist-lenet-og.png"
+summary: "Draw a digit and watch a LeNet-5 read it, layer by layer, live in your browser."
 description: "A LeNet-5 trained on MNIST, running live in the browser. Draw a digit with the mouse and watch every layer's activations light up as the signal propagates to a verdict."
 ---
 

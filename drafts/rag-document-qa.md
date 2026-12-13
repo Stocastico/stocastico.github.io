@@ -6,6 +6,7 @@ year:        "2023"
 tags:        "LLMs & MLOps"
 bg:          "img/projects/rag-query.svg"
 og:          "img/projects/rag-document-qa-og.png"
+summary: "A conversational assistant for a large European bank that replaced SharePoint search. Every answer cites the document and page it came from."
 description: "A retrieval-augmented generation system built for a large European bank, replacing manual SharePoint search with a conversational assistant that answers questions and cites the exact document and page where each answer was found."
 ---
 

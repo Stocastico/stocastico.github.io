@@ -21,7 +21,12 @@
 #                below overrides it. NOT a card background — project cards have
 #                carried no image since the artwork proved illegible under the
 #                body copy (see js/render-cards.js).
-#   description: Short 2–3 sentence summary shown on the homepage card
+#   summary:     One to three sentences: the text on the project card. Vary
+#                the length from the other projects' — projects.html packs the
+#                cards as masonry, and cards of one height have nothing to
+#                stagger. Over five lines at desktop width it gets cut.
+#   description: The fuller paragraph: the page's meta description, the Atom
+#                feed and llms.txt.
 #
 # Optional:
 #   og:          "img/projects/my-og.png"
@@ -40,7 +45,8 @@ title:       "My Project Title"
 year:        "2024"
 tags:        "Computer Vision, AR & 3D"
 bg:          "img/projects/my-bg.webp"
-description: "Short 2–3 sentence summary shown on the homepage project card."
+summary:     "One to three sentences for the project card."
+description: "A fuller paragraph for the page's meta description, the feed and llms.txt."
 ---
 
 Full project description in Markdown.

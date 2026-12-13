@@ -151,7 +151,7 @@ export function projectCardHtml(project, i = 0, { level = 3, animate = true } = 
     '<div class="project-card__body">' +
       '<h' + level + ' class="project-card__title">' + escapeHtml(project.title) + '</h' + level + '>' +
       '<div class="project-card__tags">' + tagsHtml + '</div>' +
-      '<p class="project-card__desc">' + escapeHtml(project.description || '') + '</p>' +
+      '<p class="project-card__desc">' + escapeHtml(project.summary || project.description || '') + '</p>' +
     '</div>' +
   '</a>';
 }

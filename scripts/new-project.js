@@ -26,7 +26,8 @@
  *   tags:        "Computer Vision, AR & 3D"  # 1–2 labels, closed vocabulary
  *   bg:          "img/projects/my-bg.webp"   # project-page hero (+ og:image
  *                                            # unless `og` overrides it)
- *   description: "Short 2–3 sentence summary for the homepage card."
+ *   summary:     "One to three sentences shown on the project card."
+ *   description: "The fuller paragraph: page meta, feed, llms.txt."
  *   ---
  *
  * Optional frontmatter:
@@ -92,7 +93,10 @@ Frontmatter fields (YAML between --- delimiters):
                              ${PROJECT_TAG_LABELS.join(' | ')}
   bg           (required)  Project detail hero image (also the og:image
                            unless "og" overrides it)
-  description  (required)  Short summary for the homepage card
+  summary      (required)  One to three sentences for the project card (vary
+                           the length: projects.html's masonry needs cards of
+                           different heights)
+  description  (required)  The fuller paragraph: page meta, feed, llms.txt
   og                      Social card image, when the hero is the wrong
                           shape or format for one (optional)
   link_paper              URL to paper (optional)
@@ -201,7 +205,7 @@ const PROJECT_TAG_LABELS = [
 const MAX_TAGS_PER_PROJECT = 2;
 
 function validateProjectFrontmatter(fm, filePath) {
-  const required = ['id', 'kind', 'title', 'year', 'tags', 'bg', 'description'];
+  const required = ['id', 'kind', 'title', 'year', 'tags', 'bg', 'summary', 'description'];
   for (const field of required) {
     if (fm[field] === undefined || fm[field] === '') {
       throw new Error(`Missing required frontmatter field "${field}" in ${filePath}`);
@@ -821,6 +825,7 @@ function updateProjectsJs(projectsJsPath, entry, src) {
     `        tags: ${tagsStr},`,
     `        bg: ${JSON.stringify(entry.bg)},`,
   ];
+  lines.push(`        summary: ${JSON.stringify(entry.summary)},`);
   lines.push(`        description: ${JSON.stringify(entry.description)},`);
   lines.push(`        url: ${JSON.stringify(entry.url)},`);
   lines.push('    }');
@@ -882,6 +887,7 @@ function main() {
     year: String(fm.year),
     tags: tags,
     bg: String(fm.bg),
+    summary: String(fm.summary),
     description: String(fm.description),
     url: `${opts.outDir.replace(/\\/g, '/')}/${fm.id}.html`,
   };
