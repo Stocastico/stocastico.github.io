@@ -301,3 +301,34 @@ for (const rel of PAGES) {
       + 'shape of the fix (the rank has to vary by page, so it is a parameter).');
   });
 }
+
+/* The page's <h1> paints at first paint, never behind the scroll reveal.
+   [data-animate] is opacity 0 until js/animations.js adds .visible and a 700ms
+   fade runs, and the header holding the h1 is on the first screen of every
+   page: on cv, projects, publications and links it moved Largest Contentful
+   Paint from ~210ms to ~930ms (measured, 4x CPU) for an entrance nobody needs
+   on content they are already looking at. */
+const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
+function ancestorsOfFirst(html, tagName) {
+  const clean = html.replace(/<!--[\s\S]*?-->/g, '').replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, '');
+  const stack = [];
+  for (const m of clean.matchAll(/<(\/?)([a-zA-Z][\w-]*)([^>]*)>/g)) {
+    const [, close, name, attrs] = m;
+    const tag = name.toLowerCase();
+    if (!close && tag === tagName) return stack;
+    if (close) { const i = stack.map((s) => s.tag).lastIndexOf(tag); if (i >= 0) stack.length = i; continue; }
+    if (VOID.has(tag) || attrs.trim().endsWith('/')) continue;
+    stack.push({ tag, attrs });
+  }
+  return null;
+}
+for (const page of PAGES) {
+  test(`html: ${page} — the <h1> and its ancestors carry no data-animate`, () => {
+    const html = fs.readFileSync(path.join(ROOT, page), 'utf8');
+    const chain = ancestorsOfFirst(html, 'h1');
+    if (!chain) return;
+    const h1 = html.replace(/<!--[\s\S]*?-->/g, '').match(/<h1\b[^>]*>/)[0];
+    const hidden = [...chain.map((a) => `<${a.tag}${a.attrs}>`), h1].filter((t) => /\sdata-animate\b/.test(t));
+    assert.deepEqual(hidden, [], 'the page heading waits on the scroll reveal');
+  });
+}
