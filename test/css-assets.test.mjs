@@ -432,3 +432,29 @@ test('no uppercase-tracked labels: chrome is sentence case (#190)', () => {
   const hits = [...css.matchAll(/([^{}]+)\{[^}]*text-transform:\s*uppercase/g)].map((m) => m[1].trim());
   assert.deepEqual(hits, [], `uppercase labels: ${hits.join(', ')}`);
 });
+
+/* Dead selectors. The stylesheet ships to every page under a gzip budget that
+   has run to within bytes of its ceiling (test/e2e/budget.e2e.mjs), so a rule
+   for markup that no longer exists is paid for on all 21 pages. `.btn-sm`
+   outlived the hero's "Download CV" button it was written for. A class counts
+   as used if any HTML page or any script (which may build markup) names it as
+   a whole word. */
+test('css: every class selector in styles.css is named by some page or script', () => {
+  const css = fs.readFileSync(path.join(ROOT, 'css/styles.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const classes = new Set([...css.matchAll(/\.(-?[a-zA-Z_][\w-]*)/g)].map((m) => m[1]));
+  const SKIP = new Set(['node_modules', 'dist', '.git', 'test', 'now-archive', 'docs', '.cache']);
+  const files = [];
+  const walk = (dir) => {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (SKIP.has(e.name)) continue;
+      const p = path.join(dir, e.name);
+      if (e.isDirectory()) walk(p);
+      else if (/\.(html|js|mjs|cjs|md)$/.test(e.name)) files.push(p);
+    }
+  };
+  walk(ROOT);
+  const src = files.map((f) => fs.readFileSync(f, 'utf8')).join('\n');
+  const esc = (s) => s.replace(/[-]/g, '\\-');
+  const dead = [...classes].filter((c) => !new RegExp(`(^|[^\\w-])${esc(c)}($|[^\\w-])`).test(src));
+  assert.deepEqual(dead, [], `no page or script uses: ${dead.map((c) => '.' + c).join(' ')}`);
+});

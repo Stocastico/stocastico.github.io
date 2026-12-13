@@ -1102,16 +1102,6 @@ body::before {
   background: var(--accent-hi);
 }
 
-/* Quieter, smaller variant — for a secondary action that should be findable
-   without competing with the copy next to it (the hero's CV download). */
-.btn-sm {
-  padding: 0.55em 1.15em;
-  font-size: 0.78rem;
-  gap: 0.4rem;
-  font-weight: 500;
-  letter-spacing: 0.02em;
-}
-
 .btn-ghost {
   background: transparent;
   color: var(--text);
@@ -3667,10 +3657,6 @@ a.edit-clip-body:focus-visible {
   font-size: 1rem;
 }
 
-.projects-cta {
-  text-align: center;
-}
-
 /* ─── Projects detail page (projects.html) ─────────────────── */
 
 .projects-page {
@@ -4817,12 +4803,6 @@ a.edit-clip-body:focus-visible {
   .btn {
     width: 100%;
     justify-content: center;
-  }
-
-  /* The small ghost variant is deliberately understated — stretching it to the
-     full column width would undo exactly that. */
-  .btn-sm {
-    width: auto;
   }
 
   /* Three short numbers fit side by side on a phone; stacked, they were
