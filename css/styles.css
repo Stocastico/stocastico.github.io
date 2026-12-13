@@ -103,17 +103,9 @@
   --font-ui: 'Archivo', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* Spacing — modular scale (rem). Prefer these tokens over ad-hoc rem values
-     so vertical rhythm and gaps stay consistent across components. */
-  --space-2xs: 0.25rem;
-  --space-xs: 0.5rem;
-  --space-sm: 0.75rem;
-  --space-md: 1rem;
-  --space-lg: 1.5rem;
-  --space-xl: 2rem;
-  --space-2xl: 2.5rem;
-  --space-3xl: 3rem;
-  --space-4xl: 4rem;
+  /* No spacing scale: one was defined (nine steps, 0.25-4rem) and only one
+     step was ever read, so it promised a rhythm the stylesheet did not keep.
+     Spacing is set per component; --gap is the one shared step. */
 
   --section-py: clamp(4.5rem, 8vw, 7rem);
   --container: 1180px;
@@ -121,12 +113,11 @@
      the hero and every .container start their text on the same vertical line
      because each adds the gutter outside that width, never inside it. */
   --gutter: clamp(1.25rem, 5vw, 3rem);
-  --gap: var(--space-lg);
+  --gap: 1.5rem;
 
   /* Letter-spacing (tracking) scale — replaces a dozen ad-hoc em values.
      Uppercase labels/eyebrows use the wider end. */
-  /* --tracking-display is for the mono at headline sizes, and is much
-     tighter than --tracking-tight (which was tuned for Outfit). A monospace
+  /* --tracking-display is for the mono at headline sizes. A monospace
      gives every glyph the same advance, so at 8rem the narrow letters — i,
      l, t — sit in visible pools of their own whitespace and the word reads
      as spaced-out rather than set. Pulling the tracking in closes those
@@ -134,11 +125,9 @@
      Metadata keeps the wider end of the scale: there the airiness is the
      signal that says "this is data". */
   --tracking-display: -0.01em;
-  --tracking-tight: -0.02em;
   --tracking-normal: 0.02em;
   --tracking-wide: 0.04em;
   --tracking-wider: 0.08em;
-  --tracking-widest: 0.12em;
 
   /* Radius */
   --r-sm: 4px;
@@ -151,7 +140,6 @@
   /* Elevation — layered (tight contact + soft ambient) shadows. Two modest
      layers read more refined than one big blur, and stay consistent across
      cards, panels and modals. */
-  --elev-1: 0 1px 2px rgb(var(--shadow-rgb) / 0.24), 0 2px 6px rgb(var(--shadow-rgb) / 0.2);
   --elev-2: 0 2px 6px rgb(var(--shadow-rgb) / 0.26), 0 8px 20px rgb(var(--shadow-rgb) / 0.3);
   --elev-3: 0 4px 12px rgb(var(--shadow-rgb) / 0.3), 0 16px 36px rgb(var(--shadow-rgb) / 0.38);
   --elev-4: 0 8px 22px rgb(var(--shadow-rgb) / 0.34), 0 28px 56px rgb(var(--shadow-rgb) / 0.44);
@@ -161,9 +149,6 @@
 
   /* Transitions */
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-in: cubic-bezier(0.4, 0, 1, 1);
-  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
   /* Mild spring (slight overshoot) for hover-lift micro-interactions. */
   --ease-spring: cubic-bezier(0.34, 1.3, 0.64, 1);
   --t-fast: 200ms;
@@ -6084,7 +6069,6 @@ a.edit-clip-body:focus-visible {
     --accent-hi: #5a4409;
     --accent-rgb: 109 84 16;
     --accent2: #1f5c3a;
-    --accent2-hi: #17462c;
     --accent2-rgb: 31 92 58;
   }
 
