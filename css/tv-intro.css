@@ -45,6 +45,11 @@
   margin: -260px 0 0 -410px;
   transform-origin: 410px 260px;
   transform: translate(var(--tv-tx, 0px), var(--tv-ty, 0px)) scale(var(--tv-s, 1));
+  /* The scale changes every scroll frame. Without a layer of its own the art
+     (a 3077px photo, two blurred shadows, SVG knobs) was re-rasterised at
+     each new scale: frames of 170-250ms through the zoom (headless, 1440x900),
+     33ms with it. Compared mid-zoom, no visible loss of sharpness. */
+  will-change: transform;
   pointer-events: none;
 }
 .tv-art { opacity: var(--tv-o, 1); }
