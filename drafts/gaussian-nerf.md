@@ -6,6 +6,7 @@ year:        "2025"
 tags:        "Computer Vision, AR & 3D"
 bg:          "img/projects/gaussian-splat.webp"
 og:          "img/projects/og/gaussian-nerf.png"
+summary: "Real locations captured as photorealistic assets for LED-volume virtual production. Gaussian Splatting and NeRF benchmarked against commercial tools, then shipped as a desktop app that reconstructs locally or on Azure."
 description: "Capturing real locations as photorealistic assets for LED-volume virtual production. Benchmarked nerfacto, splatfacto and MCMC against RealityCapture and Postshot, and shipped a desktop app that runs COLMAP pose estimation and reconstructs either locally or on Azure."
 ---
 

@@ -78,36 +78,42 @@ test('project: validateProjectFrontmatter passes with all required fields', () =
     year: '2024',
     tags: 'AR & 3D, Computer Vision',
     bg: 'img/projects/my-bg.jpg',
+    summary: 'S',
     description: 'A test project.',
   };
   validateProjectFrontmatter(fm, 'test.md');
 });
 
 test('project: validateProjectFrontmatter throws on missing id', () => {
-  const fm = { kind: 'work', title: 'X', year: '2024', tags: 'A', bg: 'x.jpg', description: 'D' };
+  const fm = { kind: 'work', title: 'X', year: '2024', tags: 'A', bg: 'x.jpg', summary: 'S', description: 'D' };
   assert.throws(() => validateProjectFrontmatter(fm, 'test.md'), /id/);
 });
 
 test('project: validateProjectFrontmatter throws on missing bg', () => {
-  const fm = { id: 'x', kind: 'work', title: 'X', year: '2024', tags: 'A', description: 'D' };
+  const fm = { id: 'x', kind: 'work', title: 'X', year: '2024', tags: 'A', summary: 'S', description: 'D' };
   assert.throws(() => validateProjectFrontmatter(fm, 'test.md'), /bg/);
 });
 
 test('project: validateProjectFrontmatter throws on missing description', () => {
-  const fm = { id: 'x', kind: 'work', title: 'X', year: '2024', tags: 'A', bg: 'x.jpg' };
+  const fm = { id: 'x', kind: 'work', title: 'X', year: '2024', tags: 'A', bg: 'x.jpg', summary: 'S' };
   assert.throws(() => validateProjectFrontmatter(fm, 'test.md'), /description/);
+});
+
+test('project: validateProjectFrontmatter throws on missing summary', () => {
+  const fm = { id: 'x', kind: 'work', title: 'X', year: '2024', tags: 'A', bg: 'x.jpg', description: 'D' };
+  assert.throws(() => validateProjectFrontmatter(fm, 'test.md'), /summary/);
 });
 
 /* `kind` decides whether a project can reach the homepage, so a drafter who
    forgets it must be stopped rather than defaulted. These two pin that: a
    missing field and a plausible-but-wrong value both throw. */
 test('project: validateProjectFrontmatter throws on missing kind', () => {
-  const fm = { id: 'x', title: 'X', year: '2024', tags: 'A', bg: 'x.jpg', description: 'D' };
+  const fm = { id: 'x', title: 'X', year: '2024', tags: 'A', bg: 'x.jpg', summary: 'S', description: 'D' };
   assert.throws(() => validateProjectFrontmatter(fm, 'test.md'), /kind/);
 });
 
 test('project: validateProjectFrontmatter throws on an unknown kind', () => {
-  const fm = { id: 'x', kind: 'side', title: 'X', year: '2024', tags: 'A', bg: 'x.jpg', description: 'D' };
+  const fm = { id: 'x', kind: 'side', title: 'X', year: '2024', tags: 'A', bg: 'x.jpg', summary: 'S', description: 'D' };
   assert.throws(() => validateProjectFrontmatter(fm, 'test.md'), /kind/);
 });
 
@@ -115,7 +121,7 @@ test('project: updateProjectsJs writes the kind into the new entry', () => {
   const src = 'const PROJECTS = [];\n';
   const entry = {
     id: 'weekend-thing', kind: 'personal', title: 'Weekend Thing', year: '2026',
-    tags: ['JS'], bg: 'img/projects/w.jpg', description: 'D', url: 'projects/weekend-thing.html',
+    tags: ['JS'], bg: 'img/projects/w.jpg', summary: 'S', description: 'D', url: 'projects/weekend-thing.html',
   };
   const result = updateProjectsJs('data/projects.js', entry, src);
   assert.match(result, /kind: "personal"/);
@@ -200,6 +206,7 @@ test('project: buildProjectPage produces a full HTML document', () => {
     year: '2024',
     tags: 'AI, CV',
     bg: 'img/projects/test.jpg',
+    summary: 'S',
     description: 'A short description.',
   };
   const html = buildProjectPage(fm, '<p>Full body.</p>');
@@ -212,7 +219,7 @@ test('project: buildProjectPage produces a full HTML document', () => {
 test('project: buildProjectPage includes social-card meta (twitter:image, og:site_name)', () => {
   const fm = {
     id: 'social', title: 'Social', year: '2024', tags: 'A',
-    bg: 'img/projects/social.webp', description: 'D',
+    bg: 'img/projects/social.webp', summary: 'S', description: 'D',
   };
   const html = buildProjectPage(fm, '<p>body</p>');
   assert.match(html, /<meta property="og:site_name"\s+content="Stefano Masneri"/);
@@ -225,7 +232,7 @@ test('project: buildProjectPage includes social-card meta (twitter:image, og:sit
 test('project: buildProjectPage emits og:image:width/height when dimensions are provided', () => {
   const fm = {
     id: 'dims', title: 'Dims', year: '2024', tags: 'A',
-    bg: 'img/projects/dims.webp', description: 'D',
+    bg: 'img/projects/dims.webp', summary: 'S', description: 'D',
   };
   const html = buildProjectPage(fm, '<p>body</p>', { width: 1600, height: 840 });
   assert.match(html, /<meta property="og:image:width"\s+content="1600"/);
@@ -237,7 +244,7 @@ test('project: buildProjectPage emits og:image:width/height when dimensions are 
 test('project: buildProjectPage omits og:image:width/height when dimensions are absent', () => {
   const fm = {
     id: 'nodims', title: 'NoDims', year: '2024', tags: 'A',
-    bg: 'img/projects/nodims.webp', description: 'D',
+    bg: 'img/projects/nodims.webp', summary: 'S', description: 'D',
   };
   const html = buildProjectPage(fm, '<p>body</p>');
   assert.doesNotMatch(html, /og:image:width/);
@@ -262,7 +269,7 @@ test('project: buildProjectPage uses correct asset paths for project subdir', ()
   // path /js/main.js (Vite resolves the same path on every page).
   const fm = {
     id: 'x', title: 'X', year: '2024', tags: 'A',
-    bg: 'img/projects/x.jpg', description: 'D',
+    bg: 'img/projects/x.jpg', summary: 'S', description: 'D',
   };
   const html = buildProjectPage(fm, '<p>body</p>');
   assert.match(html, /href="\.\.\/css\/styles\.css"/);
@@ -273,7 +280,7 @@ test('project: buildProjectPage uses correct asset paths for project subdir', ()
 test('project: buildProjectPage includes title, year, tags, and body', () => {
   const fm = {
     id: 'y', title: 'Cool Project', year: '2023', tags: 'AR, Unity',
-    bg: 'img/projects/y.jpg', description: 'Description.',
+    bg: 'img/projects/y.jpg', summary: 'S', description: 'Description.',
   };
   const html = buildProjectPage(fm, '<p>Inner body.</p>');
   assert.match(html, /Cool Project/);
@@ -287,6 +294,7 @@ test('project: buildProjectPage renders bg as hero banner when provided', () => 
   const fm = {
     id: 'z', title: 'Z', year: '2024', tags: 'A',
     bg: 'img/projects/z-bg.jpg',
+    summary: 'S',
     description: 'D',
   };
   const html = buildProjectPage(fm, '<p>b</p>');
@@ -298,7 +306,7 @@ test('project: buildProjectPage renders bg as hero banner when provided', () => 
 test('project: buildProjectPage includes optional link_paper', () => {
   const fm = {
     id: 'x', title: 'X', year: '2024', tags: 'A',
-    bg: 'x.jpg', description: 'D',
+    bg: 'x.jpg', summary: 'S', description: 'D',
     link_paper: 'https://example.com/paper',
   };
   const html = buildProjectPage(fm, '<p>Body</p>');
@@ -309,7 +317,7 @@ test('project: buildProjectPage includes optional link_paper', () => {
 test('project: buildProjectPage includes optional link_github', () => {
   const fm = {
     id: 'x', title: 'X', year: '2024', tags: 'A',
-    bg: 'x.jpg', description: 'D',
+    bg: 'x.jpg', summary: 'S', description: 'D',
     link_github: 'https://github.com/user/repo',
   };
   const html = buildProjectPage(fm, '<p>Body</p>');
@@ -320,7 +328,7 @@ test('project: buildProjectPage includes optional link_github', () => {
 test('project: buildProjectPage includes a back-to-projects link', () => {
   const fm = {
     id: 'x', title: 'X', year: '2024', tags: 'A',
-    bg: 'x.jpg', description: 'D',
+    bg: 'x.jpg', summary: 'S', description: 'D',
   };
   const html = buildProjectPage(fm, '<p>Body</p>');
   // Relative link back to projects listing
@@ -330,7 +338,7 @@ test('project: buildProjectPage includes a back-to-projects link', () => {
 test('project: buildProjectPage escapes HTML in tags/title', () => {
   const fm = {
     id: 'x', title: 'A & B <script>', year: '2024', tags: 'Tag<x>',
-    bg: 'x.jpg', description: 'D',
+    bg: 'x.jpg', summary: 'S', description: 'D',
   };
   const html = buildProjectPage(fm, '<p>body</p>');
   assert.ok(!html.includes('<script>A'), 'Title should be escaped');
@@ -347,6 +355,7 @@ test('project: updateProjectsJs prepends entry to empty PROJECTS array', () => {
     year: '2024',
     tags: ['AI', 'CV'],
     bg: 'img/projects/new-bg.jpg',
+    summary: 'S',
     description: 'A new project.',
     url: 'projects/new-proj.html',
   };
@@ -366,6 +375,7 @@ test('project: updateProjectsJs entry url points to projects/<slug>.html', () =>
     year: '2024',
     tags: ['AI'],
     bg: 't.jpg',
+    summary: 'S',
     description: 'D',
     url: 'projects/slug-x.html',
   };
@@ -386,6 +396,7 @@ test('project: updateProjectsJs prepends entry before existing entries', () => {
     year: '2024',
     tags: ['AI'],
     bg: 'img/projects/new.jpg',
+    summary: 'S',
     description: 'A new project.',
     url: 'projects/new-proj.html',
   };
@@ -397,7 +408,7 @@ test('project: updateProjectsJs prepends entry before existing entries', () => {
 
 test('project: updateProjectsJs throws when PROJECTS array not found', () => {
   const src = 'const SOMETHING_ELSE = [];';
-  const entry = { id: 'x', title: 'X', year: '2024', tags: [], bg: '', description: '', url: '' };
+  const entry = { id: 'x', title: 'X', year: '2024', tags: [], bg: '', summary: 'S', description: '', url: '' };
   assert.throws(() => updateProjectsJs('data/projects.js', entry, src), /PROJECTS/);
 });
 
@@ -409,6 +420,7 @@ test('project: updateProjectsJs accepts ES module export form', () => {
     year: '2024',
     tags: ['ESM'],
     bg: 'img/projects/esm.jpg',
+    summary: 'S',
     description: 'ES module form.',
     url: 'projects/esm-proj.html',
   };
@@ -427,6 +439,8 @@ title: "End-to-End Test Project"
 year: "2024"
 tags: "Computer Vision, Education & Research"
 bg:    "img/projects/e2e-bg.jpg"
+summary: 'S',
+summary: S
 description: "An end-to-end test project."
 link_github: "https://github.com/test/repo"
 ---
@@ -475,7 +489,7 @@ test('project: PROJECT_TAG_LABELS mirrors the vocabulary in js/project-tags.js',
 test('project: validateProjectFrontmatter rejects a tag outside the vocabulary', () => {
   const fm = {
     id: 'x', kind: 'work', title: 'X', year: '2024',
-    tags: 'AI, CV, Unity', bg: 'x.webp', description: 'D',
+    tags: 'AI, CV, Unity', bg: 'x.webp', summary: 'S', description: 'D',
   };
   assert.throws(
     () => validateProjectFrontmatter(fm, 'test.md'),
@@ -486,7 +500,7 @@ test('project: validateProjectFrontmatter rejects a tag outside the vocabulary',
 test('project: validateProjectFrontmatter rejects more than two tags', () => {
   const fm = {
     id: 'x', kind: 'work', title: 'X', year: '2024',
-    tags: 'Computer Vision, AR & 3D, LLMs & MLOps', bg: 'x.webp', description: 'D',
+    tags: 'Computer Vision, AR & 3D, LLMs & MLOps', bg: 'x.webp', summary: 'S', description: 'D',
   };
   assert.throws(() => validateProjectFrontmatter(fm, 'test.md'), /at most 2 allowed/);
 });
@@ -495,7 +509,7 @@ test('project: validateProjectFrontmatter accepts the real vocabulary labels', (
   for (const label of PROJECT_TAG_LABELS) {
     validateProjectFrontmatter({
       id: 'x', kind: 'work', title: 'X', year: '2024',
-      tags: label, bg: 'x.webp', description: 'D',
+      tags: label, bg: 'x.webp', summary: 'S', description: 'D',
     }, 'test.md');
   }
 });
@@ -594,6 +608,7 @@ test('project: a plain figure keeps no class attribute', () => {
 const SCAFFOLD = buildProjectPage({
   id: 'scaffold-probe', kind: 'work', title: 'Scaffold Probe', year: '2026',
   tags: 'Computer Vision', bg: 'img/projects/probe.webp',
+  summary: 'S',
   description: 'A probe page, never written to disk.',
 }, '<p>Body.</p>');
 

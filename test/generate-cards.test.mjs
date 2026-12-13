@@ -328,3 +328,21 @@ test('projects.html ItemList JSON-LD lists every project in data/projects.js', (
   assert.deepEqual(positions, PROJECTS.map((_, i) => i + 1),
     'ItemList positions must run 1..n with no gaps or duplicates');
 });
+
+/* A card is a preview, not the page: each project carries a short `summary`
+   that its card shows, and the full `description` stays for the detail page,
+   the feed and llms.txt. The lengths differ on purpose — the masonry on
+   projects.html only shows when the cards have different heights. */
+test('cards: every project has a summary, shorter than its description, and the committed cards show it', () => {
+  const html = read('projects.html');
+  for (const p of PROJECTS) {
+    assert.equal(typeof p.summary, 'string', `${p.id} has no summary`);
+    assert.ok(p.summary.length >= 40 && p.summary.length < p.description.length,
+      `${p.id}: summary should be 40+ chars and shorter than the description`);
+    assert.ok(html.includes('<p class="project-card__desc">' + escapeHtml(p.summary) + '</p>'),
+      `${p.id}: projects.html does not show its summary — run \`npm run generate-cards\``);
+  }
+  const lengths = PROJECTS.map((p) => p.summary.length);
+  assert.ok(Math.max(...lengths) - Math.min(...lengths) >= 80,
+    'summaries are all about the same length — the masonry needs cards of different heights');
+});

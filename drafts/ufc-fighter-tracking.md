@@ -6,6 +6,7 @@ year:        "2017"
 tags:        "Computer Vision, Media & Live Events"
 bg:          "img/projects/ufc-octagon-bg.webp"
 og:          "img/projects/og/ufc-fighter-tracking.png"
+summary: "Stereo cameras above the octagon, sensors in the gloves, GPU inference at the venue. Shown live in the AWS re:Invent 2017 keynote."
 description: "Real-time analytics for live UFC events: stereo vision in the truss above the octagon, accelerometers in the gloves, GPU inference at the venue. Demoed live during Werner Vogels' keynote at AWS re:Invent 2017."
 link_video:  "https://www.youtube.com/watch?v=vataVq9gY_o"
 ---

@@ -3591,6 +3591,15 @@ a.edit-clip-body:focus-visible {
   color: var(--text-muted);
   line-height: 1.55;
   margin: 0;
+  /* The card shows the project's `summary` (one to three sentences, of
+     deliberately different lengths so projects.html's masonry has heights to
+     stagger); the full description is the detail page's. The clamp is only a
+     safety net for a summary that runs long; the full text stays in the DOM. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  line-clamp: 5;
+  overflow: hidden;
 }
 
 .projects-coming-soon {

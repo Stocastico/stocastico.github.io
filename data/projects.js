@@ -11,7 +11,10 @@
      year:        '2024',                     // project year (string)
      tags:        ['Computer Vision'],        // 1–2 labels from PROJECT_TAGS below
      bg:          'img/projects/my-bg.jpg',    // detail-page hero + og:image
-     description: 'Short 2–3 sentence summary shown on the homepage card.',
+     summary:     'One to three sentences for the card.', // vary the length:
+                                              // projects.html's masonry needs
+                                              // cards of different heights
+     description: 'The fuller paragraph: detail page meta, feed, llms.txt.',
      url:         'projects/my-project.html', // the detail page (not an
                                               // anchor — no card carries an id,
                                               // and projects.html's cards are
@@ -71,6 +74,7 @@ export const PROJECTS = [
             title: "How Brescia is changing, one comune at a time",
             year: "2026",
             tags: ["Data & Interactive"],
+            summary: "Ten data stories about the province of Brescia, one comune at a time: who is leaving, what people earn, twenty years of air and climate, house prices. Every figure is recomputed from public tables at build time. In Italian.",
             description: "Ten data stories about the province of Brescia through its 205 municipalities: who is emptying out, incomes that converge while places do not, an industrial collapse that never happened, twenty years of air and climate, and twenty-one years of house prices. Every figure is recomputed from a public table by a public script when the page is built \u2014 none of them is typed by hand. Written in Italian.",
             /* Same arrangement as the Donostia piece below: its own repo, served
                from this domain by GitHub Pages, so a root-relative path reaches
@@ -88,6 +92,7 @@ export const PROJECTS = [
             title: "Is tourism raising the rent? Donostia, in open data",
             year: "2026",
             tags: ["Data & Interactive"],
+            summary: "Does tourism raise the rent in San Sebastián? Seven data stories from six open sources, and an uncomfortable answer. In Spanish.",
             description: "Seven data stories about how San Sebastián is changing: housing, barrios, people, climate, and the gap between the tourist city and the lived one. Built from six open sources with a reproducible pipeline; the question that started it turned out to have an uncomfortable answer. Written in Spanish.",
             /* No detail page: the piece introduces itself — title, subtitle,
                sources and methodology are all on its own first screen — so a
@@ -106,6 +111,7 @@ export const PROJECTS = [
             year: "2026",
             tags: ["Data & Interactive"],
             bg: "img/projects/mnist-lenet.svg",
+            summary: "Draw a digit and watch a LeNet-5 read it, layer by layer, live in your browser.",
             description: "A LeNet-5 trained on MNIST, running live in the browser. Draw a digit with the mouse and watch every layer's activations light up as the signal propagates to a verdict.",
             url: "projects/mnist-lenet.html",
         },
@@ -117,6 +123,7 @@ export const PROJECTS = [
             year: "2025",
             tags: ["Computer Vision","AR & 3D"],
             bg: "img/projects/gaussian-splat.webp",
+            summary: "Real locations captured as photorealistic assets for LED-volume virtual production. Gaussian Splatting and NeRF benchmarked against commercial tools, then shipped as a desktop app that reconstructs locally or on Azure.",
             description: "Capturing real locations as photorealistic assets for LED-volume virtual production. Benchmarked nerfacto, splatfacto and MCMC against RealityCapture and Postshot, and shipped a desktop app that runs COLMAP pose estimation and reconstructs either locally or on Azure.",
             url: "projects/gaussian-nerf.html",
         },
@@ -128,6 +135,7 @@ export const PROJECTS = [
             year: "2025",
             tags: ["Computer Vision","Media & Live Events"],
             bg: "img/projects/annotated-stadium.webp",
+            summary: "How long is each sponsor on screen during a football match? A detector and a 52-brand classifier, working through motion blur and LED boards that change every week. In production on Azure.",
             description: "Measures how much screen time each brand gets in a football broadcast. A YOLO detector finds the boards, a DenseNet201 sorts them into 52 brands, despite motion blur, a 40× class imbalance, and LED ads that change weekly. In production on Azure.",
             url: "projects/brand-stadium.html",
         },
@@ -139,6 +147,7 @@ export const PROJECTS = [
             year: "2024",
             tags: ["AR & 3D","Education & Research"],
             bg: "img/projects/ARound_the_world_2.webp",
+            summary: "A collaborative AR geography app built on cleAR, tested with 44 students in three schools. The last paper of my PhD.",
             description: "ARoundTheWorld is a multiplatform collaborative AR geography application built on the cleAR architecture. It was evaluated with 44 students across three schools and represents the final paper of my PhD, validating that the architecture can produce applications that integrate seamlessly into existing school curricula.",
             url: "projects/aroundtheworld.html",
         },
@@ -149,6 +158,7 @@ export const PROJECTS = [
             year: "2023",
             tags: ["AR & 3D","Education & Research"],
             bg: "img/projects/clear-architecture.webp",
+            summary: "A modular architecture for multi-user AR in the classroom, and the core of my PhD.",
             description: "cleAR is a modular, interoperable architecture for building multi-user augmented reality applications in education. Designed from the ground up to bridge the gap between AR's potential and its limited classroom adoption, it was the core contribution of my PhD research.",
             url: "projects/clear-architecture.html",
         },
@@ -160,6 +170,7 @@ export const PROJECTS = [
             year: "2023",
             tags: ["LLMs & MLOps"],
             bg: "img/projects/rag-query.svg",
+            summary: "A conversational assistant for a large European bank that replaced SharePoint search. Every answer cites the document and page it came from.",
             description: "A retrieval-augmented generation system built for a large European bank, replacing manual SharePoint search with a conversational assistant that answers questions and cites the exact document and page where each answer was found.",
             url: "projects/rag-document-qa.html",
         },
@@ -171,6 +182,7 @@ export const PROJECTS = [
             year: "2022 – 2023",
             tags: ["LLMs & MLOps"],
             bg: "img/projects/mlops-architecture.svg",
+            summary: "Churn, recommendation and other models for one of Spain's largest media groups, rebuilt as Vertex AI pipelines with versioning, monitoring and drift detection.",
             description: "An MLOps platform on Google Cloud for one of Spain's largest media groups. Took a portfolio of disconnected models (churn prediction, article recommendation and more) and rebuilt them as Vertex AI pipelines with versioning, monitoring and drift detection.",
             url: "projects/mlops-vertex-media.html",
         },
@@ -181,6 +193,7 @@ export const PROJECTS = [
             year: "2020 – 2022",
             tags: ["Media & Live Events","Education & Research"],
             bg: "img/projects/traction-bg.webp",
+            summary: "A Horizon 2020 project that used opera for social inclusion. I built the Co-creation Stage, a tool for real-time distributed performance, and worked with artists and communities in Barcelona, Leiria and Ireland to shape and evaluate it.",
             description: "TRACTION was a Horizon 2020 project, coordinated by Vicomtech, that used opera as a vehicle for social inclusion. My work centred on the Co-creation Stage, the real-time distributed performance tool, spanning development, user-requirements gathering, evaluation, and direct engagement with artistic and community partners across Barcelona, Leiria and Ireland.",
             url: "projects/traction.html",
         },
@@ -192,6 +205,7 @@ export const PROJECTS = [
             year: "2020",
             tags: ["Computer Vision","Media & Live Events"],
             bg: "img/projects/audience-engagement-bg.webp",
+            summary: "Measuring engagement at live events by combining cameras with WiFi and Bluetooth signals. Released as open source.",
             description: "A multi-modal system that measures audience engagement at live events by fusing computer vision with WiFi/Bluetooth signal analysis. Designed, implemented, and validated at Vicomtech in 2020, and released as open-source software.",
             url: "projects/audience-engagement.html",
         },
@@ -203,6 +217,7 @@ export const PROJECTS = [
             year: "2017",
             tags: ["Computer Vision","Media & Live Events"],
             bg: "img/projects/ufc-octagon-bg.webp",
+            summary: "Stereo cameras above the octagon, sensors in the gloves, GPU inference at the venue. Shown live in the AWS re:Invent 2017 keynote.",
             description: "Real-time analytics for live UFC events: stereo vision in the truss above the octagon, accelerometers in the gloves, GPU inference at the venue. Demoed live during Werner Vogels' keynote at AWS re:Invent 2017.",
             url: "projects/ufc-fighter-tracking.html",
         },
@@ -217,6 +232,7 @@ export const PROJECTS = [
             // The dragon's head is at the photo's left end; the attention
             // crop kept the tail.
             thumbCrop: "left",
+            summary: "Analysis pipelines and web apps for neuroscientists at the Max Planck Institute studying sleep in bearded dragons and vision in turtle brains.",
             description: "Two years as a scientific software developer in Gilles Laurent's department at the Max Planck Institute for Brain Research in Frankfurt, building MATLAB analysis pipelines and R/Shiny web apps for electrophysiologists studying sleep in bearded dragons and visual processing in ex-vivo turtle brains.",
             url: "projects/mpi-brain-research.html",
         },
@@ -227,6 +243,7 @@ export const PROJECTS = [
             year: "2011 – 2014",
             tags: ["Computer Vision","Media & Live Events"],
             bg: "img/projects/inevent-bg.webp",
+            summary: "An EU project that linked archives of lectures and meetings into a navigable web. At Fraunhofer HHI I led the video analysis: segmentation, slide transitions, speaker faces.",
             description: "An EU FP7 project treating archives of lectures and meetings as interconnected hyper-events. At Fraunhofer HHI I led the video analysis: segmentation, slide-transition detection, and face features for speaker linking. Published at VISAPP, Interspeech and the ACM MM Grand Challenge.",
             url: "projects/inevent.html",
         },
@@ -237,6 +254,7 @@ export const PROJECTS = [
             year: "2009 – 2013",
             tags: ["Computer Vision","Education & Research"],
             bg: "img/projects/avatech-bg.webp",
+            summary: "Audio and video recognition brought into ELAN, the annotation tool linguists use worldwide, so that weeks of manual labelling became minutes of review.",
             description: "AVATecH was a joint Fraunhofer / Max Planck project that brought state-of-the-art audio and video pattern recognition into ELAN, the de-facto annotation tool used by linguists, anthropologists, and psychologists worldwide, turning weeks of manual labelling into minutes of supervised review.",
             url: "projects/avatech.html",
         }];
