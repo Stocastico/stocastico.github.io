@@ -3819,6 +3819,16 @@ a.edit-clip-body:focus-visible {
   scroll-padding-inline: var(--cyl-edge);
 }
 
+/* With script on, the row is a placeholder that lives ~100ms: not a scroller.
+   Replacing the children of a scroller is scored by Chromium in the scroller's
+   own coordinates, so the swap counted ~0.6 CLS from three screens below the
+   fold (test/e2e/carousel.e2e.mjs). Without script it still swipes. */
+@media (scripting: enabled) {
+  .cyl-host:not(.cyl) {
+    overflow-x: hidden;
+  }
+}
+
 .cyl-host:not(.cyl) > .project-card {
   flex: 0 0 min(82vw, 360px);
   scroll-snap-align: start;
