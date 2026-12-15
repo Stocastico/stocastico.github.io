@@ -23,14 +23,18 @@ Merged to `main` as PR #196, and built on since (the TV intro, the projects
 carousel, the pans, project summaries). The reasoning for each part is in
 `CLAUDE.md`; this file no longer tracks the redesign as work in progress.
 
-**Still waiting on Stefano** (do not decide alone):
-- Copy he has not signed off: the title-card subtitles ("The story so far",
-  "Selected work", "On paper"), the travel page's cartouche intro and "Further
-  afield" heading. No media vocabulary in subtitles (an e2e test enforces it).
+**Still open:**
 - "AI Production Studio" is on the timeline from `timeline_projects:` in
   `data/cv.yaml`; move it to `data/projects.js` once its write-up is cleared.
-- Known traps that still apply: the navbar's width at the burger breakpoint
-  (1024/1025) and the `aroundtheworld` table on phones.
+- Known traps that still apply, both now covered by e2e tests: the navbar's
+  width at the burger breakpoint (1024/1025) and the `aroundtheworld` table on
+  phones.
+
+(The copy review list that used to sit here — title-card subtitles, the
+travel cartouche, "Route between homes" — was checked against the pages on
+15 Dec and is stale: "On paper" and the chart's route legend no longer exist
+and the other texts have since been reworded. Nothing there is pending unless
+Stefano says otherwise.)
 
 ## Test coverage — known gaps, deliberately left
 

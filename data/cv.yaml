@@ -223,7 +223,7 @@ education:
     location: "Brescia, IT"
 
 # ── Skills ────────────────────────────────────────────────────────────────────
-# technical / leadership: name (string) + level (0–100)
+# technical / leadership: name (string) + tier (Expert | Advanced | Proficient)
 # languages:              name (string) + proficiency (string)
 skills:
   technical:
