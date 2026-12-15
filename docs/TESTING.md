@@ -24,7 +24,7 @@ The fix was not "more tests". It was **a missing layer**.
 
 ### 1. Unit — `npm test` (fast, no browser)
 
-Node's built-in runner, ~780 assertions, runs in about three seconds.
+Node's built-in runner, 1,300+ assertions, runs in about three seconds. Zero test dependencies.
 
 - **Pure functions.** `js/lenet.js`, `js/mnist-preprocess.js`, `js/render-cards.js`,
   the colour maths in `scripts/generate-theme.js`. These are genuinely well
@@ -33,7 +33,14 @@ Node's built-in runner, ~780 assertions, runs in about three seconds.
   generated artefacts are checked for drift against their source so a stale
   commit fails CI rather than shipping.
 - **Static analysis over source.** SEO tags, CSP hashes, the analytics pixel,
-  `var(--x)` resolution, no `console.log` in `js/`.
+  speculation rules, `var(--x)` resolution, heading ranks, the licence footer,
+  sentence-case headings, no `console.log` in `js/`.
+- **Drift guards.** Every generated artefact (CV, locations, countries, UNESCO,
+  links, LeNet weights, theme, world map, sea chart, the baked card/timeline
+  blocks, CSP hashes, `llms.txt`, sitemap) is regenerated in memory and compared
+  with what is committed; the failure message is the command that fixes it.
+  The rule for new generators: add the guard in the same commit, and confirm it
+  by breaking the artefact and watching the suite go red.
 - **DOM-stubbed behaviour.** `initScrollReveal`, `initLifecycleCleanup`,
   `initNavbar` and friends, against object literals standing in for elements.
 
@@ -54,12 +61,14 @@ who chose it. `test/contrast.test.mjs` measures instead:
   section banding is 1.05:1 and perfectly visible, while 1.05:1 near black is
   nothing at all, so no single ratio threshold can serve both modes. OKLab
   lightness is perceptually uniform, so one number is meaningful in both.
-- Every palette, in **both** its dark and light variant. Adding a palette adds
-  coverage with no new test.
+- The one shipped palette (Montaggio, dark). It used to cover four palettes in
+  dark and light; since #188 there is one theme and no toggle.
 
 Writing it surfaced three accessibility bugs unrelated to the original report,
 all pre-existing: two filled-button labels below AA, and two map fills below
-the 1.4.11 non-text floor against the land they were painted on.
+the 1.4.11 non-text floor against the land they were painted on. It cannot see
+an `opacity` applied after the colour is chosen — that is what the axe run
+below is for.
 
 ### 3. Browser — `npm run test:e2e` (real Chromium, serves `dist/`)
 
@@ -68,10 +77,17 @@ module loading, the CSP `<meta>` and relative URLs behave as in production.
 
 | File | Covers |
 |---|---|
-| `test/e2e/pages.e2e.mjs` | Every page loads clean: no console errors, no uncaught exceptions, no 404s, unique titles, one `<h1>`, a `<main>` landmark. No horizontal overflow at 375/390/768px. No text clipped out of its box. |
-| `test/e2e/content.e2e.mjs` | **The reveal invariant**: nothing on screen may be invisible. Checked after scrolling, after landing directly on an anchor, and after clicking every in-page nav link — at three widths. Plus the degraded paths: JS disabled, reduced motion — and the print path, where the About stat counters must still show real numbers on an unscrolled page. |
-| `test/e2e/interaction.e2e.mjs` | Links resolve, anchors have targets, mobile menu opens, ⌘K opens and closes **on every page in `dist/`, not just the homepage**, dark is the default regardless of OS, the light choice survives a reload, every palette dot repaints and persists. **And the bfcache round trip** — a real history navigation with the back/forward cache switched on. |
-| `test/e2e/mnist.e2e.mjs` | The lab classifies real pointer strokes; predictions are stable across digit size and across a theme switch; clearing resets; and no other page downloads the 44 KB weights chunk. |
+| `test/e2e/pages.e2e.mjs` | Every page loads clean: no console errors, no uncaught exceptions, no 404s, unique titles, one `<h1>`, a `<main>` landmark. No element pushed outside the viewport at 375/390/768px (asked of each element, not of the document — `overflow-x: clip` makes the document-level check always pass), with a canary that plants a 3000px element. No text clipped out of its box. |
+| `test/e2e/content.e2e.mjs` | The largest file. **The reveal invariant**: nothing on screen may be invisible, after scrolling, after landing on an anchor, after clicking each nav link, at three widths. The degraded paths: JS disabled, reduced motion, print. Plus the layout the stylesheet promises: the hero filling the first screen and its grid aligned with the `<h1>`, the TV intro, the pinned career timeline, the pans and held slides, masonry without holes, computed font faces, footer wrapping, the `/now` lead. |
+| `test/e2e/interaction.e2e.mjs` | Links resolve, anchors have targets, mobile menu, ⌘K opens and closes **on every page in `dist/`**, a stale `theme`/`palette` in `localStorage` is ignored, the page-to-page view transition (and its reduced-motion absence), and the **bfcache round trip** with the back/forward cache switched on. |
+| `test/e2e/carousel.e2e.mjs` | The homepage projects carousel: flat middle and curved edges from what the canvas painted, keyboard, drag, wheel, fit at four window sizes, no-JS row, phone, reduced motion. |
+| `test/e2e/mnist.e2e.mjs` | The lab classifies real pointer strokes; stable across digit size; clearing resets; no other page downloads the weights chunk. |
+| `test/e2e/ssr-adopt.e2e.mjs` | The client adopts the server-rendered cards and sections instead of replacing them (served node kept, data chunk not fetched, filters still work). |
+| `test/e2e/a11y.e2e.mjs` | **axe-core** (WCAG 2.1 A + AA) over every built page, and again at phone width with the menu open; also text painted with a transparent fill. |
+| `test/e2e/budget.e2e.mjs` | Gzip ceiling on the shared `main-*.js` and `main-*.css`, plus a probe that no `data/*` module sits in the shared chunk and the heavy lazy chunks stay separate. Raising a budget is a deliberate edit. |
+| `test/e2e/build-output.e2e.mjs` | What only exists after a build: `dist/CNAME`, every source page present, the raster icons matching the palette. |
+
+`test/e2e/harness.mjs` is the shared server/browser setup.
 
 The page list in `pages.e2e.mjs` is **read from `dist/`**, not hard-coded — a
 new page is covered the moment it is built.
@@ -81,10 +97,10 @@ new page is covered the moment it is built.
 ```bash
 npm test                 # unit + static + contrast (~3s, no browser)
 npm run test:contrast    # palette legibility only
-npm run test:e2e         # builds, then runs the browser suite (~2 min)
+npm run test:e2e         # builds, then runs the browser suite (~2-4 min)
 
-npm run test:e2e:content       # one browser file at a time
-npm run test:e2e:interaction
+npm run test:e2e:content       # one browser file at a time (also :pages, :interaction,
+npm run test:e2e:a11y          #  :mnist, :a11y, :budget)
 ```
 
 `npm run test:e2e` builds first, because the suite deliberately tests `dist/`
@@ -104,7 +120,7 @@ rather than the sources.
   commit like any other.
 
 `npm test` used to be gated *only* on `push: [main]`, which meant a pull
-request could sit green with all ~890 static assertions red — the first sign
+request could sit green with all the static assertions red — the first sign
 of it was the deploy gate refusing to publish, after the merge. Nothing broken
 reached the site, so it was a safe failure, but it put the signal on the wrong
 side of the merge button: acting on it meant a revert or a follow-up commit on

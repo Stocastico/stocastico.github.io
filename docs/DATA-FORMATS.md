@@ -1,410 +1,241 @@
 # Data Formats Reference
 
-This document describes the YAML format for the two source-of-truth data files:
+Field-by-field reference for the files you edit by hand. Each YAML source has a generator that
+validates it and writes the `data/*.js` module the site imports; `generate-cards` then bakes the
+result into the static HTML. Generated files are never edited directly, and every one has a drift
+test that fails with the command that fixes it.
 
-- [`data/cv.yaml`](#cvyaml) — Curriculum Vitae (career, education, skills)
-- [`data/locations.yaml`](#locationsyaml) — Globe pins, animated trips, and regions
+| Source | Generator | Then |
+|---|---|---|
+| [`data/cv.yaml`](#datacvyaml) | `generate-cv` | `generate-cards`, and `generate-sea-chart` if `places:` or a career entry changed |
+| [`data/locations.yaml`](#datalocationsyaml) | `generate-locations` | `generate-sea-chart`; if countries changed, `generate-countries --refresh` + `generate-world-map` |
+| [`data/countries.yaml`](#datacountriesyaml) | `generate-countries` | `generate-world-map` |
+| [`data/unesco.yaml`](#dataunescoyaml) | `generate-unesco` | `generate-cards` |
+| [`data/links.yaml`](#datalinksyaml) | `generate-links` | `generate-cards` |
+| [`data/projects.js`](#dataprojectsjs) / [`data/publications.js`](#datapublicationsjs) | (edited directly) | `generate-cards`, and for projects `generate-llms`, `generate-feed` |
+| `data/palettes.yaml` | `generate-theme` | see the Colour palette row in the README |
 
-After editing either file, run the corresponding generator script to rebuild the JavaScript file consumed by the site.
+Every generator supports `--help` and `--dry-run`.
+
+## YAML parser limitations
+
+The YAML files use a small built-in parser (`scripts/lib/yaml.js`), not a full one.
+
+| Feature | Supported |
+|---|---|
+| Plain and quoted (`'…'`, `"…"`) strings | Yes |
+| Folded (`>`) and literal (`\|`) block scalars | Yes |
+| Block sequences, nested mappings, sequences of mappings | Yes |
+| Inline flow sequences, e.g. `categories: [ai, visual-explanation]` | Yes |
+| Comments (`# …`), null / booleans / numbers | Yes |
+| Flow mappings (`{ a: 1 }`) | **No** |
+| Anchors and aliases (`&` / `*`), tags, multi-document | **No** |
+
+Use a folded scalar (`>`) for long prose so the source can wrap without adding line breaks to the
+output.
 
 ---
 
 ## `data/cv.yaml`
 
-**Generator:** `npm run generate-cv` → writes `data/cv.js`
-
-### YAML parser limitations
-
-The project uses a lightweight built-in YAML parser (`scripts/lib/yaml.js`). Supported features:
-
-| Feature | Supported |
-|---------|-----------|
-| Plain strings | Yes |
-| Quoted strings (`'…'` and `"…"`) | Yes |
-| Folded block scalar (`>`) | Yes |
-| Literal block scalar (`\|`) | Yes |
-| Block sequences (`- item`) | Yes |
-| Nested mappings | Yes |
-| Comments (`# …`) | Yes |
-| Null / booleans / numbers | Yes |
-| Anchors and aliases (`&` / `*`) | **No** |
-| Flow style (`{ }`, `[ ]`) | **No** |
-| Multi-document (`---`) | **No** |
-| Tags (`!!type`) | **No** |
-
----
-
-### Top-level structure
+**Generator:** `npm run generate-cv` → `data/cv.js` (`node scripts/generate-cv.js --validate` checks without writing).
 
 ```yaml
-career:    [...]   # Required — list of career entries
-education: [...]   # Required — list of education entries
-skills:    {...}   # Optional — skills object
+career:             # required
+education:          # required
+places:             # optional — where you lived (the timeline's places lane)
+timeline_projects:  # optional — real work with no project page yet
+skills:             # optional
 ```
 
----
+### `career`
 
-### `career` — list of work experience entries
+| Field | Required | Notes |
+|---|---|---|
+| `year` | yes | Displayed verbatim: `"2024 – present"`. The timeline parses the years from it |
+| `role` | yes | Job title |
+| `company` | yes | Employer |
+| `short` | no | Name shown on the homepage timeline clip; the full name stays in its tooltip. Set it where a clip would otherwise end in "…". Never use the employer's name for a *project* clip |
+| `location` | no | `"San Sebastián, ES"` |
+| `description` | no | Prose, folded scalar |
+| `links` | no | List of `{ label, url }` — the "Related work" row that connects a role to its project pages. `url` must be root-relative (`/projects/x.html`) |
+| `tags` | no | Short keywords shown as badges |
 
-Each entry is a YAML mapping. Required fields are `year`, `role`, and `company`.
+### `education`
+
+Same shape as career, with `degree` and `institution` instead of `role` and `company`, plus:
+
+| Field | Notes |
+|---|---|
+| `short` | `"Ph.D."`, `"M.Sc."`, `"B.Sc."` — what the timeline clip shows |
+| `concurrent_with` | List of employer names the degree overlapped with; rendered "Alongside NTT DATA and Vicomtech" on the CV |
+| `links` | As in career |
+
+### `places`
+
+Where you lived — **not** where the employer sat, which is why it is explicit data. Feeds the
+timeline's places lane and the route on the travel chart (`generate-sea-chart` matches each move
+to the career role starting in that city that year, and fails if one is missing).
 
 ```yaml
-career:
-  - year:        "2024 – present"      # string, date range
-    role:        Senior AI Engineer    # string, job title
-    company:     Acme Corp             # string, employer name
-    location:    "Barcelona, ES"       # optional string, shown on the timeline
-    description: >                     # optional — folded block scalar
-      One or two sentences describing
-      responsibilities and achievements.
-    tags:                              # optional — list of short keyword strings
-      - Python
-      - GenAI
-      - LLMs
+places:
+  - year: "2018 – present"   # required
+    city: "San Sebastián"    # required
 ```
 
-#### Field reference
+### `timeline_projects`
 
-| Field | Type | Required | Notes |
-|-------|------|----------|-------|
-| `year` | string | Yes | Displayed verbatim, e.g. `"2022 – 2024"` or `"2024 – present"` |
-| `role` | string | Yes | Job title |
-| `company` | string | Yes | Employer / organisation name |
-| `location` | string | No | City and country code, e.g. `"Berlin, DE"` |
-| `description` | string | No | Multi-sentence paragraph; use `>` for folded block or a quoted string for a single line |
-| `tags` | list of strings | No | Short technology/domain keywords rendered as badges |
-
-#### Block scalar tips
-
-Use a **folded block scalar** (`>`) for multi-line descriptions so you can wrap long lines in the source file without adding literal line breaks to the output:
+Work that is real but has no write-up yet, so it must not go in `data/projects.js` (which would put
+it on cards, the sitemap, the feed and `llms.txt`). It is drawn as a link-less clip on the
+projects lane. Move it to `data/projects.js` when its page exists.
 
 ```yaml
-description: >
-  Designed and deployed GenAI solutions for audiovisual production,
-  including automatic highlight detection and chatbot integrations.
-  All newlines within the block become spaces.
+timeline_projects:
+  - year: "2026 – present"
+    title: AI Production Studio
 ```
 
-Use a **literal block scalar** (`|`) if you want preserved newlines (e.g. bullet-point style):
-
-```yaml
-description: |
-  Line one stays on its own line.
-  Line two also stays separate.
-```
-
----
-
-### `education` — list of academic credentials
-
-```yaml
-education:
-  - year:        "2019 – 2024"
-    degree:      "PhD — Computer Science"
-    institution: "Euskal Herriko Unibertsitatea (UPV/EHU)"
-    location:    "Bilbao, ES"
-    description: >
-      Thesis: "A Novel Architecture for Collaborative AR Experiences."
-      Graduated cum laude.
-```
-
-#### Field reference
-
-| Field | Type | Required | Notes |
-|-------|------|----------|-------|
-| `year` | string | Yes | Date range, e.g. `"2005 – 2008"` |
-| `degree` | string | Yes | Degree title, e.g. `"MSc — Telecommunications Engineering"` |
-| `institution` | string | Yes | University or school name |
-| `location` | string | No | City and country |
-| `description` | string | No | Thesis note, honours, or other detail |
-
----
-
-### `skills` — grouped skill tiers
+### `skills`
 
 ```yaml
 skills:
-  technical:
-    - name: "Python · PyTorch · TensorFlow"
-      tier: Expert
-  leadership:
-    - name: Technical team management & mentoring
-      tier: Advanced
+  technical:                 # and `leadership:`, same shape
+    - name: "Python · PyTorch"
+      tier: Expert           # Expert | Advanced | Proficient
   languages:
-    - name:        Italian
-      proficiency: Native
+    - name: English
+      proficiency: "C2: Proficient"   # free-form
 ```
 
-#### `technical` and `leadership` items
-
-| Field | Type | Required | Notes |
-|-------|------|----------|-------|
-| `name` | string | Yes | Skill label (displayed as-is) |
-| `tier` | string | Yes | One of `Expert`, `Advanced`, `Proficient` (a closed set — a percentage on a skill is fake precision) |
-
-#### `languages` items
-
-| Field | Type | Required | Notes |
-|-------|------|----------|-------|
-| `name` | string | Yes | Language name |
-| `proficiency` | string | Yes | Free-form descriptor, e.g. `"C2 — Proficient"`, `"Native"`, `"B2 — Upper-Intermediate"` |
-
----
-
-### Complete `cv.yaml` example
-
-```yaml
-# cv.yaml — edit then run: npm run generate-cv
-
-career:
-  - year:        "2024 – present"
-    role:        Senior AI Engineer
-    company:     Acme Corp
-    location:    "Barcelona, ES"
-    description: >
-      Led the design and deployment of GenAI pipelines for
-      document understanding and semantic search.
-    tags:
-      - GenAI
-      - RAG
-      - Python
-
-  - year:        "2020 – 2024"
-    role:        Machine Learning Engineer
-    company:     Another Company
-    location:    "Berlin, DE"
-    tags:
-      - Computer Vision
-      - PyTorch
-
-education:
-  - year:        "2016 – 2020"
-    degree:      "PhD — Computer Science"
-    institution: "Technical University of Berlin"
-    location:    "Berlin, DE"
-    description: Thesis on real-time object detection.
-
-  - year:        "2014 – 2016"
-    degree:      "MSc — Electrical Engineering"
-    institution: "University of Milan"
-    location:    "Milan, IT"
-
-skills:
-  technical:
-    - name: "Python · PyTorch · TensorFlow"
-      tier: Expert
-    - name: "Computer Vision & Deep Learning"
-      tier: Advanced
-    - name: "MLOps · Docker · CI/CD"
-      tier: Proficient
-
-  leadership:
-    - name:  Team management & mentoring
-      level: 85
-    - name:  Technical roadmap & architecture
-      level: 80
-
-  languages:
-    - name:        English
-      proficiency: "C2 — Proficient"
-    - name:        German
-      proficiency: "B1 — Intermediate"
-    - name:        Italian
-      proficiency: Native
-```
-
-After editing, regenerate and validate:
-
-```bash
-node scripts/generate-cv.js --validate    # check for errors first
-npm run generate-cv                        # write data/cv.js
-```
+`tier` is a closed set — a percentage on a skill is fake precision, and the generator rejects
+numeric levels.
 
 ---
 
 ## `data/locations.yaml`
 
-**Generator:** `npm run generate-locations` → writes `data/locations.js`
+**Generator:** `npm run generate-locations` → `data/locations.js` (`scripts/update-locations.sh` is a thin wrapper).
 
-The travel page's globe and 2-D Europe map are driven entirely by this file. The generator auto-geocodes any city names that lack explicit `lat`/`lon` values using the OpenStreetMap Nominatim API, and caches results in `.cache/locations-geocode-cache.json`.
+Drives the travel page's globe and the pins on the nautical chart. The generator geocodes any
+entry without `lat`/`lon` through OpenStreetMap Nominatim, at one request per ~1.1 s, and caches
+the answers in `.cache/` — check geocoding results before committing a cache change.
 
-**Geocoding happens here and only here.** `js/globe.js` used to carry a browser-side copy that filled in missing coordinates at page load; it is gone, along with the `connect-src https://nominatim.openstreetmap.org` it kept open in every page's CSP. So an entry that reaches `data/locations.js` without coordinates is now simply dropped by both maps rather than looked up. `test/main.node.test.mjs` fails if that ever happens — the fix is to re-run `npm run generate-locations`, not to add coordinates by hand.
+**Geocoding happens here and only here.** The browser never looks anything up (that code and the
+CSP origin it needed are gone). An entry that reaches `data/locations.js` without coordinates is
+skipped by the globe, and `test/main.node.test.mjs` fails if one does — re-run the generator
+rather than typing coordinates in.
 
-### Top-level structure
+### `pins`
 
-```yaml
-pins:    [...]   # Optional — individual map pins
-trips:   [...]   # Optional — animated round-trip routes
-```
+| `type` | Meaning | Colour token |
+|---|---|---|
+| `lived` | A city you lived in | `--pin-lived` (green) |
+| `current` | Where you live now | `--pin-current` (red) |
+| `worktrip` | Work trips, conferences, project meetings | `--pin-worktrip` (blue) |
+| `holiday` | Holidays | `--pin-holiday` (magenta) |
 
-All three sections are optional; you can use any combination.
-
----
-
-### `pins` — location markers
-
-Pins appear as glowing spikes or pulsing rings on the globe. Three types are supported:
-
-| Type | Appearance | Use for |
-|------|-----------|---------|
-| `lived` | Large pulsing cyan ring | Cities where you have lived |
-| `work` | Small cyan spike | Work locations and conferences |
-| `travel` | Small coral spike | Holiday destinations |
+An unknown `type` is coerced to `lived`, so check the output.
 
 ```yaml
 pins:
-  - type: lived
-    name: Berlin, Germany
-    info: Worked here for 6 years
-
-  - type: work
-    name: Amsterdam, Netherlands
-    info: IBC Show
-
-  - type: travel
-    name: Reykjavik, Iceland
-    info: Holiday
-
-  # Provide explicit coordinates to skip geocoding:
-  - type: travel
+  - type: worktrip
+    name: Dublin, Ireland      # geocoded from this string
+    info: TRACTION meeting     # tooltip text (optional)
+  - type: holiday
     name: Hidden Gem
-    lat:  44.4949
-    lon:  11.3426
-    info: My secret spot
+    lat: 44.4949               # optional pair: skips geocoding
+    lon: 11.3426
 ```
 
-#### Field reference
+Pins inside `CHART_BOUNDS` (`js/utils.js`, roughly Europe) are drawn on the chart and hidden on the
+globe; the rest stay on the globe.
 
-| Field | Type | Required | Notes |
-|-------|------|----------|-------|
-| `type` | string | Yes | One of: `lived`, `work`, `travel` |
-| `name` | string | Yes | Place name; used for geocoding if `lat`/`lon` are absent |
-| `info` | string | No | Tooltip text shown on hover |
-| `lat` | number | No | Latitude in decimal degrees (−90 to 90) |
-| `lon` | number | No | Longitude in decimal degrees (−180 to 180) |
+### `trips`
 
-If `lat` and `lon` are both omitted, the generator queries Nominatim with the value of `name` and caches the result. Subsequent runs use the cache.
-
----
-
-### `trips` — animated travel routes
-
-Trips are drawn as animated Bézier curves with a comet that travels along the path in a loop.
+Multi-city routes. European ones are drawn on the chart as thin routes; a trip that leaves the
+frame stays on the globe only.
 
 ```yaml
 trips:
-  - name:     Japan 2023
-    cycleSec: 24                 # seconds for one full loop (default: 28)
-    color:    "#ff6b6b"          # CSS hex color (auto-assigned if omitted)
+  - name: Cuba 2012
+    cycleSec: 20            # optional, seconds per loop (default 28)
+    color: "#ff6b6b"        # optional hex; otherwise rotates through a built-in list
     cities:
-      - Tokyo, Japan
-      - Kyoto, Japan
-      - Osaka, Japan
-      - Tokyo, Japan             # repeat first city to close the loop
+      - Havana, Cuba
+      - Viñales, Cuba
+      - Havana, Cuba        # repeat the first city to close the loop
 ```
 
-#### Field reference
+### `regions` (optional)
 
-| Field | Type | Required | Notes |
-|-------|------|----------|-------|
-| `name` | string | Yes | Label shown in the globe UI |
-| `cities` | list of strings | Yes | Ordered city names; repeat the first as the last to create a closed loop |
-| `cycleSec` | number | No | Animation loop duration in seconds. Default: `28` |
-| `color` | string | No | CSS hex colour, e.g. `"#ff6b6b"`. Auto-assigned from a palette if omitted |
-
-The generator geocodes each city in `cities` using the same Nominatim cache as pins.
-
-#### Auto-assigned colours
-
-When `color` is omitted, trips are assigned colours from this rotating palette:
-
-```text
-#ff6b6b  #c084fc  #22c55e  #38bdf8  #f59e0b  #fb7185
-```
+Highlighted discs: `name` (geocoded), `radius` (degrees, default 1), `info`, `color` (hex, default
+`#ff8c42`). The file currently has none.
 
 ---
 
-### Complete `locations.yaml` example
+## `data/countries.yaml`
+
+**Generator:** `npm run generate-countries` → `data/countries.js`, then `npm run generate-world-map`
+(rewrites the inline SVG between the `world-map:start`/`end` markers in `index.html`).
+
+Derived from `locations.yaml` on first run, then **hand-editable**; your edits survive later runs
+(`--refresh` re-derives). One entry per country:
 
 ```yaml
-# locations.yaml — edit then run: npm run generate-locations
-
-pins:
-  # Places I have lived
-  - type: lived
-    name: Milan, Italy
-    info: Home city
-
-  - type: lived
-    name: Berlin, Germany
-    info: Lived here 2010–2016
-
-  # Work locations
-  - type: work
-    name: London, UK
-    info: Research visits
-
-  - type: work
-    name: New York, USA
-    info: IEEE conference
-
-  # Travel destinations
-  - type: travel
-    name: Kyoto, Japan
-    info: Cherry blossom season
-
-  - type: travel
-    name: Lisbon, Portugal
-    info: Holiday
-
-trips:
-  - name:     Japan 2023
-    cycleSec: 24
-    cities:
-      - Tokyo, Japan
-      - Kyoto, Japan
-      - Osaka, Japan
-      - Hiroshima, Japan
-      - Tokyo, Japan
-
-  - name:     European Road Trip 2022
-    cycleSec: 20
-    color:    "#22c55e"
-    cities:
-      - Milan, Italy
-      - Nice, France
-      - Barcelona, Spain
-      - Madrid, Spain
-      - Milan, Italy
-
-regions:
-  - name:   Sicily, Italy
-    radius: 1.6
-    info:   Summer holidays
-
-  - name:   Mallorca, Spain
-    radius: 1.0
-    info:   Balearic Islands
+countries:
+  - name: Germany      # must match a name in data/countries-110m.json to be drawn
+    status: lived      # lived | visited
 ```
 
-After editing:
+Micro-states absent from the 110m atlas stay listed but do not render at world scale.
 
-```bash
-npm run generate-locations
-# or:
-./scripts/update-locations.sh
+## `data/unesco.yaml`
+
+**Generator:** `npm run generate-unesco` → `data/unesco.js`; then `generate-cards`.
+
+`continents → countries → sites`, each site `{ name, url }` with an `https://whc.unesco.org/en/list/<id>`
+link (`year` optional). The grouping rules (a site is filed by its own geography, appears exactly
+once, and is ordered by list ID) are written in the file's header — read them before adding a
+transboundary site. The visited total on the travel page is computed from this file.
+
+## `data/links.yaml`
+
+**Generator:** `npm run generate-links` → `data/links.js`; then `generate-cards`.
+
+A flat list; an entry can sit in several categories without being repeated, and the generator
+de-duplicates by URL.
+
+```yaml
+links:
+  - name: "Distill"                 # required
+    url: "https://distill.pub"      # required, https only
+    description: "One line."        # optional
+    categories: [ai, visual-explanation]   # drive the filter chips
+    tags: [neural-nets]             # kept in the data
 ```
 
+Valid categories are listed in the file header and in `CATEGORY_LABELS` in
+`scripts/generate-links.js` (unknown slugs are tolerated and humanised). Keep the list curated.
 
----
+## `data/projects.js`
 
-## A note on what is not here
+Edited directly; the shape and its rules are documented in the file's own header. The short version:
 
-This file once documented a blog: `new-post`, `data/blog.js`, a `blog/` directory and a
-frontmatter schema for posts. None of it exists, and as far as this repository's history
-goes none of it ever shipped — the site says so itself on the About section ("No blog, but
-I do maintain a now page"). Thirty-seven lines of field reference for a feature that was
-never there is worse than nothing: it is the kind of thing someone builds against.
+- `kind` is **required**: `'work'` or `'personal'`. Both are listed everywhere; a personal project
+  is badged. There is no default, so a forgotten `kind` fails `generate-cards`.
+- `tags`: one or two labels from the closed vocabulary in `js/project-tags.js`, each used by at
+  least two projects.
+- `summary` (1–3 sentences, the card's text — vary the lengths) and `description` (the fuller
+  paragraph: meta description, feed, `llms.txt`) are both required.
+- `bg` feeds the detail-page hero and `og:image`; the card picture is a generated thumbnail
+  (`generate-thumbs` → `public/img/thumbs/`). `thumbCrop` anchors the crop, `thumb` supplies an
+  image for entries with no `bg`, `short` is the timeline clip name.
+- An off-site entry (`url` outside `projects/`, `lang: 'es'`) omits `bg`.
+- Newest first. Add a page with `npm run new-project -- file.md` (see [`project-template.md`](project-template.md)).
 
-Removed rather than marked deprecated, for the reason TODO.md gives about its own decisions
-log — a record that has quietly stopped being true argues against re-checking.
+## `data/publications.js`
+
+Edited directly; newest first. Each entry has `year`, `title`, `authors`, `venue` and an optional
+`url` (canonical publisher page, DOI where there is one). The whole
+list is rendered on `publications.html` and drawn as the waveform of the timeline's papers lane.
+The list is a closed record: the research career ended, and the About figure is this array's length.

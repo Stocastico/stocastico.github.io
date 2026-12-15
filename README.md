@@ -33,20 +33,26 @@ favicon and the manifest. CSS reads `var(--*)`; the globe's shaders and the Canv
 There is one palette and one theme (dark): no picker, no light/dark toggle — see CLAUDE.md for why.
 
 **Push to `main` deploys.** `.github/workflows/deploy.yml` runs both test suites, builds, and publishes
-to Pages. There is no release step — the deploy is the release.
+to Pages. There is no release step — the deploy is the release. Pull requests run both suites too.
+
+The homepage ships no framework and no ML runtime: the hero is Canvas2D, and Three.js (the globe)
+loads only on the travel page.
 
 ## Layout
 
 ```text
 ├── *.html              8 top-level pages (home, cv, projects, publications, travel, links, now, 404)
-├── projects/           13 project detail pages
-├── css/                styles.css (@layer, nesting, oklch) + self-hosted fonts.css
-├── js/                 ESM. main.js orchestrates; ui.js, animations.js, globe.js,
-│                       receptive-field.js, mnist-lab.js
-│                       are the behaviours
+├── projects/           13 project detail pages (two more projects live in their own repos)
+├── css/                styles.css (@layer, nesting, oklch), tv-intro.css, self-hosted fonts.css
+├── js/                 ESM. main.js is the small shared entry; page-sections.js, ui.js,
+│                       animations.js and the heavier behaviours (hero-grid, tv-intro,
+│                       cylinder-carousel, globe, sea-chart, mnist-lab, masonry)
+│                       load lazily, only on the pages that use them
 ├── data/               YAML sources of truth + their generated .js modules
 ├── scripts/            the generators (all support --help and --dry-run)
 ├── test/               static suite; test/e2e/ is the Playwright suite
+├── drafts/             Markdown and diagram sources for project pages (not deployed)
+├── now-archive/        one Markdown file per version of /now (not deployed)
 ├── public/             copied verbatim to dist/ (sitemap, robots, llms.txt, feed.xml, CNAME, icons)
 └── docs/               deeper reference + the CV and thesis PDFs
 ```
@@ -67,6 +73,7 @@ Edit the source on the left, run the command on the right. The drift tests will 
 | Colour palette | `data/palettes.yaml` | `generate-theme`, `generate-favicons`, `generate-thumbs`, then the social cards: `generate-og`, `generate-project-og`, `generate-mnist-og` |
 | The trained LeNet-5 | `npm run train-cnn` (slow) | `generate-lenet-weights`, `generate-mnist-og` |
 | Contact address | `js/contact.js` | `generate-cards` |
+| The `/now` page | `now.html` — **bump its "Last updated" date** (`npm run test:now` fails after 90 days) | `generate-feed`, `generate-llms`; CI archives the old version |
 | A new project page | a Markdown file | `npm run new-project -- file.md` |
 | Adding any HTML page | — | `generate-analytics`, `generate-speculation-rules`, then `generate-csp-meta` **last** |
 
@@ -85,7 +92,7 @@ Project frontmatter and supported Markdown: **[`docs/project-template.md`](docs/
 
 ## Scripts
 
-80+ npm scripts, but they fall into a few groups. **Every generator supports `--help` and `--dry-run`**,
+70+ npm scripts, but they fall into a few groups. **Every generator supports `--help` and `--dry-run`**,
 which is the authoritative reference for flags — this table is only a map.
 
 | Group | Scripts |
@@ -95,7 +102,7 @@ which is the authoritative reference for flags — this table is only a map.
 | Theme | `generate-theme`, `generate-favicons`, `generate-og`, `generate-project-og`, `generate-mnist-og` (the cards render in headless Chromium) |
 | SEO / metadata | `generate-sitemap`, `generate-llms`, `generate-feed`, `generate-project-jsonld`, `generate-csp-meta`, `generate-analytics`, `generate-speculation-rules` |
 | ML pipeline | `train-cnn`, `generate-lenet-weights` |
-| Maintenance | `check-links`, `screenshots`, `set-domain` |
+| Maintenance | `check-links`, `screenshots`, `set-domain`, `archive-now` |
 | Tests | `test`, `test:e2e`, `test:e2e:a11y`, `test:e2e:budget`, `test:contrast`, and a `test:*` shorthand per suite |
 
 A note that has bitten this repo twice: **a generator must never run when it is imported.** Two of them
@@ -106,7 +113,7 @@ all sit behind a main guard now, and `test/generator-main-guard.test.mjs` enforc
 
 ```bash
 npm test           # 1,200+ assertions, ~3s, no browser
-npm run test:e2e   # builds dist/, then drives real Chromium (~5 min)
+npm run test:e2e   # builds dist/, then drives real Chromium (~2-4 min)
 ```
 
 Two layers, deliberately. The fast one answers anything you can learn by reading a file — pure
@@ -128,7 +135,7 @@ your own machine first:
 
 ```bash
 git fetch origin
-git checkout <branch>          # e.g. redesign/montaggio-design-system
+git checkout <branch>
 npm install                    # first time, or after package.json changes
 
 npm run dev                    # http://localhost:5173 — live reload as you edit

@@ -109,7 +109,7 @@ data/cnn-samples.json Ten MNIST test digits, one per class, chosen by train-cnn
 data/thumbs-manifest.json  Generated — source hashes for public/img/thumbs/*.webp, the card frames (drift guard; not deployed)
 data/lenet-weights.js Generated ESM module — LENET (int8 weights + float32 biases) + loadModel(); imported only by the interactive page (do not edit manually)
 data/projects.js    Project entries — ESM. Each needs a required `kind: 'work' | 'personal'` (edit directly or via `npm run new-project`). Each also needs a `summary` (1–3 sentences, the card's text; vary the lengths or projects.html's masonry has nothing to stagger) besides the fuller `description` (page meta, feed, llms.txt)
-data/publications.js Publication entries — ESM (edit directly; `featured: true` surfaces a paper on the homepage). Run generate-cards after editing.
+data/publications.js Publication entries — ESM (edit directly; the full list is `publications.html` and the timeline's papers lane). Run generate-cards after editing.
 js/theme.js         Generated ESM module — active palette in hex/int/glvec forms (do not edit manually)
 scripts/            Generator scripts (new-project, generate-cv, generate-locations, generate-theme, generate-countries, generate-world-map, generate-unesco, generate-links, generate-cards, generate-og, generate-project-og, generate-mnist-og, generate-thumbs, train-cnn, generate-lenet-weights)
 scripts/lib/og-render.mjs  HTML → 1200×630 PNG in headless Chromium, shared by the three social-card generators (sharp/librsvg ignores @font-face)

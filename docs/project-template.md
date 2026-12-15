@@ -5,10 +5,11 @@
 #
 # Required:
 #   id:          kebab-case identifier, becomes the HTML filename
-#   kind:        work | personal. 'work' is professional or research work and
-#                is what the homepage shows; 'personal' is a side project — it
-#                gets a badge on its card and never appears on the homepage.
-#                No default: leaving it out fails the script.
+#   kind:        work | personal. 'work' is professional or research work;
+#                'personal' is a side project and gets a "Personal" badge on
+#                its card. Both are listed everywhere, newest first; only the
+#                exception is marked. No default: leaving it out fails the
+#                script.
 #   title:       Project title (quoted string)
 #   year:        Project year (quoted string)
 #   tags:        1–2 labels from the closed facet vocabulary (quoted string,
@@ -18,15 +19,23 @@
 #                Anything else is rejected by new-project.js. Why the list is
 #                closed is in the header of data/projects.js.
 #   bg:          Hero banner on the detail page, and its og:image unless `og`
-#                below overrides it. NOT a card background — project cards have
-#                carried no image since the artwork proved illegible under the
-#                body copy (see js/render-cards.js).
+#                below overrides it. The card's picture is a separate 640x360
+#                thumbnail made from it: after adding a project or changing a
+#                `bg`, run `npm run generate-thumbs`.
 #   summary:     One to three sentences: the text on the project card. Vary
 #                the length from the other projects' — projects.html packs the
 #                cards as masonry, and cards of one height have nothing to
 #                stagger. Over five lines at desktop width it gets cut.
 #   description: The fuller paragraph: the page's meta description, the Atom
 #                feed and llms.txt.
+#
+# Then, after the script has written the page and the data entry:
+#   npm run generate-thumbs && npm run generate-cards
+#   npm run generate-llms && npm run generate-feed
+#   npm run generate-analytics && npm run generate-speculation-rules
+#   npm run generate-project-jsonld && npm run generate-project-og
+#   npm run generate-csp-meta        # last: the CSP hashes the inline scripts
+#   npm test
 #
 # Optional:
 #   og:          "img/projects/my-og.png"
@@ -81,6 +90,5 @@ An architecture diagram goes in `drafts/diagrams/` as an SVG authored with
 !svg(drafts/diagrams/my-diagram.svg)
 
 Inline, because an external SVG is its own document and cannot read the page's
-custom properties — its colours have to be baked in, and baked colours are wrong
-for every palette but the one they were drawn in, including the light variant of
-that one.
+custom properties — its colours have to be baked in, and baked colours go wrong
+the day the palette changes.
