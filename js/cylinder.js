@@ -69,17 +69,6 @@ export function stripSpans({ width, step, offset, radius, focal, mode = 'tan', b
   return out;
 }
 
-/* Where the carousel comes to rest. `position` is in item units (2.0 = item 2
-   dead centre); `velocity` is items per frame-ish, and a flick moves the
-   target by up to 0.6 of an item so a quick throw lands on the next card
-   rather than falling back. A looping carousel (`wrap`) has no ends to clamp
-   to: the result is a whole number that the caller reduces modulo `count`. */
-export function snapTarget(position, velocity, count, wrap = false) {
-  const flick = Math.max(-1, Math.min(1, velocity)) * 0.6;
-  const target = Math.round(position + flick);
-  return wrap ? target : Math.max(0, Math.min(count - 1, target));
-}
-
 /* Where a release comes to rest: the nearest card to where the speed it was let
    go at would carry it (`tau` seconds' worth), never more than `maxJump` cards
    from here however hard it was thrown. */

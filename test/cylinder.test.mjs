@@ -7,7 +7,7 @@
    without a browser. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cylinderX, cylinderScale, stripSpans, snapTarget, MAX_ANGLE } from '../js/cylinder.js';
+import { cylinderX, cylinderScale, stripSpans, MAX_ANGLE } from '../js/cylinder.js';
 
 const R = 900;
 const F = 900;
@@ -74,15 +74,6 @@ test('a card entirely off the visible arc yields no strips', () => {
   assert.equal(spans.length, 0);
 });
 
-test('snapTarget rounds to the nearest item and lets a flick carry one more', () => {
-  assert.equal(snapTarget(2.4, 0, 10), 2);
-  assert.equal(snapTarget(2.6, 0, 10), 3);
-  assert.equal(snapTarget(2.4, 1.2, 10), 3); // flicked forward
-  assert.equal(snapTarget(2.6, -1.2, 10), 2); // flicked back
-  assert.equal(snapTarget(-3, 0, 10), 0); // clamped
-  assert.equal(snapTarget(99, 5, 10), 9);
-});
-
 /* The reference keeps its cards' width and its gaps almost unstretched while
    their height grows, which is the equidistant mapping (x = f·θ), not the
    rectilinear one (x = f·tan θ), whose side cards fatten. Both are offered so
@@ -108,12 +99,6 @@ test('stripSpans takes the mapping too and still tiles contiguously', () => {
   for (let i = 1; i < spans.length; i++) near(spans[i].dx, spans[i - 1].dx + spans[i - 1].dw);
   // linear mapping, f = R: a 4px strip is 4px wide on screen
   near(spans[10].dw, 4);
-});
-
-test('snapTarget wraps instead of clamping when the carousel loops', () => {
-  assert.equal(snapTarget(-3, 0, 10, true), -3);
-  assert.equal(snapTarget(12.4, 0, 10, true), 12);
-  assert.equal(snapTarget(12.4, 1.2, 10, true), 13);
 });
 
 /* Where a release settles: the nearest card to where its speed would carry it. */

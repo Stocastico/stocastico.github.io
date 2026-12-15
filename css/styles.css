@@ -5687,7 +5687,6 @@ a.edit-clip-body:focus-visible {
 .cmd-overlay::backdrop {
   background: rgb(var(--bg-rgb) / 0.75);
   backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
 }
 
 @keyframes cmd-fade-in {

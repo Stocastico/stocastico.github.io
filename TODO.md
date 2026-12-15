@@ -38,8 +38,8 @@ Written down after a sweep that mutated every generated artefact and ran the
 whole suite against each. Everything that could be closed cheaply was closed;
 these are what is left, with the reason.
 
-- **The dev/analysis scripts still run at import time.** `train-cnn.mjs`, the
-  `eval-*` and `diagnose-*` pair, `screenshots.mjs` and `ingest-digit-capture.mjs`
+- **The dev/analysis scripts still run at import time.** `train-cnn.mjs`,
+  `eval-real-digits.mjs`, `screenshots.mjs` and `ingest-digit-capture.mjs`
   have no main guard, and `test/generator-main-guard.test.mjs` deliberately
   excludes them: nothing imports them, they write to `.cache/` or to gitignored
   output, and `train-cnn` downloads MNIST on import — which is exactly why no

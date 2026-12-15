@@ -43,8 +43,7 @@ const SCRIPTS = path.join(ROOT, 'scripts');
    writes nothing, but would fire ~85 HTTP requests at third-party hosts if an
    import ran it, and "side effect" means more than "touched a file".
 
-   The dev-only analysis and training scripts (train-cnn, the eval-* and
-   diagnose-* pair, screenshots, ingest-digit-capture) are deliberately out of
+   The dev-only analysis and training scripts (train-cnn, eval-real-digits, screenshots, ingest-digit-capture) are deliberately out of
    scope: nothing imports them, they write to .cache/ or to gitignored output,
    and train-cnn downloads MNIST on import — which is precisely why no test
    should ever import it either. */
