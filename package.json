@@ -62,7 +62,6 @@
     "generate-og": "node scripts/generate-og.mjs",
     "generate-project-og": "node scripts/generate-project-og.mjs",
     "set-domain": "node scripts/set-domain.mjs",
-    "update-locations:ps": "powershell -ExecutionPolicy Bypass -File scripts/update-locations.ps1",
     "test:contrast": "node --test test/contrast.test.mjs",
     "test:new-project": "node --test test/new-project.test.js",
     "test:nav-parity": "node --test test/nav-parity.test.mjs",

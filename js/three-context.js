@@ -56,10 +56,6 @@ const _THREE_NPM = {
 let _current = _THREE_NPM;
 const _listeners = [];
 
-export function getTHREE() {
-  return _current;
-}
-
 /** Register a callback that runs immediately with the current THREE and
  *  again whenever the active THREE is swapped (for test mocking). */
 export function onChange(fn) {
