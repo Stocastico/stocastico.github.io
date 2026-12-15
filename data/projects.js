@@ -40,8 +40,8 @@
    nothing renders.
 
    `kind` has no default on purpose. 'work' is professional or research work;
-   'personal' is a side project, which gets a badge on its card and is kept off
-   the homepage entirely. Omitting the field fails `npm run generate-cards`
+   'personal' is a side project, which gets a badge on its card. Both kinds are
+   listed everywhere, newest first; only the exception is marked. Omitting the field fails `npm run generate-cards`
    rather than silently defaulting — see js/render-cards.js.
 
    `tags` is a **closed vocabulary** — the six facets in PROJECT_TAGS below,
@@ -57,7 +57,7 @@
    entry at a time.
 
    The newest project should appear first.
-   The homepage shows up to 3 'work' projects; projects.html shows everything.
+   The homepage carousel and projects.html both show every project.
    ============================================================ */
 
 /* The six facets themselves live in js/project-tags.js — js/render-cards.js
