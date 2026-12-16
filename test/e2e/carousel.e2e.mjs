@@ -105,6 +105,92 @@ describe('carousel: it is there, and it is not blank', () => {
   });
 });
 
+/* Where you are in the row, and how to move along it. The picture alone said
+   neither: nothing told a visitor there were fifteen projects or that the row
+   is dragged (review: "make the selected project and total clearly visible",
+   "a subtle hint that users can drag, swipe or use the arrow keys"). */
+describe('carousel: position and how to browse', () => {
+  const pad = (k) => String(k).padStart(2, '0');
+  const count = (page) => page.$eval(`${HOST} .cyl-count`, (el) => el.textContent.replace(/\s+/g, ' ').trim());
+
+  test('the counter shows the position and the total, and follows a move', async () => {
+    const { page } = await open(VIEWPORTS.desktop);
+    try {
+      const n = PROJECTS.length;
+      const shown = await page.$eval(`${HOST} .cyl-count [aria-hidden="true"]`, (el) => el.textContent.trim());
+      assert.equal(shown, `${pad(1)} / ${pad(n)}`);
+      await hold(page);
+      await page.click(`${HOST} .cyl-btn >> nth=1`);
+      await page.waitForFunction((t) => document.querySelector('#projects-carousel .cyl-count [aria-hidden="true"]').textContent.trim() === t,
+        `${pad(2)} / ${pad(n)}`);
+      /* A screen reader hears words, not "zero two slash fifteen". */
+      assert.match(await count(page), new RegExp(`Project 2 of ${n}`));
+      /* It loops, so left from the first is the last. */
+      await page.click(`${HOST} .cyl-btn >> nth=0`);
+      await page.click(`${HOST} .cyl-btn >> nth=0`);
+      await page.waitForFunction((t) => document.querySelector('#projects-carousel .cyl-count [aria-hidden="true"]').textContent.trim() === t,
+        `${pad(n)} / ${pad(n)}`);
+    } finally { await page.close(); }
+  });
+
+  test('the counter is read with the caption, as one announcement', async () => {
+    const { page } = await open(VIEWPORTS.desktop);
+    try {
+      const live = await page.$eval(`${HOST} .cyl-count`, (el) => el.closest('[aria-live]')?.className);
+      assert.equal(live, 'cyl-caption', 'the counter is outside the live caption');
+    } finally { await page.close(); }
+  });
+
+  test('a quiet hint says how to browse, in words that fit the device', async () => {
+    for (const [vp, want, not] of [[VIEWPORTS.desktop, /drag/i, /swipe/i], [VIEWPORTS.mobile, /swipe/i, /drag/i]]) {
+      const page = await newPage(browser, server, { viewport: vp, hasTouch: vp === VIEWPORTS.mobile, isMobile: vp === VIEWPORTS.mobile });
+      try {
+        await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
+        await page.waitForSelector(`${HOST}.cyl canvas`);
+        const h = await page.$eval(`${HOST} .cyl-hint`, (el) => {
+          const vis = [...el.children].filter((c) => getComputedStyle(c).display !== 'none').map((c) => c.textContent).join(' ');
+          const cs = getComputedStyle(el);
+          return { vis, hidden: el.getAttribute('aria-hidden'), size: parseFloat(cs.fontSize), color: cs.color, opacity: +cs.opacity };
+        });
+        assert.match(h.vis, want, `the hint at ${vp.width}px reads "${h.vis}"`);
+        assert.doesNotMatch(h.vis, not, `the hint at ${vp.width}px reads "${h.vis}"`);
+        assert.equal(h.hidden, 'true', 'the visible hint duplicates the described-by text; it should be hidden from AT');
+        assert.ok(h.size <= 14, `the hint is ${h.size}px: it should be quiet`);
+        assert.equal(h.opacity, 1, 'never de-emphasise text with opacity (CLAUDE.md); use a colour token');
+      } finally { await page.close(); }
+    }
+  });
+
+  test('the link and the buttons say what they do, and the arrow keys are announced', async () => {
+    const { page } = await open(VIEWPORTS.desktop);
+    try {
+      const r = await page.evaluate((h) => {
+        const a = document.querySelector(`${h} .cyl-open`);
+        const ids = (a.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
+        return {
+          desc: ids.map((id) => document.getElementById(id)?.textContent.trim()).join(' '),
+          label: a.getAttribute('aria-label'),
+          btns: [...document.querySelectorAll(`${h} .cyl-btn`)].map((b) => [b.getAttribute('aria-label'), b.title]),
+        };
+      }, HOST);
+      assert.match(r.desc, /arrow keys/i, `the link is described as "${r.desc}"`);
+      assert.match(r.label, /^Open /);
+      assert.deepEqual(r.btns, [['Previous project', 'Previous project'], ['Next project', 'Next project']]);
+    } finally { await page.close(); }
+  });
+
+  test('the hint fades once the visitor has browsed, like the edge cues', async () => {
+    const { page } = await open(VIEWPORTS.desktop);
+    try {
+      await hold(page);
+      await page.click(`${HOST} .cyl-btn >> nth=1`);
+      await page.waitForTimeout(900);
+      const o = await page.$eval(`${HOST} .cyl-hint`, (el) => +getComputedStyle(el).opacity);
+      assert.ok(o < 0.05, `the hint still shows after browsing (${o})`);
+    } finally { await page.close(); }
+  });
+});
+
 describe('carousel: flat in the middle, curved at the edges', () => {
   test('the picture is as tall at 20% and 80% as at the centre, and taller at the edge', async () => {
     const { page } = await open(VIEWPORTS.desktop);

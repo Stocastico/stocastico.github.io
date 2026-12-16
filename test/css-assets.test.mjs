@@ -31,7 +31,7 @@ const RUNTIME_VARS = new Set([
   '--track-rows',
   '--edit-rows',
   '--now-at',           //   and where the present is on it
-  '--years', '--cyl-h', '--project-hero-pos',            //   the ruler's span in years: one gridline each
+  '--years', '--cyl-h', '--cyl-hint-y', '--project-hero-pos',            //   the ruler's span in years: one gridline each
 ]);
 
 test('css: every var(--x) in styles.css resolves to a definition', () => {
@@ -473,4 +473,29 @@ test('css: every hand-written custom property is read somewhere', () => {
   const named = (v) => new RegExp(`['"\`]${v}['"\`]`).test(all);
   const dead = [...defined].filter((v) => !read.has(v) && !named(v));
   assert.deepEqual(dead, [], `defined, never read: ${dead.join(' ')}`);
+});
+
+/* The hero name on a phone flashed "Stefar / Masne" — the condensed line set
+   in a fallback twice as wide — for the ~150 ms before Archivo arrived. The
+   display role has its own @font-face with font-display: block over the same
+   file (one download), and --font-display asks for it first; chrome keeps
+   'Archivo' with swap so the nav is never blank. */
+test('fonts: the display face blocks, chrome swaps, and both are the one Archivo file', () => {
+  const fonts = fs.readFileSync(path.join(ROOT, 'css/fonts.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const faces = [...fonts.matchAll(/@font-face\s*\{([^}]*)\}/g)].map((m) => m[1]);
+  const face = (family) => faces.find((f) => new RegExp(`font-family:\\s*'${family}'`).test(f));
+  const display = face('Archivo Display');
+  const ui = face('Archivo');
+  assert.ok(display, "no @font-face for 'Archivo Display'");
+  assert.ok(ui, "no @font-face for 'Archivo'");
+  assert.match(display, /font-display:\s*block/, 'the display face must block, not swap');
+  assert.match(ui, /font-display:\s*swap/, 'chrome must swap: the nav should never be blank');
+  const src = (f) => f.match(/src:\s*url\(([^)]+)\)/)[1];
+  assert.equal(src(display), src(ui), 'the two must name the same file, or it is downloaded twice');
+  for (const d of ['font-weight', 'font-stretch', 'unicode-range']) {
+    assert.equal(display.match(new RegExp(`${d}:[^;]+`))[0], ui.match(new RegExp(`${d}:[^;]+`))[0], `${d} differs between the two faces`);
+  }
+  const css = fs.readFileSync(path.join(ROOT, 'css/styles.css'), 'utf8');
+  assert.match(css, /--font-display:\s*'Archivo Display',\s*'Archivo'/, "--font-display must ask for 'Archivo Display' first");
+  assert.match(css, /--font-ui:\s*'Archivo',/, "--font-ui must stay on the swapping 'Archivo'");
 });
