@@ -39,6 +39,8 @@ const CARD_RADIUS = 16;
 const DRAG_SLOP = 6;
 const TAU = 0.22; // s: the reference's easing, 99% of a move in about a second
 const IDLE_MS = 110; // after the last wheel event, the carousel settles
+let uid = 0; // one id per carousel, for the link's keyboard description
+const HINT_BAND = 48; // px under the centre card the browse hint needs to sit in the picture
 const AUTOPLAY_MS = 7000; // the reference advances every 7 s
 const CURVE_ROOM = 250; // px of curved width at which the full edgeScale is reached
 const DEFAULTS = { edgeScale: 1.35, edgeAngle: 0.55, dim: 0.6, cardFrac: 0.67, wall: false, autoplay: false };
@@ -175,18 +177,24 @@ export class CylinderCarousel {
     r.setAttribute('role', 'region');
     r.setAttribute('aria-roledescription', 'carousel');
     r.setAttribute('aria-label', 'Projects');
+    /* The keyboard hint is said to a screen reader by the link it applies to
+       (aria-describedby); the visible hint beside it is the same words for
+       the eye, so it is hidden from AT rather than read twice. */
+    const keys = `cyl-keys-${++uid}`;
     r.innerHTML = `
       <canvas class="cyl-canvas" aria-hidden="true"></canvas>
       <div class="cyl-cues" aria-hidden="true">
         <svg class="cyl-cue cyl-cue--prev" viewBox="0 0 16 40" focusable="false"><path d="M14 2 2 20 14 38"/></svg>
         <svg class="cyl-cue cyl-cue--next" viewBox="0 0 16 40" focusable="false"><path d="M2 2 14 20 2 38"/></svg>
       </div>
-      <a class="cyl-open" draggable="false"></a>
+      <a class="cyl-open" draggable="false" aria-describedby="${keys}"></a>
       <div class="cyl-bar">
-        <button class="cyl-btn" type="button" aria-label="Previous project">←</button>
-        <div class="cyl-caption" aria-live="polite"><strong class="cyl-title"></strong><span class="cyl-meta"></span></div>
-        <button class="cyl-btn" type="button" aria-label="Next project">→</button>
-      </div>`;
+        <button class="cyl-btn" type="button" aria-label="Previous project" title="Previous project">←</button>
+        <div class="cyl-caption" aria-live="polite"><span class="cyl-count"><span class="visually-hidden"></span><span aria-hidden="true"></span></span><strong class="cyl-title"></strong><span class="cyl-meta"></span></div>
+        <button class="cyl-btn" type="button" aria-label="Next project" title="Next project">→</button>
+      </div>
+      <p class="cyl-hint" aria-hidden="true"><span class="cyl-hint-fine">Drag, or use ← → to browse</span><span class="cyl-hint-coarse">Swipe to browse</span></p>
+      <span class="visually-hidden" id="${keys}">Use the left and right arrow keys to move between projects.</span>`;
     this.canvas = r.querySelector('.cyl-canvas');
     this.ctx = this.canvas.getContext('2d');
     this.link = r.querySelector('.cyl-open');
@@ -195,6 +203,10 @@ export class CylinderCarousel {
     this.next = r.querySelectorAll('.cyl-btn')[1];
     this.title = r.querySelector('.cyl-title');
     this.meta = r.querySelector('.cyl-meta');
+    this.hint = r.querySelector('.cyl-hint');
+    const [countSr, countShown] = r.querySelector('.cyl-count').children;
+    this.countSr = countSr;
+    this.countShown = countShown;
   }
 
   _on(el, type, fn, opts) {
@@ -272,13 +284,25 @@ export class CylinderCarousel {
     // caption fit under it. The curve's room changes with the card, so it
     // converges in a couple of passes rather than one.
     const ceiling = parseFloat(getComputedStyle(this.root).maxHeight);
-    if (Number.isFinite(ceiling)) {
-      const room = ceiling - this.bar.offsetHeight - 16;
+    /* The browse hint sits in the band the curve leaves empty under the flat
+       centre card when that band is tall enough for it (a desktop: about a
+       hundred pixels), so it costs the picture nothing; where the curve has
+       faded out (a phone) it drops into the flow under the caption. */
+    const fits = (hint) => {
+      if (!Number.isFinite(ceiling)) return;
+      const room = ceiling - this.bar.offsetHeight - (hint ? this.hint.offsetHeight : 0) - 16;
       for (let i = 0; i < 4 && this.H > room && room > 120; i++) {
         cw = (cw * (room - 32)) / (this.H - 32);
         this._fit(cw);
       }
-    }
+    };
+    this._barH = this.bar.offsetHeight;
+    fits(false);
+    const band = (this.H - this.cardH) / 2;
+    const over = band >= HINT_BAND;
+    if (!over) fits(true);
+    this.root.classList.toggle('cyl--hint-over', over);
+    this.root.style.setProperty('--cyl-hint-y', `${Math.round(this.H / 2 + this.cardH / 2 + Math.min(24, band / 3))}px`);
     this.canvas.width = Math.round(W * this.dpr);
     this.canvas.height = Math.round(this.H * this.dpr);
     this.canvas.style.height = `${this.H}px`;
@@ -456,6 +480,16 @@ export class CylinderCarousel {
       this.link.setAttribute('aria-label', `Open ${it.title}`);
       this.title.textContent = it.title;
       this.meta.textContent = `${it.kind === 'personal' ? 'Personal' : 'Work'} · ${it.year}`;
+      /* "04 / 15" for the eye, "Project 4 of 15" for the ear: read out as
+         digits and a slash it would be "zero four slash fifteen". */
+      const k = mod(j, this.n) + 1;
+      const w = Math.max(2, String(this.n).length);
+      this.countShown.textContent = `${String(k).padStart(w, '0')} / ${String(this.n).padStart(w, '0')}`;
+      this.countSr.textContent = `Project ${k} of ${this.n}: `;
+      /* The caption's height is part of the fit: the first layout measured it
+         empty, and a pinned host at its max-height does not resize when its
+         content grows, so the observer would never say. Refit if it moved. */
+      if (this._barH !== undefined && this.bar.offsetHeight !== this._barH) requestAnimationFrame(() => this._layout());
     }
   }
 

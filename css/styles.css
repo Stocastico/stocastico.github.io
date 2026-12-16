@@ -3891,6 +3891,60 @@ a.edit-clip-body:focus-visible {
   font-size: 0.9rem;
 }
 
+/* Where you are in the row: "04 / 15", data, so the mono. The caption is the
+   live region, and a visually-hidden "Project 4 of 15:" rides in it, so a
+   screen reader hears the position with the title rather than the digits. */
+.cyl-count {
+  margin-bottom: 0.2rem;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+/* How to browse, said once and quietly under the caption: "Drag, or use
+   ← → to browse" with a mouse, "Swipe to browse" on a touch screen. Muted
+   colour, never opacity, at rest (CLAUDE.md); gone, like the edge cues, once
+   the visitor has moved off the first card. The words for a screen reader
+   are on the link (aria-describedby), so this one is aria-hidden. */
+.cyl-hint {
+  margin: 0;
+  padding: 0.35rem var(--gutter) 0;
+  font-family: var(--font-ui);
+  font-size: 0.8rem;
+  text-align: center;
+  color: var(--text-muted);
+  transition: opacity 0.5s ease;
+}
+
+.cyl--browsed .cyl-hint {
+  opacity: 0;
+}
+
+/* On a desktop the hint is laid in the empty band under the flat centre card
+   (js/cylinder-carousel.js sets the class and the y), so the picture keeps
+   its size. pointer-events: none — a drag that starts on it is the carousel's. */
+.cyl--hint-over .cyl-hint {
+  position: absolute;
+  inset: var(--cyl-hint-y) 0 auto;
+  margin: 0;
+  pointer-events: none;
+}
+
+.cyl-hint-coarse {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .cyl-hint-fine {
+    display: none;
+  }
+
+  .cyl-hint-coarse {
+    display: inline;
+  }
+}
+
 .cyl-btn {
   flex: none;
   width: 40px;
