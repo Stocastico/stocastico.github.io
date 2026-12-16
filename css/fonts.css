@@ -29,6 +29,32 @@
   unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC,U+2192,U+2212;
 }
 
+/* The same file again, as the display face, with font-display: block.
+
+   Set condensed (62%) the display lines — the hero name above all — have no
+   fallback that looks like them: on a phone the system sans is about twice
+   as wide, so with `swap` the first frame showed "Stefar / Masne" running off
+   the screen for the ~150 ms before Archivo arrived (slow 4G, measured), and
+   then the name changed type in place. `block` keeps those lines invisible
+   for that moment instead, in a box that is already the right size, so the
+   first frame a visitor sees the name in is the right one. The file is
+   preloaded at the top of every page, so the wait is the font's own download
+   and no longer; if it never comes the block period ends (3 s) and the next
+   face in --font-display takes over.
+
+   Chrome stays on 'Archivo' with `swap`: at normal width the fallback looks
+   close enough, and the nav should never be blank. Same URL, so the browser
+   fetches the file once (test/e2e/content.e2e.mjs counts the requests). */
+@font-face {
+  font-family: 'Archivo Display';
+  font-style: normal;
+  font-display: block;
+  font-weight: 300 800;
+  font-stretch: 62% 125%;
+  src: url(../fonts/archivo-latin-wdth-wght-normal.woff2) format('woff2-variations');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC,U+2192,U+2212;
+}
+
 /* Self-hosted Source Serif 4 (latin, variable weight 400-700, roman + italic).
 
    The prose face. Replaces Inter, which was four static weights (96 KB) and

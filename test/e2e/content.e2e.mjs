@@ -993,7 +993,29 @@ describe('type roles: chrome is never set in the prose face', () => {
     '.cv-back-link', '.section-tag', '.hero-location', '.stat-item', '.contact-card',
     '.wm-legend-item', '.gl-item', '.post-meta', '.unesco-name', '.post h2', '.post h3',
   ].join(', ');
-  const FACES = ['Archivo', 'JetBrains Mono', 'Source Serif 4'];
+  /* 'Archivo Display' is not a fourth face: it is the Archivo file under a
+     second @font-face with font-display: block, for the condensed display
+     lines (css/fonts.css). */
+  const FACES = ['Archivo', 'Archivo Display', 'JetBrains Mono', 'Source Serif 4'];
+
+  /* The two Archivo faces name one URL, so the file has to arrive once: a
+     second download would cost a phone 71 KB to fix a 150 ms flash. And the
+     hero name has to be asking for the blocking one, or the flash is back. */
+  test('the display face is one download, and the hero name is set in it', async () => {
+    const page = await newPage(browser, server, { viewport: VIEWPORTS.mobile });
+    try {
+      const archivo = [];
+      page.on('request', (r) => { if (/archivo/i.test(r.url())) archivo.push(r.url()); });
+      await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
+      assert.equal(archivo.length, 1, `Archivo requested ${archivo.length} times: ${archivo.join(', ')}`);
+      const r = await page.$eval('.hero-name', (h) => ({
+        first: getComputedStyle(h).fontFamily.split(',')[0].replace(/["']/g, '').trim(),
+        loaded: document.fonts.check(`800 extra-condensed 40px "Archivo Display"`),
+      }));
+      assert.equal(r.first, 'Archivo Display');
+      assert.ok(r.loaded, 'the display face never loaded');
+    } finally { await page.close(); }
+  });
 
   test('chrome is Archivo or mono, code and keys are mono, and nothing asks for a face the site does not load', async () => {
     const bad = [];

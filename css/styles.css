@@ -99,7 +99,10 @@
      Display and UI hold the same family deliberately; they answer different
      questions, so either can be swapped at one line. */
   --font-prose: 'Source Serif 4', Georgia, 'Times New Roman', serif;
-  --font-display: 'Archivo', 'Arial Narrow', system-ui, sans-serif;
+  /* 'Archivo Display' is the same file as 'Archivo' with font-display: block
+     (css/fonts.css): a condensed line in a wide fallback is worse than a
+     blank one for the moment the font takes to arrive. */
+  --font-display: 'Archivo Display', 'Archivo', 'Arial Narrow', system-ui, sans-serif;
   --font-ui: 'Archivo', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
