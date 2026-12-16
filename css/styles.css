@@ -2470,7 +2470,9 @@ body::before {
   top: calc(var(--clip-row) * (var(--clip-h) + 3px));
   width: calc(var(--clip-len) * 1% - 2px);
   height: var(--clip-h);
-  container-type: inline-size;
+  /* Both sizes are set above, so the clip can be queried on its height too:
+     the years line needs a clip tall enough for three lines. */
+  container-type: size;
 }
 
 /* A one-year clip is ~38px wide on a desktop: room for a colour, not a word.
@@ -2479,6 +2481,35 @@ body::before {
 @container (max-width: 120px) {
   .edit-clip-meta {
     display: none;
+  }
+}
+
+/* The years are screen-reader only by default (the ruler carries them), and a
+   visible line only on work and study clips with room for them — wide, and
+   tall enough for three lines below a possibly two-line name (the full-screen
+   timeline on a desktop; not the ~38px clips of the whole-edit layout, where
+   it would be cut through): those are the clips a reader scans for company,
+   role and dates. */
+.edit-clip-years {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@container (min-width: 120px) and (min-height: 100px) {
+  .edit-lane:is([data-lane='work'], [data-lane='study']) .edit-clip-years {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+    margin-top: 0.2rem;
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
   }
 }
 
@@ -2529,8 +2560,9 @@ body::before {
 }
 
 .edit-clip-meta {
+  margin-top: 0.1rem;
   font-size: 0.7rem;
-  font-weight: 400;
+  font-weight: 500;
 }
 
 a.edit-clip-body:hover {
@@ -2846,8 +2878,28 @@ a.edit-clip-body:focus-visible {
       line-height: 1.15;
     }
 
+    /* The company, a step up: on a work clip it is the name being scanned
+       for. Project names stay at the size their two-line wrap was fitted to. */
+    .edit-lane:is([data-lane='work'], [data-lane='study']) .edit-clip-title {
+      font-size: clamp(1rem, 1.3vw, 1.4rem);
+    }
+
     .edit-clip-meta {
-      font-size: clamp(0.8rem, 0.95vw, 0.95rem);
+      margin-top: 0.2rem;
+      font-size: clamp(0.85rem, 1vw, 1rem);
+    }
+
+    .edit-lane:is([data-lane='work'], [data-lane='study']) .edit-clip-years {
+      margin-top: 0.5rem;
+      font-size: clamp(0.75rem, 0.85vw, 0.85rem);
+    }
+
+    /* Names start at the top of the clip, as an editor labels one, rather
+       than in its middle: a one-line and a two-line name then share a line
+       and the eye can run along the lane. */
+    .edit-clip-body {
+      justify-content: flex-start;
+      padding: calc(3px + 0.65rem) 0.75rem 0;
     }
 
     /* Keyboard focus anywhere in the edit: back to the whole-edit layout. */

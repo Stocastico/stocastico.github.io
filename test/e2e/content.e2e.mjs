@@ -1700,3 +1700,43 @@ describe('TV intro', () => {
     });
   }
 });
+
+/* Company, role and dates, scannable. Full screen, a work clip is ~118px tall,
+   and its label used to float in the vertical middle — so a one-line name and
+   a two-line one sat at different heights and the eye could not run along a
+   lane — and its years were screen-reader only. Now: the dates are a visible
+   line on every work and study clip that has the room, and every name in a
+   lane starts on the same line. */
+describe('career timeline: company, role and dates scan', () => {
+  test('full screen: dates visible on work clips, names aligned across a lane', async () => {
+    const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop });
+    try {
+      await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
+      const pin = await page.$eval('.edit-pin', (el) => ({ top: el.getBoundingClientRect().top + scrollY, h: el.offsetHeight }));
+      await page.evaluate((to) => window.scrollTo({ top: to, behavior: 'instant' }), pin.top + (pin.h - 900) * 0.9);
+      await page.waitForTimeout(250);
+      const s = await page.evaluate(() => {
+        const onScreen = (r) => r.width > 0 && r.left >= 0 && r.right <= innerWidth;
+        const lane = (k) => [...document.querySelectorAll(`.edit-lane[data-lane="${k}"] .edit-clip`)]
+          .filter((c) => onScreen(c.getBoundingClientRect()) && c.getBoundingClientRect().width >= 120);
+        const years = lane('work').map((c) => {
+          const y = c.querySelector('.edit-clip-years');
+          const r = y.getBoundingClientRect();
+          const box = c.getBoundingClientRect();
+          return { text: y.textContent.replace(/^, /, ''), w: r.width, inside: r.bottom <= box.bottom && r.top >= box.top, mono: /Mono/.test(getComputedStyle(y).fontFamily) };
+        });
+        const tops = (k) => lane(k).map((c) => Math.round(c.querySelector('.edit-clip-title').getBoundingClientRect().top - c.getBoundingClientRect().top));
+        return { years, work: tops('work'), projects: tops('projects') };
+      });
+      assert.ok(s.years.length >= 2, `only ${s.years.length} work clips on screen`);
+      for (const y of s.years) {
+        assert.ok(y.w > 20 && y.inside, `"${y.text}" is not visible inside its clip`);
+        assert.ok(y.mono, `"${y.text}" should be set in the mono face, as data`);
+      }
+      for (const k of ['work', 'projects']) {
+        const t = s[k];
+        assert.ok(Math.max(...t) - Math.min(...t) <= 1, `${k} names start at different heights: ${t.join(', ')}`);
+      }
+    } finally { await page.close(); }
+  });
+});

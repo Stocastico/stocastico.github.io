@@ -211,7 +211,9 @@ export function careerEditLines({ career, education, places, projects, timelineP
     const style = `${pos(item)}; --clip-row: ${row}`;
     const inner = `<span class="edit-clip-title">${escapeHtml(item.title)}</span>`
       + (item.meta ? `<span class="edit-clip-meta">${escapeHtml(item.meta)}</span>` : '')
-      + `<span class="visually-hidden">, ${escapeHtml(item.years)}</span>`;
+      /* The years: a visible line where the clip has room (css/styles.css),
+         and the end of the sentence a screen reader hears either way. */
+      + `<span class="edit-clip-years"><span class="visually-hidden">, </span>${escapeHtml(item.years)}</span>`;
     const body = href
       ? `<a class="edit-clip-body" href="${escapeHtml(href)}" title="${escapeHtml(item.label)}">${inner}</a>`
       : `<span class="edit-clip-body" title="${escapeHtml(item.label)}">${inner}</span>`;

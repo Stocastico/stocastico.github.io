@@ -228,3 +228,20 @@ test('the edit ends in a short empty stretch after the present, with the playhea
   }
   assert.doesNotMatch(html, /edit-playhead/, 'the fixed playhead at the window edge is back');
 });
+
+/* Company, role, dates: the three things a reader scans a work clip for. The
+   years used to be screen-reader only, so the dates had to be read off the
+   ruler; they are a line of their own now (shown where a clip has room, see
+   css/styles.css), and the screen-reader sentence is unchanged — ", 2018 – 2022". */
+test('careerEditLines: every clip carries its years as a line of its own', () => {
+  const html = careerEditLines(DATA).join('\n');
+  const clips = html.match(/<li class="edit-clip[^"]*"[\s\S]*?<\/li>/g);
+  assert.ok(clips.length > 10);
+  for (const c of clips) {
+    const m = c.match(/<span class="edit-clip-years"><span class="visually-hidden">, <\/span>([^<]+)<\/span>/);
+    assert.ok(m, `no .edit-clip-years in ${c.slice(0, 160)}`);
+    assert.match(m[1], /^\d{4}( – (\d{4}|present))?$/, `odd years "${m[1]}"`);
+  }
+  const vicomtech = clips.find((c) => c.includes('>Vicomtech<'));
+  assert.ok(vicomtech.includes('>2018 – 2022</span>'), 'Vicomtech should read 2018 – 2022');
+});
