@@ -4419,6 +4419,10 @@ a.edit-clip-body:focus-visible {
   display: grid;
   grid-template-columns: 11rem minmax(0, 1fr);
   gap: 2.5rem;
+  /* The years sit on the role's baseline, so the eye reads one line across:
+     "2024 – present  Senior AI Engineer". Top-aligned, the mono years floated
+     ~10px above the condensed title next to them. */
+  align-items: first baseline;
   padding: 2rem 0 2rem 1.5rem;
   border-bottom: 1px solid var(--border);
 
@@ -4438,7 +4442,8 @@ a.edit-clip-body:focus-visible {
 .cv-years {
   display: block;
   font-family: var(--font-mono);
-  font-size: 0.95rem;
+  font-size: 1rem;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--text);
 }
@@ -4462,9 +4467,9 @@ a.edit-clip-body:focus-visible {
 }
 
 .cv-org {
-  margin: 0.35rem 0 0;
+  margin: 0.5rem 0 0;
   font-family: var(--font-ui);
-  font-size: 1rem;
+  font-size: 1.125rem;
   font-weight: 600;
   color: var(--text);
 }
@@ -4477,7 +4482,7 @@ a.edit-clip-body:focus-visible {
 }
 
 .cv-desc {
-  margin: 1rem 0 0;
+  margin: 1.25rem 0 0;
   max-width: 68ch;
   font-family: var(--font-prose);
   font-size: 1rem;
