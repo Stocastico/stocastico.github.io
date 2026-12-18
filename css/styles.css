@@ -442,7 +442,8 @@ figcaption {
    to the top of the document and scrolls away with it, while the fixed
    reading-progress bar takes over the same edge. Decorative, so it is a
    pseudo-element and never reaches the accessibility tree. */
-body::before {
+body::before,
+.site-footer::before {
   content: '';
   position: absolute;
   top: 0;
@@ -4195,6 +4196,18 @@ a.edit-clip-body:focus-visible {
   white-space: nowrap;
 }
 
+/* The address is the section's one action, so on anything wider than a phone
+   it is set as the headline of the card: display face, condensed, big. The
+   button is still the same button; only its type changes. */
+@media (min-width: 761px) {
+  .contact-card--email .contact-copy {
+    font-family: var(--font-display);
+    font-stretch: 62%;
+    font-weight: 800;
+    font-size: clamp(2.25rem, 5vw, 4rem);
+  }
+}
+
 /* Must sit AFTER the .contact-email-text rule above, not up with the
    .contact-value copy of it — the two have equal specificity, so source order
    is the whole argument. When this lived earlier in the file the nowrap won at
@@ -4296,12 +4309,18 @@ a.edit-clip-body:focus-visible {
 /* ─── 15. Footer ────────────────────────────────────────── */
 /* Chrome, so the UI face (#190) — it was the last chrome set in the prose serif. */
 .site-footer {
+  position: relative;
   padding-block: 2rem;
-  border-top: 1px solid var(--border);
   /* Left, like every section above it: the page's one left edge (#194). */
   font-family: var(--font-ui);
   font-size: 0.8rem;
   color: var(--text-faint);
+}
+
+/* The page opens on the colour-bar strip (shared rule with body::before); it
+   closes on the same seven bars, thinner. */
+.site-footer::before {
+  height: 3px;
 }
 
 .site-footer a {

@@ -528,6 +528,14 @@ if (typeof document !== 'undefined') {
       });
   }
 
+  /* 404 only: the colour bars change channel on 1-7 (js/no-signal.js). */
+  const errorBars = document.querySelector('.error-bars');
+  if (errorBars) {
+    import('./no-signal.js').then(({ initNoSignal }) => {
+      _pushTeardown(initNoSignal(errorBars, { reduced: prefersReducedMotion() }));
+    });
+  }
+
   initLifecycleCleanup(_disposables);
 
   });

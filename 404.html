@@ -87,12 +87,20 @@
       max-height: 40vh;
       border-radius: var(--r-md);
       overflow: hidden;
-      background: linear-gradient(90deg,
-        var(--text) 0 14.286%, var(--accent) 0 28.571%, var(--accent2) 0 42.857%,
-        var(--pin-lived) 0 57.143%, var(--pin-holiday) 0 71.429%,
-        var(--pin-current) 0 85.714%, var(--pin-worktrip) 0 100%);
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
       margin-bottom: 2.5rem;
     }
+
+    /* One element per bar so the Easter egg (js/no-signal.js: press 1-7)
+       can tear them separately. */
+    .error-col { background: var(--text); cursor: pointer; }
+    .error-col:nth-child(2) { background: var(--accent); }
+    .error-col:nth-child(3) { background: var(--accent2); }
+    .error-col:nth-child(4) { background: var(--pin-lived); }
+    .error-col:nth-child(5) { background: var(--pin-holiday); }
+    .error-col:nth-child(6) { background: var(--pin-current); }
+    .error-col:nth-child(7) { background: var(--pin-worktrip); }
 
     .error-code {
       position: absolute;
@@ -171,7 +179,7 @@
   </nav>
 
   <main id="error-content" class="error-page">
-    <div class="error-bars" aria-hidden="true"><span class="error-code">404</span></div>
+    <div class="error-bars" aria-hidden="true"><span class="error-col"></span><span class="error-col"></span><span class="error-col"></span><span class="error-col"></span><span class="error-col"></span><span class="error-col"></span><span class="error-col"></span><span class="error-code">404</span></div>
     <h1 class="error-title">Page not found</h1>
     <p class="error-desc">
       The page you're looking for doesn't exist or has been moved.
