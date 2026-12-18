@@ -4032,6 +4032,10 @@ a.edit-clip-body:focus-visible {
    centred 760px column under a left-aligned "Let's talk", the one place on
    the page where the text changed axis. Size comes from the body, like every
    other section intro — see the note on .section-subtitle. */
+.contact-wrap {
+  max-width: 880px;
+}
+
 .contact-lead {
   color: var(--text-muted);
   margin-bottom: 2.5rem;
