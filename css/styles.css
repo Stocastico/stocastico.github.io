@@ -3694,6 +3694,40 @@ a.edit-clip-body:focus-visible {
   pointer-events: none;
 }
 
+.project-hero--compact {
+  /* A title strip, not a poster: the MNIST page wants its drawing canvas on
+     the first screen of a 1280x720 window (A4). */
+  min-height: 0;
+  padding: calc(var(--nav-h) + 0.75rem) var(--gap) 1rem;
+}
+
+.project-hero.project-hero--compact .project-hero__inner {
+  gap: 0.25rem;
+}
+
+.project-hero.project-hero--compact .post-back-row {
+  margin: 0;
+}
+
+.project-hero.project-hero--compact .project-detail__title {
+  font-size: clamp(1.5rem, 3.2vw, 2.25rem);
+  line-height: 1.1;
+}
+
+/* The article under a compact hero starts close to it, and the lab sits right
+   under the lead: tighter than prose, because the widget is the point. */
+.project-hero.project-hero--compact + .post {
+  padding-top: 1.25rem;
+}
+
+.project-hero.project-hero--compact + .post .post-lead {
+  margin-bottom: 0;
+}
+
+.project-hero.project-hero--compact + .post .mnist-lab {
+  margin-top: 1rem;
+}
+
 .project-hero__overlay {
   position: absolute;
   inset: 0;
@@ -5740,6 +5774,18 @@ a.edit-clip-body:focus-visible {
 
   .mnist-layer__canvas {
     height: 76px;
+  }
+}
+
+/* A short desktop window (a laptop with browser chrome): shrink the drawing
+   surface so it is still fully on the first screen (A4). */
+@media (min-width: 761px) and (max-height: 800px) {
+  .mnist-lab__stage {
+    grid-template-columns: 250px minmax(0, 520px);
+  }
+
+  .project-hero.project-hero--compact + .post .mnist-lab__heading {
+    margin-bottom: 0;
   }
 }
 

@@ -179,3 +179,22 @@ describe('mnist lab', () => {
     } finally { await page.close(); }
   });
 });
+
+/* A4: the demo comes before the explanation. On a desktop window the drawing
+   canvas must be fully on screen on arrival — no scrolling to find it. */
+describe('mnist: the demo is on the first screen', () => {
+  for (const [w, h] of [[1440, 900], [1280, 720]]) {
+    test(`canvas fully visible at ${w}x${h} without scrolling`, async () => {
+      const page = await newPage(browser, server, { viewport: { width: w, height: h } });
+      try {
+        await page.goto(server.base + LAB, { waitUntil: 'networkidle' });
+        const r = await page.$eval('[data-mnist="draw"]', (c) => {
+          const b = c.getBoundingClientRect();
+          return { top: b.top, bottom: b.bottom, vh: innerHeight };
+        });
+        assert.ok(r.top >= 0 && r.bottom <= r.vh,
+          `canvas spans ${Math.round(r.top)}–${Math.round(r.bottom)}px in a ${r.vh}px window`);
+      } finally { await page.close(); }
+    });
+  }
+});
