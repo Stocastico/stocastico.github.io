@@ -499,3 +499,16 @@ test('fonts: the display face blocks, chrome swaps, and both are the one Archivo
   assert.match(css, /--font-display:\s*'Archivo Display',\s*'Archivo'/, "--font-display must ask for 'Archivo Display' first");
   assert.match(css, /--font-ui:\s*'Archivo',/, "--font-ui must stay on the swapping 'Archivo'");
 });
+
+/* BrandIA's footer put two `.sub` lines on the same baseline, one anchored
+   left and one right; together they are wider than the box and overlapped in
+   the middle. Each footer line now sits on its own baseline. */
+test('brand-stadium diagram footer: one .sub line per baseline', () => {
+  for (const rel of ['projects/brand-stadium.html', 'drafts/diagrams/brand-stadium-pipeline.svg']) {
+    const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+    const footer = src.split('production / validation footer')[1].split('</svg>')[0];
+    const ys = [...footer.matchAll(/<text [^>]*y="(\d+)"[^>]*class="sub"/g)].map((m) => m[1]);
+    assert.ok(ys.length >= 2, `${rel}: footer lost its .sub lines`);
+    assert.equal(new Set(ys).size, ys.length, `${rel}: two .sub lines share a baseline (${ys})`);
+  }
+});
