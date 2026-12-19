@@ -512,3 +512,13 @@ test('brand-stadium diagram footer: one .sub line per baseline', () => {
     assert.equal(new Set(ys).size, ys.length, `${rel}: two .sub lines share a baseline (${ys})`);
   }
 });
+
+/* The ⌘K chip sat 0.5rem from "Contact" and read as part of the link list.
+   It keeps real air (>= 1.25rem) and a hairline divider in --border. */
+test('⌘K chip is separated from the nav links', () => {
+  const css = fs.readFileSync(path.join(ROOT, 'css', 'styles.css'), 'utf8');
+  const rule = css.match(/\.cmd-trigger-hint \{\s*display: inline-flex;[\s\S]*?\n  \}/)[0];
+  const ml = parseFloat(rule.match(/margin-left:\s*([\d.]+)rem/)[1]);
+  assert.ok(ml >= 1.25, `chip margin-left is ${ml}rem, want >= 1.25rem`);
+  assert.match(css, /\.cmd-trigger-hint::before\s*\{[^}]*var\(--border\)/, 'divider missing');
+});

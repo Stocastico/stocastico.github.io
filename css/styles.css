@@ -6002,9 +6002,21 @@ a.edit-clip-body:focus-visible {
     border: 1px solid var(--border);
     border-radius: var(--r-sm);
     padding: 0.1em 0.45em;
-    margin-left: 0.5rem;
+    margin-left: 1.25rem;
+    position: relative;
     cursor: pointer;
     transition: border-color var(--t-fast), color var(--t-fast);
+  }
+
+  /* Hairline divider: the chip is a tool, not a ninth link. */
+  .cmd-trigger-hint::before {
+    content: '';
+    position: absolute;
+    left: -0.75rem;
+    top: 50%;
+    height: 1.25rem;
+    border-left: 1px solid var(--border);
+    transform: translateY(-50%);
   }
 
   .cmd-trigger-hint:hover {
