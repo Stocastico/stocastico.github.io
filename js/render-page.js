@@ -237,24 +237,22 @@ export function unescoTotalLines(data) {
    generator and its drift test can agree on one instant, and so a test can ask
    what this renders in 2031 without waiting.
 
-   On the suffixes: publications takes no "+" because the list is a closed
-   record (see TODO.md — Stefano no longer publishes, so 37 is the number, not
-   a floor) and an exact count is the stronger claim. Years keeps its "+"
-   because it is a floor that stays true until the next birthday of the career;
-   countries never had one. */
+   No suffixes and no count-up: the numbers are plain text in the HTML. (The
+   "+" on Years and the animation from 0 both went in the A3 review — the
+   figure is exact to the year, and an animated number is one more thing that
+   moves for no reason.) */
 export function aboutStatsLines({ countries, publications, careerStartYear, now }) {
   const years = now.getUTCFullYear() - careerStartYear;
-  const stat = (value, suffix, label) => (
+  const stat = (value, label) => (
     '<div class="stat-item">'
-    + `<span class="stat-number" data-count="${value}">${value}</span>`
-    + (suffix ? `<span class="stat-suffix">${suffix}</span>` : '')
+    + `<span class="stat-number">${value}</span>`
     + `<span class="stat-label">${escapeHtml(label)}</span>`
     + '</div>'
   );
   return [
-    stat(countries, '', 'Countries'),
-    stat(publications, '', 'Publications'),
-    stat(years, '+', 'Years Exp.'),
+    stat(countries, 'Countries'),
+    stat(publications, 'Publications'),
+    stat(years, 'Years Exp.'),
   ];
 }
 

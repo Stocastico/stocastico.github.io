@@ -17,8 +17,6 @@ import {
   initNavbar,
   initMobileMenu,
   initScrollReveal,
-  initCounters,
-  animateCounter,
   copyContactEmail,
   initContactCopy,
   initBackToTop,
@@ -477,58 +475,6 @@ test('initScrollReveal: reduced motion reveals everything immediately', () => {
     global.window = prev.window;
     global.IntersectionObserver = prev.IO;
     global.matchMedia = prevMatch;
-  }
-});
-
-test('initCounters triggers animateCounter when counter intersects', () => {
-  const counter = { dataset: { count: '42' }, textContent: '0' };
-  const prevDocument = global.document;
-  const prevObserver = global.IntersectionObserver;
-  const prevRAF = global.requestAnimationFrame;
-  const prevPerf = global.performance;
-  let observeCb;
-  global.document = {
-    querySelectorAll(sel) {
-      if (sel === '.stat-number[data-count]') return [counter];
-      return [];
-    },
-  };
-  global.IntersectionObserver = class {
-    constructor(cb) { observeCb = cb; }
-    observe() {}
-    unobserve() {}
-  };
-  global.performance = { now: () => 0 };
-  global.requestAnimationFrame = (fn) => { fn(1800); return 1; };
-  try {
-    initCounters();
-    observeCb([{ isIntersecting: true, target: counter }]);
-    assert.equal(counter.textContent, 42);
-  } finally {
-    global.document = prevDocument;
-    global.IntersectionObserver = prevObserver;
-    global.requestAnimationFrame = prevRAF;
-    global.performance = prevPerf;
-  }
-});
-
-test('animateCounter reaches target value', () => {
-  const prevRAF = global.requestAnimationFrame;
-  const prevPerf = global.performance;
-  const el = { textContent: 0 };
-  let frames = 0;
-  global.performance = { now: () => 0 };
-  global.requestAnimationFrame = (fn) => {
-    frames += 1;
-    fn(frames === 1 ? 1000 : 2000);
-    return frames;
-  };
-  try {
-    animateCounter(el, 100);
-    assert.equal(el.textContent, 100);
-  } finally {
-    global.requestAnimationFrame = prevRAF;
-    global.performance = prevPerf;
   }
 });
 

@@ -2146,20 +2146,7 @@ body::before,
   background: var(--bg-card-hov);
 }
 
-/* inline-block, not block. `.stat-suffix` is the inline "+" that follows this
-   element in the markup, so a block here pushed it onto a line of its own and
-   the About stats read
-
-       30            15
-        +             +
-       PUBLICATIONS  YEARS EXP.
-
-   with the plus centred on an otherwise empty row. "Countries" carries no
-   suffix, so one of the three cards looked right and the other two looked like
-   a stray character rather than a style. inline-block puts number and suffix
-   back on one baseline ("30+") and drops 23px of phantom line height out of
-   every stat card. `.stat-label` is still display:block, so it keeps its own
-   line underneath. */
+/* `.stat-label` is display:block, so it keeps its own line under the number. */
 .stat-number {
   display: inline-block;
   font-family: var(--font-display);
@@ -2169,14 +2156,6 @@ body::before,
   letter-spacing: var(--tracking-display);
   line-height: 1;
   color: var(--accent);
-}
-
-.stat-suffix {
-  font-family: var(--font-display);
-  font-stretch: 62%;
-  font-weight: 800;
-  font-size: calc(var(--stat-size) * 0.64);
-  color: var(--accent2-text);
 }
 
 .stat-label {

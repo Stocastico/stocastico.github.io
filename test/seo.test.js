@@ -264,20 +264,13 @@ for (const rel of allRoutes) {
   });
 }
 
-test('SEO: index.html stat counters have non-zero values baked into HTML', () => {
+test('SEO: index.html About stats ship real numbers in the HTML, with no counter machinery', () => {
   const html = read('index.html');
-  /* Capture each <span class="stat-number" data-count="N">M</span> pair. */
-  const re = /<span[^>]*class=["'][^"']*\bstat-number\b[^"']*["'][^>]*data-count=["'](\d+)["'][^>]*>([^<]*)<\/span>/g;
-  const matches = [];
-  let m;
-  while ((m = re.exec(html)) !== null) {
-    matches.push({ dataCount: m[1], textContent: m[2].trim() });
-  }
-  assert.ok(matches.length >= 3, `expected at least 3 stat counters, found ${matches.length}`);
-  for (const { dataCount, textContent } of matches) {
-    assert.notEqual(textContent, '0', `stat counter (data-count="${dataCount}") still ships with "0" textContent`);
-    assert.equal(textContent, dataCount, `stat counter textContent should match data-count (got "${textContent}", expected "${dataCount}")`);
-  }
+  const re = /<span class="stat-number">([^<]*)<\/span>/g;
+  const values = [...html.matchAll(re)].map((m) => m[1].trim());
+  assert.ok(values.length >= 3, `expected at least 3 stats, found ${values.length}`);
+  for (const v of values) assert.match(v, /^[1-9]\d*$/, `stat "${v}" is not a positive integer`);
+  assert.doesNotMatch(html, /data-count=|stat-suffix/, 'the count-up and the "+" suffix are gone');
 });
 
 /* The 404 page must NOT carry a canonical.

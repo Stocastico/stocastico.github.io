@@ -9,7 +9,7 @@
    Behaviour and effects now live in focused modules:
 
      js/ui.js             — navbar, command palette, mobile menu,
-                            counters, toast, back-to-top
+                            toast, back-to-top
      js/animations.js     — scroll reveals
      js/hero-grid.js      — the hero: the name as a pixel grid, with static
      js/globe.js          — 3D globe (Three.js)
@@ -85,11 +85,9 @@ import {
   revealNewContent,
 } from './animations.js';
 
-/* UI behaviours: navbar, command palette, mobile menu, counters,
+/* UI behaviours: navbar, command palette, mobile menu,
    tagline reveal, etc. (extracted to js/ui.js) */
 import {
-  initCounters,
-  animateCounter,
   initNavbar,
   initBackToTop,
   initCommandPalette,
@@ -243,8 +241,6 @@ export {
   initBackToTop,
   initCommandPalette,
   initScrollReveal,
-  initCounters,
-  animateCounter,
   initCmdTriggerHint,
 };
 
@@ -346,7 +342,6 @@ if (typeof document !== 'undefined') {
 
   /* Scroll reveals (must come after content injection) */
   _pushTeardown(initScrollReveal());
-  _pushTeardown(initCounters());
 
   /* The reading-progress bar used to be initialised here. It is a
      scroll-progress timeline in css/styles.css now — off the main thread, and

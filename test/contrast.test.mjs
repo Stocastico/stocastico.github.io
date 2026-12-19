@@ -268,7 +268,6 @@ test('contrast: the small-text CSS uses the accent *text* tokens, not the brand 
     ['.cv-back-link', '--accent-text'],
     ['.pub-year', '--accent-text'],
     ['.pub-venue', '--accent2-text'],
-    ['.stat-suffix', '--accent2-text'],
     ['.inline-link', '--accent2-text'],
     ['.lang-prof', '--accent2-text'],
   ];

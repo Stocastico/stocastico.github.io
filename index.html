@@ -249,20 +249,16 @@
         </div>
       </div>
 
-      <!-- Quick stats — real values are baked into the HTML so search crawlers
-           (and users with JS disabled) see the numbers. The JS counter keeps
-           them intact until the row actually enters the viewport (so printing
-           an unscrolled page still shows real values), then resets to 0 and
-           animates up to the data-count target — or sets the value outright
-           under prefers-reduced-motion.
+      <!-- Quick stats — plain numbers in the HTML (no count-up), so crawlers,
+           no-JS visitors and print all see the real values.
            Sits below the photo/bio row so the three cards
            get the full container width instead of stacking in a ~120px
            column. -->
       <div class="stats-row" data-animate data-delay="150">
         <!-- generated:about-stats -->
-        <div class="stat-item"><span class="stat-number" data-count="3">3</span><span class="stat-label">Countries</span></div>
-        <div class="stat-item"><span class="stat-number" data-count="37">37</span><span class="stat-label">Publications</span></div>
-        <div class="stat-item"><span class="stat-number" data-count="18">18</span><span class="stat-suffix">+</span><span class="stat-label">Years Exp.</span></div>
+        <div class="stat-item"><span class="stat-number">3</span><span class="stat-label">Countries</span></div>
+        <div class="stat-item"><span class="stat-number">37</span><span class="stat-label">Publications</span></div>
+        <div class="stat-item"><span class="stat-number">18</span><span class="stat-label">Years Exp.</span></div>
         <!-- /generated:about-stats -->
       </div>
 

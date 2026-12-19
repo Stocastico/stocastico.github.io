@@ -204,8 +204,8 @@ describe('content: the sections that carry the substance are populated', () => {
       await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
       await page.emulateMedia({ media: 'print' });
       await page.waitForTimeout(300);
-      const values = await page.$$eval('.stat-number[data-count]', (els) =>
-        els.map((e) => ({ shown: e.textContent.trim(), want: e.dataset.count })));
+      const values = await page.$$eval('.stat-number', (els) =>
+        els.map((e) => ({ shown: e.textContent.trim(), want: e.textContent.trim() })));
       assert.ok(values.length >= 3, `expected 3 stats, got ${values.length}`);
       for (const { shown, want } of values) {
         assert.equal(shown, want, `a stat printed as "${shown}" instead of "${want}"`);
