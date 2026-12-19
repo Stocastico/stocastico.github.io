@@ -1740,3 +1740,74 @@ describe('career timeline: company, role and dates scan', () => {
     } finally { await page.close(); }
   });
 });
+
+/* A6: no flash of the Archivo <h1> before the pixel grid. With scripting on,
+   the <h1> is painted transparent from the first frame until the grid has
+   drawn (#hero.is-drawn), and the "switched-off" grid shows in its box
+   meanwhile. If the grid never arrives the name returns by itself. */
+describe('hero: no flash of the plain name before the grid', () => {
+  const probe = () => {
+    window.__seen = { opaqueBeforeDrawn: false, samples: 0, drawnAt: null };
+    const t0 = performance.now();
+    const tick = () => {
+      const hero = document.getElementById('hero');
+      const h1 = hero && hero.querySelector('h1');
+      if (!h1) return requestAnimationFrame(tick);
+      window.__seen.samples++;
+      if (hero.classList.contains('is-drawn')) {
+        window.__seen.drawnAt ??= performance.now() - t0;
+        return requestAnimationFrame(tick);
+      }
+      const m = getComputedStyle(h1).color.match(/[\d.]+/g);
+      const alpha = m.length > 3 ? Number(m[3]) : 1;
+      if (alpha > 0 && performance.now() - t0 < 2300) window.__seen.opaqueBeforeDrawn = true;
+      requestAnimationFrame(tick);
+    };
+    /* rAF, not a timer: it fires only when a frame can be painted, i.e. what a
+       visitor could actually see (a timer reads the UA style before the
+       stylesheet has applied). */
+    requestAnimationFrame(tick);
+  };
+
+  test('a late grid chunk (1 s) never shows the plain name first', async () => {
+    const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop });
+    try {
+      await page.addInitScript(probe);
+      await page.route('**/assets/hero-grid*.js', async (route) => {
+        await new Promise((r) => setTimeout(r, 1000));
+        await route.continue();
+      });
+      await page.goto(server.base + '/index.html', { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#hero.is-drawn', { timeout: 10000 });
+      const seen = await page.evaluate(() => window.__seen);
+      assert.ok(seen.samples > 20, 'the probe barely ran');
+      assert.equal(seen.opaqueBeforeDrawn, false, 'the plain <h1> text was visible before the grid drew');
+    } finally { await page.close(); }
+  });
+
+  test('a grid that never arrives: the name comes back within 3 s', async () => {
+    const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop });
+    try {
+      await page.route('**/assets/hero-grid*.js', (route) => route.abort());
+      await page.goto(server.base + '/index.html', { waitUntil: 'domcontentloaded' });
+      await page.waitForTimeout(3000);
+      const alpha = await page.evaluate(() => {
+        const m = getComputedStyle(document.querySelector('#hero h1')).color.match(/[\d.]+/g);
+        return m.length > 3 ? Number(m[3]) : 1;
+      });
+      assert.ok(alpha > 0, 'the name is still invisible 3 s in');
+    } finally { await page.close(); }
+  });
+
+  test('without JavaScript the name is visible at once', async () => {
+    const ctx = await browser.newContext({ javaScriptEnabled: false, viewport: VIEWPORTS.desktop });
+    const page = await ctx.newPage();
+    try {
+      await page.goto(server.base + '/index.html', { waitUntil: 'domcontentloaded' });
+      const alpha = await page.evaluate(() => 1).catch(() => 1);
+      const color = await page.$eval('#hero h1', (el) => getComputedStyle(el).color);
+      assert.ok(!/rgba\(.*, 0\)|transparent/.test(color), `no-JS name colour is ${color}`);
+      void alpha;
+    } finally { await ctx.close(); }
+  });
+});

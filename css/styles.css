@@ -979,6 +979,42 @@ body::before,
   }
 }
 
+/* A6 — no flash of the plain name before the grid.
+   With scripting on, the <h1> is invisible (colour only: it stays in the DOM
+   for screen readers, find-in-page, copy and crawlers) from the first frame
+   until the grid has painted, and in its box the grid is already there
+   "switched off": the empty cells, same cell size as the canvas's. So the
+   hero is never an empty box and the hand-over to the canvas is continuous.
+   Safety net: if the grid never arrives, the name returns on its own after
+   2.5 s. Screen only, and not under forced colours — print and High Contrast
+   keep the text as before. */
+@media screen and (scripting: enabled) and (not (forced-colors: active)) {
+  #hero:not(.is-drawn) .hero-name {
+    --cell: 5px;
+    color: transparent;
+    background:
+      linear-gradient(to right, transparent calc(100% - 1px), var(--bg) 0) 0 0 / var(--cell) var(--cell),
+      linear-gradient(to bottom, transparent calc(100% - 1px), var(--bg) 0) 0 0 / var(--cell) var(--cell),
+      rgb(var(--text-rgb) / 0.07);
+    animation: hero-name-failsafe 0s 2.5s forwards;
+  }
+
+  @container (min-width: 600px) {
+    #hero:not(.is-drawn) .hero-name { --cell: 6px; }
+  }
+
+  @container (min-width: 900px) {
+    #hero:not(.is-drawn) .hero-name { --cell: 7px; }
+  }
+}
+
+@keyframes hero-name-failsafe {
+  to {
+    color: var(--text);
+    background: none;
+  }
+}
+
 .hero-body {
   display: grid;
   margin-top: clamp(1.5rem, 4vh, 2.75rem);
