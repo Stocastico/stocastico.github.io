@@ -31,6 +31,7 @@ const RUNTIME_VARS = new Set([
   '--track-rows',
   '--edit-rows',
   '--now-at',           //   and where the present is on it
+  '--at', '--route-run', // the travel chart: a home's place on the route (generator) and the scroll that draws it
   '--years', '--cyl-h', '--cyl-hint-y', '--project-hero-pos',            //   the ruler's span in years: one gridline each
 ]);
 

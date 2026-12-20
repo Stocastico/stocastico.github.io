@@ -1507,6 +1507,48 @@ body::before,
   stroke-linecap: round;
 }
 
+/* The route draws itself with the scroll (C2): a solid twin of the line is its
+   mask, and each home fades in when the line reaches it (--at, 0-100, written
+   by the generator). Without scroll timelines or under reduced motion the mask
+   is simply whole, as before. */
+.sea-chart-reveal {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    .sea-chart-svg {
+      --route-run: 50svh;
+    }
+
+    .sea-chart-reveal {
+      stroke-dasharray: 100;
+      animation: route-draw linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 var(--route-run);
+    }
+
+    .sea-chart-home:not(:first-child) {
+      animation: route-draw-home linear both;
+      animation-timeline: scroll(root);
+      animation-range: calc(var(--at) * var(--route-run) / 100) calc(var(--at) * var(--route-run) / 100 + 6svh);
+    }
+  }
+}
+
+@keyframes route-draw {
+  from { stroke-dashoffset: 100; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes route-draw-home {
+  from { opacity: 0; }
+}
+
 /* Every mark names itself in a tooltip (its <title>). The hit ring is
    invisible but painted, so the pointer finds a 3.5px port. */
 .sea-chart-hit {

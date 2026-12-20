@@ -162,6 +162,18 @@ test('no colour is baked into the chart — it reads the palette through CSS', (
   assert.doesNotMatch(svg, /\b(fill|stroke)="(?!none|url)/);
 });
 
+test('the route draws itself: a solid twin masks the dashed line, and each home knows where on it (0–100) it sits', () => {
+  const homes = [...svg.matchAll(/<g class="sea-chart-home[^"]*"[^>]*style="--at: ([\d.]+)"/g)].map((m) => parseFloat(m[1]));
+  assert.equal(homes.length, chartLegs().length + 1, 'one --at per home');
+  assert.equal(homes[0], 0);
+  assert.equal(homes.at(-1), 100);
+  for (let i = 1; i < homes.length; i++) assert.ok(homes[i] > homes[i - 1], 'positions must increase along the route');
+  const d = svg.match(/<path class="sea-chart-route-line"[^>]*d="([^"]+)"/)[1];
+  assert.match(svg, /<mask id="sea-chart-reveal"/);
+  assert.ok(svg.includes(`<path class="sea-chart-reveal" pathLength="100" d="${d}"/>`), 'the mask draws the same path');
+  assert.match(svg, /<path class="sea-chart-route-line"[^>]*mask="url\(#sea-chart-reveal\)"/);
+});
+
 test('drift: travel.html carries exactly what the generator would write', () => {
   const committed = fs.readFileSync(TRAVEL, 'utf8');
   assert.equal(committed, renderTravelHtml(committed),

@@ -1560,6 +1560,47 @@ describe('hero fills the first screen', () => {
    (js/tv-intro.js). The knobs turn as you scroll, the labels sit clear of the
    dials, and a "Scroll" hint at the bottom goes away at the first scroll.
    Phones, reduced motion and no-JS get the plain hero (and the hint). */
+describe('Travel: the route draws itself (C2)', () => {
+  const read = (page) => page.evaluate(() => ({
+    off: parseFloat(getComputedStyle(document.querySelector('.sea-chart-reveal')).strokeDashoffset),
+    homes: [...document.querySelectorAll('.sea-chart-home')].map((h) => parseFloat(getComputedStyle(h).opacity)),
+  }));
+  test('empty at the top, the line reaches each home in turn, whole after ~50svh', async () => {
+    const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop });
+    try {
+      await page.goto(server.base + '/travel.html', { waitUntil: 'networkidle' });
+      const a = await read(page);
+      assert.equal(a.off, 100, 'the route is drawn before any scroll');
+      assert.equal(a.homes[0], 1, 'the first home is there from the start');
+      assert.equal(a.homes.at(-1), 0, 'the last home is there before the line reaches it');
+      let prev = 100;
+      const seen = [];
+      for (const f of [0.1, 0.25, 0.4]) {
+        await page.evaluate((f) => scrollTo({ top: f * innerHeight, behavior: 'instant' }), f);
+        await page.waitForTimeout(250);
+        const r = await read(page);
+        assert.ok(r.off < prev, `the line does not advance at ${f}`);
+        prev = r.off; seen.push(r);
+      }
+      await page.evaluate(() => scrollTo({ top: innerHeight * 0.6, behavior: 'instant' }));
+      await page.waitForTimeout(250);
+      const z = await read(page);
+      assert.equal(z.off, 0);
+      assert.deepEqual(z.homes, z.homes.map(() => 1), 'every home is there once the line is whole');
+    } finally { await page.close(); }
+  });
+
+  test('reduced motion: the whole route at once', async () => {
+    const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop, reducedMotion: 'reduce' });
+    try {
+      await page.goto(server.base + '/travel.html', { waitUntil: 'networkidle' });
+      const r = await read(page);
+      assert.equal(r.off, 0);
+      assert.deepEqual(r.homes, r.homes.map(() => 1));
+    } finally { await page.close(); }
+  });
+});
+
 describe('Career: the playhead (C1)', () => {
   test('the chip names the ruler year under the line, and the Work clip under it contains that year', async () => {
     const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop });
