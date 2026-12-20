@@ -1560,6 +1560,38 @@ describe('hero fills the first screen', () => {
    (js/tv-intro.js). The knobs turn as you scroll, the labels sit clear of the
    dials, and a "Scroll" hint at the bottom goes away at the first scroll.
    Phones, reduced motion and no-JS get the plain hero (and the hint). */
+describe('TV intro: the glass (B2)', () => {
+  test('scanlines, RGB mask, vignette and glare sit on the screen, inert, and fade with the zoom', async () => {
+    const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop });
+    try {
+      await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
+      await page.waitForSelector('.tv-glass');
+      const at = () => page.evaluate(() => {
+        const g = document.querySelector('.tv-glass');
+        const scan = getComputedStyle(document.querySelector('.tv-scan'));
+        return {
+          hidden: g.getAttribute('aria-hidden'), pe: getComputedStyle(g).pointerEvents,
+          opacity: parseFloat(getComputedStyle(g).opacity),
+          bg: scan.backgroundImage,
+          vig: getComputedStyle(document.querySelector('.tv-vignette')).boxShadow !== 'none',
+          glare: getComputedStyle(document.querySelector('.tv-glare')).backgroundImage !== 'none',
+          filter: [g, ...g.querySelectorAll('*')].some((e) => { const s = getComputedStyle(e); return s.filter !== 'none' || s.mixBlendMode !== 'normal' || s.backdropFilter !== 'none'; }),
+        };
+      });
+      const start = await at();
+      assert.equal(start.hidden, 'true');
+      assert.equal(start.pe, 'none');
+      assert.equal(start.opacity, 1);
+      assert.match(start.bg, /repeating-linear-gradient[\s\S]*repeating-linear-gradient/, 'scanlines and RGB mask');
+      assert.ok(start.vig && start.glare);
+      assert.equal(start.filter, false, 'no filters or blend modes on the glass');
+      await page.evaluate(() => scrollTo({ top: document.querySelector('.tv-pin').offsetHeight, behavior: 'instant' }));
+      await page.waitForTimeout(300);
+      assert.equal((await at()).opacity, 0, 'the glass is gone once the hero fills the window');
+    } finally { await page.close(); }
+  });
+});
+
 describe('TV intro', () => {
   const state = (page) => page.evaluate(() => {
     const pin = document.querySelector('.tv-pin');
