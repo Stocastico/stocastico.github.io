@@ -2800,7 +2800,7 @@ a.edit-clip-body:focus-visible {
   @supports (animation-timeline: view()) {
     /* Full bleed: out of the container to the viewport's edges. */
     .edit-pin {
-      height: 300vh;
+      height: 250vh;
       margin-inline: calc(50% - 50vw);
       view-timeline: --edit-pin block;
     }
@@ -2960,12 +2960,12 @@ a.edit-clip-body:focus-visible {
 @media (min-width: 1100px) and (min-height: 600px) and (prefers-reduced-motion: no-preference) {
   .slide-pin--title {
     height: 150svh;
-    view-timeline: --slide block;
+    view-timeline: --slide block 0;
   }
 
   .slide-pin--about {
     height: 130svh;
-    view-timeline: --slide block;
+    view-timeline: --slide block 0;
   }
 
   .slide-stage {
@@ -3132,7 +3132,7 @@ a.edit-clip-body:focus-visible {
    --pan-run, the move itself. The incoming pin is pulled up by R + one
    screen (margin-top), so it starts exactly when the outgoing hold ends,
    and it is R + 1.5 screens tall: the move over its first R (R / (R + 50svh)
-   = 66.667% of its contain range at R = 100svh), then a half-screen hold.
+   = R of its contain range), then a short hold.
    One view timeline on the incoming pin drives both sides — shared across
    sections by timeline-scope on <main> — so they cannot drift apart. Each
    incoming stage is full bleed and opaque, so it covers the outgoing one's
@@ -3150,7 +3150,7 @@ a.edit-clip-body:focus-visible {
 @media (min-width: 1100px) and (min-height: 600px) and (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) and (timeline-scope: --x) {
     main {
-      --pan-run: 100svh;
+      --pan-run: 70svh;
       timeline-scope: --pan-career, --pan-work, --pan-contact;
     }
 
@@ -3165,6 +3165,17 @@ a.edit-clip-body:focus-visible {
       padding-bottom: 0;
     }
 
+    /* A5: nothing between the end of the timeline and the "Selected work"
+       card. The section padding (112px each side) read as a grey band and then
+       a dead stretch of scroll. */
+    #career {
+      padding-bottom: 0;
+    }
+
+    #projects {
+      padding-top: 0;
+    }
+
     /* Sections a pin is pulled up into: no top padding, and their own block
        formatting context, so the negative margin moves the pin rather than
        collapsing through to the section. */
@@ -3176,6 +3187,11 @@ a.edit-clip-body:focus-visible {
       scroll-margin-top: calc(75svh - var(--nav-h));
     }
 
+    /* Half-way into its 20svh hold: move end + 10svh. */
+    #career {
+      scroll-margin-top: calc(90svh - var(--nav-h));
+    }
+
     #places {
       padding-top: 0;
       scroll-margin-top: calc(-10svh - var(--nav-h));
@@ -3183,20 +3199,23 @@ a.edit-clip-body:focus-visible {
 
     /* ── The outgoing sides: a hold, then the move. */
     .slide-pin--about {
-      height: calc(130svh + var(--pan-run));
+      height: calc(115svh + var(--pan-run));
     }
 
-    #projects .slide-pin--title,
+    #projects .slide-pin--title {
+      height: calc(120svh + var(--pan-run));
+    }
+
     .pan-pin--places {
       height: calc(150svh + var(--pan-run));
     }
 
     .slide-pin--about .slide-progress {
-      animation-range: contain 0% contain 30svh;
+      animation-range: contain 0% contain 15svh;
     }
 
     #projects .slide-pin--title .slide-progress {
-      animation-range: contain 0% contain 50svh;
+      animation-range: contain 0% contain 20svh;
     }
 
     /* z-index 1: the incoming section is later in the tree and positioned,
@@ -3209,7 +3228,7 @@ a.edit-clip-body:focus-visible {
     .pan-pin--places .pan-stage {
       z-index: 1;
       animation: pan-out linear both;
-      animation-range: contain 0% contain 66.667%;
+      animation-range: contain 0% contain var(--pan-run);
     }
 
     .slide-pin--about .slide-stage {
@@ -3230,6 +3249,11 @@ a.edit-clip-body:focus-visible {
     .pan-pin--contact {
       height: calc(var(--pan-run) + 150svh);
       margin-top: calc(-1 * (var(--pan-run) + 100svh));
+    }
+
+    /* The title card holds for 20svh once it has arrived (A5), not 50. */
+    #career .slide-pin--title {
+      height: calc(var(--pan-run) + 120svh);
     }
 
     /* Inset 0, not the html scroll-padding (the navbar): 0% is the pin's top
@@ -3258,7 +3282,7 @@ a.edit-clip-body:focus-visible {
     .pan-pin--contact .pan-stage {
       z-index: 2;
       animation: pan-in linear both;
-      animation-range: contain 0% contain 66.667%;
+      animation-range: contain 0% contain var(--pan-run);
     }
 
     /* Full bleed out of the container, content still on the page's one left

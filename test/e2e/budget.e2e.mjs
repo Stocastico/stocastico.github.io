@@ -41,8 +41,11 @@ const BUDGETS = [
   { prefix: 'main-', ext: '.js', maxKB: 10, what: 'shared entry chunk (every page)' },
   /* One stylesheet for the whole site. 13.0 KB before the redesign, 14.3 KB
      after it (the timeline, the slides, the travel chart) — the one budget
-     that did not shrink, so it stays at 17. */
-  { prefix: 'main-', ext: '.css', maxKB: 17.25, what: 'stylesheet (every page)' },
+     that did not shrink, so it stays at 17. Raised to 17.75 in the A-series
+     (the switched-off hero grid, the compact MNIST title strip, the navbar
+     divider, the pan arithmetic): ~0.1 KB over, so the new ceiling is again
+     ~0.4 KB of headroom, not a licence. */
+  { prefix: 'main-', ext: '.css', maxKB: 17.75, what: 'stylesheet (every page)' },
 ];
 
 /* Chunks that are legitimately large but lazily loaded. Listed so that a

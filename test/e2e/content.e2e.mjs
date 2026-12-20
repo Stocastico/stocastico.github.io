@@ -873,12 +873,12 @@ describe('slides', () => {
         const navH = await nav(page);
         const pin = '#about .slide-pin';
         const h = await page.$eval(pin, (el) => el.offsetHeight);
-        /* ~0.3 extra screens: 1.6, 1.1 and then 0.5 all read as too many
-           scrolls before the page moved on. Then About pans out to the left,
+        /* ~0.15 extra screens (A5; before that 1.6, 1.1, 0.5 and 0.3 all read as too many
+           scrolls before the page moved on). Then About pans out to the left,
            so the pin also carries that move (see "pans"); here, only the hold:
            the moment the next pin starts is the moment About stops holding. */
         const hold = (await pinTop(page, '#career .slide-pin--title')) - (await pinTop(page, pin));
-        assert.ok(hold >= 0.25 * vh && hold <= 0.35 * vh, `About holds for ${Math.round(hold / vh * 100) / 100} screens, expected 0.25–0.35`);
+        assert.ok(hold >= 0.10 * vh && hold <= 0.20 * vh, `About holds for ${Math.round(hold / vh * 100) / 100} screens, expected 0.10–0.20`);
 
         const top = await pinTop(page, pin);
         const look = () => page.evaluate((n) => {
@@ -895,7 +895,7 @@ describe('slides', () => {
         assert.equal(first.out.length, 0, `not all of About fits on the screen: ${first.out.join(', ')}`);
         const p0 = await progress(page, '#about');
 
-        await go(page, top + 0.2 * vh);
+        await go(page, top + 0.12 * vh);
         const held = await look();
         assert.ok(Math.abs(held.stage) <= 1, `About did not hold (stage at ${held.stage})`);
         assert.equal(held.out.length, 0, `About moved while held: ${held.out.join(', ')}`);
@@ -922,13 +922,13 @@ describe('slides', () => {
           'Work, study and the cities they happened in. More details in my CV.');
         /* "The story so far" pans in from About and holds once it has
            arrived; "Selected work" holds, then the carousel pans in over it.
-           Either way the card holds for about half a screen with nothing of
+           Either way the card holds for 0.2 of a screen (A5) with nothing of
            what follows on screen. */
         const R = await page.evaluate(() => {
           const pin = document.querySelector('#projects .pan-pin');
           return pin.offsetHeight - 1.5 * innerHeight;
         });
-        for (const [id, from, to] of [['career', R + 0.05 * vh, R + 0.45 * vh], ['projects', 0.05 * vh, 0.45 * vh]]) {
+        for (const [id, from, to] of [['career', R + 0.05 * vh, R + 0.15 * vh], ['projects', 0.05 * vh, 0.15 * vh]]) {
           const pin = `#${id} .slide-pin--title`;
           const top = await pinTop(page, pin);
           await go(page, top + from);
@@ -1083,16 +1083,21 @@ describe('pans', () => {
           assert.ok(Math.abs(a.from.left) <= 1 && Math.abs(a.from.top) <= 1, `${p.from} not held on screen at the start (${Math.round(a.from.left)}, ${Math.round(a.from.top)})`);
           assert.ok(a.stage.left >= vw - 1, `${p.stage} already on screen at the start (left ${Math.round(a.stage.left)})`);
 
-          await go(page, top + vh * 0.5);
+          await go(page, top + (await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('main')).getPropertyValue('--pan-run')) / 100 * innerHeight)) * 0.5);
           const b = { from: await box(page, p.from), stage: await box(page, p.stage) };
           assert.ok(b.stage.left > 20 && b.stage.left < vw - 20, `${p.stage} is not on its way in midway (left ${Math.round(b.stage.left)})`);
           assert.ok(Math.abs(b.stage.top) <= 1 && Math.abs(b.from.top) <= 1, `the pan is not horizontal (tops ${Math.round(b.from.top)}, ${Math.round(b.stage.top)})`);
           assert.ok(b.from.left < -20, `${p.from} did not move out to the left (left ${Math.round(b.from.left)})`);
 
-          for (const at of [1.05, 1.45]) {
-            await go(page, top + vh * at);
+          /* R is --pan-run (70svh since A5); the hold after the move is whatever
+             the pin has left: 0.2 screens on a title card, 0.5 on the others. */
+          const R = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('main')).getPropertyValue('--pan-run')) / 100 * innerHeight);
+          const hold = (await page.$eval(p.pin, (el) => el.offsetHeight)) - vh - R;
+          assert.ok(hold >= 0.15 * vh, `${p.pin} holds for only ${Math.round(hold)}px after the move`);
+          for (const at of [R + 0.05 * vh, R + hold - 0.05 * vh]) {
+            await go(page, top + at);
             const c = await box(page, p.stage);
-            assert.ok(Math.abs(c.left) <= 1 && Math.abs(c.top) <= 1, `${p.stage} not held at ${at} screens (${Math.round(c.left)}, ${Math.round(c.top)})`);
+            assert.ok(Math.abs(c.left) <= 1 && Math.abs(c.top) <= 1, `${p.stage} not held ${Math.round(at)}px into its pin (${Math.round(c.left)}, ${Math.round(c.top)})`);
           }
         } finally { await page.close(); }
       });
@@ -1809,5 +1814,74 @@ describe('hero: no flash of the plain name before the grid', () => {
       assert.ok(!/rgba\(.*, 0\)|transparent/.test(color), `no-JS name colour is ${color}`);
       void alpha;
     } finally { await ctx.close(); }
+  });
+});
+
+/* ─── A5: scroll that goes nowhere ────────────────────────────────────────
+   Requirements by segment; the total height is only a wide safety net. */
+describe('scroll economy (A5)', () => {
+  const vp = { width: 1440, height: 900 };
+  const go = async (page, y) => {
+    await page.evaluate((to) => window.scrollTo({ top: to, behavior: 'instant' }), y);
+    await page.waitForTimeout(60);
+  };
+
+  test('TV → About: the viewport is never left without one of them', async () => {
+    const page = await newPage(browser, server, { viewport: vp });
+    try {
+      await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
+      const end = await page.evaluate(() => document.getElementById('about').getBoundingClientRect().top + scrollY);
+      for (let y = 0; y <= end; y += 50) {
+        await go(page, y);
+        const r = await page.evaluate(() => {
+          const stage = document.querySelector('.tv-stage') || document.getElementById('hero');
+          return { heroBottom: stage.getBoundingClientRect().bottom, aboutTop: document.getElementById('about').getBoundingClientRect().top, vh: innerHeight };
+        });
+        assert.ok(r.heroBottom >= r.vh - 1 || r.aboutTop <= r.heroBottom + 1,
+          `at scroll ${y} the hero ends at ${Math.round(r.heroBottom)} and About starts at ${Math.round(r.aboutTop)}: an empty band`);
+      }
+    } finally { await page.close(); }
+  });
+
+  test('the timeline runs straight into the "Selected work" card (no grey band, no dead stretch)', async () => {
+    const page = await newPage(browser, server, { viewport: vp });
+    try {
+      await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
+      const gap = await page.evaluate(() => {
+        const a = document.querySelector('#career .edit-pin').getBoundingClientRect().bottom;
+        const b = document.querySelector('#projects .slide-pin--title').getBoundingClientRect().top;
+        return b - a;
+      });
+      assert.ok(Math.abs(gap) <= 1, `${Math.round(gap)}px between the end of the timeline and the Selected work card`);
+    } finally { await page.close(); }
+  });
+
+  test('safety net: the whole homepage is at most 17 screens at 1440×900', async () => {
+    const page = await newPage(browser, server, { viewport: vp });
+    try {
+      await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
+      const screens = await page.evaluate(() => document.documentElement.scrollHeight / innerHeight);
+      assert.ok(screens <= 17, `the homepage is ${screens.toFixed(1)} screens tall`);
+    } finally { await page.close(); }
+  });
+});
+
+describe('TV intro: the Scroll plate is a shortcut (A5)', () => {
+  test('a click on it lands on the clean hero', async () => {
+    const page = await newPage(browser, server, { viewport: { width: 1440, height: 900 } });
+    try {
+      await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
+      await page.waitForSelector('.tv-pin > .scroll-hint');
+      await page.click('.tv-pin > .scroll-hint');
+      await page.waitForFunction(() => {
+        const o = getComputedStyle(document.querySelector('.tv-stage')).getPropertyValue('--tv-o');
+        return Number(o) === 0 && !document.documentElement.classList.contains('tv-hide-nav');
+      }, null, { timeout: 8000 });
+      const r = await page.evaluate(() => {
+        const b = document.querySelector('#hero h1').getBoundingClientRect();
+        return { top: b.top, bottom: b.bottom, vh: innerHeight };
+      });
+      assert.ok(r.top >= 0 && r.bottom <= r.vh, `the name sits at ${Math.round(r.top)}–${Math.round(r.bottom)} in a ${r.vh}px window`);
+    } finally { await page.close(); }
   });
 });

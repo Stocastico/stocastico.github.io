@@ -159,6 +159,13 @@ export class TvIntro {
     this.channel = art.querySelector('.tv-knob--channel .tv-knob-turn');
     addEventListener('scroll', this._onScroll, { passive: true });
     addEventListener('resize', this._onResize);
+    /* A click on the "Scroll" plate goes straight to the clean hero: the
+       zoom is done at p = 0.85 (tvFrame). A mouse shortcut for a decoration
+       that is aria-hidden; the keyboard scrolls as it always did. */
+    if (this.hint) {
+      this._onHint = () => scrollTo({ top: this.top + this.run * 0.85 + 1, behavior: 'smooth' });
+      this.hint.addEventListener('click', this._onHint);
+    }
     this._measure();
     this._paint();
   }
@@ -173,6 +180,7 @@ export class TvIntro {
     removeEventListener('resize', this._onResize);
     cancelAnimationFrame(this._raf);
     this._raf = 0;
+    if (this.hint && this._onHint) this.hint.removeEventListener('click', this._onHint);
     this.placeholder.replaceWith(this.hero);
     if (this.hint) this.hero.append(this.hint);
     this.pin.remove();

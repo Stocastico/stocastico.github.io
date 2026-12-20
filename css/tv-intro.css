@@ -7,7 +7,7 @@
    page is set in them, and the TV is gone before any section starts. */
 
 .tv-pin {
-  --tv-run: 180svh;
+  --tv-run: 120svh;
   position: relative;
   height: calc(100svh + var(--tv-run));
   --tv-wood1: #a65b1e;
@@ -18,6 +18,16 @@
   --tv-brass: #c9a15f;
   --tv-plate: #d9c9a3;
   --tv-print: #e8dcc0;
+}
+
+/* A5: About starts rising over the last fifth of the zoom, once the TV has
+   faded (tvFrame: gone by p 0.75), instead of waiting for a whole extra screen
+   of still hero. It needs a ground of its own to slide over the hero. */
+.tv-pin + #about {
+  position: relative;
+  z-index: 3;
+  margin-top: calc(-0.2 * var(--tv-run, 120svh));
+  background: var(--bg);
 }
 
 .tv-stage {
@@ -161,6 +171,9 @@
   box-shadow: 0 0 0 2px var(--tv-edge), 0 6px 18px rgb(0 0 0 / 0.35);
   color: #14100c;
   font-weight: 600;
+  /* Clickable: goes straight to the clean hero (js/tv-intro.js). */
+  pointer-events: auto;
+  cursor: pointer;
 }
 
 /* The navbar stays out of the room until the hero is reached (the class is
