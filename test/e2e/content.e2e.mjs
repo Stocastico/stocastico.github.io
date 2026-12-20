@@ -1560,6 +1560,63 @@ describe('hero fills the first screen', () => {
    (js/tv-intro.js). The knobs turn as you scroll, the labels sit clear of the
    dials, and a "Scroll" hint at the bottom goes away at the first scroll.
    Phones, reduced motion and no-JS get the plain hero (and the hint). */
+describe('Career: the playhead (C1)', () => {
+  test('the chip names the ruler year under the line, and the Work clip under it contains that year', async () => {
+    const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop });
+    try {
+      await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
+      const seen = [];
+      for (const f of [0.1, 0.5, 0.9]) {
+        await page.evaluate((f) => {
+          const pin = document.querySelector('.edit-pin');
+          const top = pin.getBoundingClientRect().top + scrollY;
+          scrollTo({ top: top + f * (pin.offsetHeight - innerHeight), behavior: 'instant' });
+        }, f);
+        await page.waitForTimeout(500);
+        const r = await page.evaluate(() => {
+          const head = document.querySelector('.edit-playhead');
+          const hb = head.getBoundingClientRect();
+          const x = hb.left;
+          const rb = document.querySelector('.edit-ruler').getBoundingClientRect();
+          const spans = [...document.querySelectorAll('.edit-ruler > span')].map((s) => ({ y: parseInt(s.textContent, 10), l: rb.left + parseFloat(s.style.getPropertyValue('--clip-at')) / 100 * rb.width }));
+          let under = null;
+          let lab = null;
+          for (const s of spans) if (s.l <= x) lab = s;
+          /* Labels are every other year; a year is the ruler's width over its span. */
+          under = lab.y + Math.floor((x - lab.l) / (rb.width / parseFloat(getComputedStyle(document.querySelector('.edit')).getPropertyValue('--years'))));
+          const work = [...document.querySelectorAll('.edit-lane[data-lane="work"] .edit-clip.is-under-head .edit-clip-years')].map((e) => e.textContent.replace(/[^\d–-]/g, ' ').match(/\d{4}/g).map(Number));
+          const everyHighlightedContainsX = [...document.querySelectorAll('.edit-clip.is-under-head')].every((c) => { const b = c.getBoundingClientRect(); return b.left <= x + 1 && x < b.right + 1; });
+          return { live: head.classList.contains('is-live'), chip: parseInt(head.querySelector('.edit-playhead-year').textContent, 10), under, work, everyHighlightedContainsX,
+            hidden: head.getAttribute('aria-hidden'), pe: getComputedStyle(head).pointerEvents };
+        });
+        assert.equal(r.live, true, `f=${f}: the playhead is not live while pinned`);
+        assert.equal(r.chip, r.under, `f=${f}: the chip says ${r.chip}, the ruler under the line says ${r.under}`);
+        assert.ok(r.everyHighlightedContainsX, `f=${f}: a clip not under the line is highlighted`);
+        for (const [from, to] of r.work) assert.ok(from <= r.chip && r.chip <= to, `f=${f}: work clip ${from}–${to} does not contain ${r.chip}`);
+        assert.equal(r.hidden, 'true');
+        assert.equal(r.pe, 'none');
+        seen.push(r.chip);
+      }
+      assert.ok(seen[0] < seen[1] && seen[1] < seen[2], `the year does not advance with the scroll: ${seen}`);
+      /* Off the stage it is not there. */
+      await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+      await page.waitForTimeout(400);
+      assert.equal(await page.$eval('.edit-playhead', (e) => e.classList.contains('is-live')), false);
+    } finally { await page.close(); }
+  });
+
+  test('phone and reduced motion: no playhead', async () => {
+    for (const opts of [{ viewport: VIEWPORTS.mobile }, { viewport: VIEWPORTS.desktop, reducedMotion: 'reduce' }]) {
+      const page = await newPage(browser, server, opts);
+      try {
+        await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
+        await page.waitForTimeout(300);
+        assert.equal(await page.locator('.edit-playhead').count(), 0);
+      } finally { await page.close(); }
+    }
+  });
+});
+
 describe('TV intro: lamp and clock (D3)', () => {
   const sizes = [[1440, 900], [1920, 1080], [1100, 700], [768, 1024]];
   for (const [w, h] of sizes) {

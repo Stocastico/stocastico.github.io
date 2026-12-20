@@ -404,6 +404,14 @@ if (typeof document !== 'undefined') {
     import('./sideways-wheel.js').then(({ initSidewaysWheel }) => _pushTeardown(initSidewaysWheel()));
   }
 
+  /* The red playhead over the pinned timeline (js/career-playhead.js): where
+     the scrub is a scroll-driven animation, so the same gates as the pin. */
+  const editPin = document.querySelector('.edit-pin');
+  if (editPin && matchMedia('(min-width: 1100px) and (prefers-reduced-motion: no-preference)').matches
+      && typeof CSS !== 'undefined' && CSS.supports?.('animation-timeline: view()')) {
+    import('./career-playhead.js').then(({ initCareerPlayhead }) => _pushTeardown(initCareerPlayhead(editPin)));
+  }
+
   /* Lazy-init helper: build a heavy WebGL/Canvas component only when its
      canvas is about to enter the viewport. The maps live in the #places
      section near the bottom of the page — eagerly building the globe costs a
