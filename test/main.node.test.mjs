@@ -1430,7 +1430,7 @@ test('GlobeFallback2D skips pins the build left without coordinates', () => {
   };
   try {
     const globe = new GlobeFallback2D(canvas);
-    assert.equal(globe._points.length, 1, 'Should skip _skip pins');
+    assert.equal(globe._points.length, 1, 'a pin without a latitude is skipped');
     assert.equal(globe._points[0].type, 'lived');
   } finally {
     global.document = prevDoc;
