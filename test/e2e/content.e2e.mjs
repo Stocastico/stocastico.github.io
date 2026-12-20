@@ -336,7 +336,7 @@ describe('hero: the name as static', () => {
       const page = await newPage(browser, server, { viewport });
       try {
         await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
-        await page.waitForSelector('#hero.is-drawn', { timeout: 8000 });
+        await page.waitForSelector('#hero.is-resolved', { timeout: 8000 });
 
         const h1 = await page.evaluate(() => {
           const el = document.querySelector('#hero h1');
@@ -367,7 +367,7 @@ describe('hero: the name as static', () => {
     const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop, reducedMotion: 'reduce' });
     try {
       await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
-      await page.waitForSelector('#hero.is-drawn', { timeout: 8000 });
+      await page.waitForSelector('#hero.is-resolved', { timeout: 8000 });
       const seen = await watch(page, { ms: 3500, every: 40 });
       assert.ok(seen.first.ink > 500, 'the hero canvas is nearly blank');
       assert.equal(seen.hashes, 1, 'the hero moved under prefers-reduced-motion');
@@ -381,7 +381,7 @@ describe('hero: the name as static', () => {
     const page = await newPage(browser, server, { viewport: { width: 390, height: 844 }, hasTouch: true });
     try {
       await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
-      await page.waitForSelector('#hero.is-drawn', { timeout: 8000 });
+      await page.waitForSelector('#hero.is-resolved', { timeout: 8000 });
       const seen = await watch(page, { ms: 200, every: 50 });
       assert.ok(seen.first.ink > 500, `the hero canvas is nearly blank (${seen.first.ink} painted samples)`);
       const touch = await page.$eval('#field-canvas', (el) => getComputedStyle(el).touchAction);
@@ -437,7 +437,7 @@ describe('hero: the name as static', () => {
     const skewed = await newPage(browser, server, { viewport, reducedMotion: 'reduce' });
     try {
       await normal.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
-      await normal.waitForSelector('#hero.is-drawn', { timeout: 8000 });
+      await normal.waitForSelector('#hero.is-resolved', { timeout: 8000 });
       const want = await normal.$eval('#field-canvas', (c) => c.height);
 
       await skewed.addInitScript(() => {
@@ -449,7 +449,7 @@ describe('hero: the name as static', () => {
         });
       });
       await skewed.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
-      await skewed.waitForSelector('#hero.is-drawn', { timeout: 8000 });
+      await skewed.waitForSelector('#hero.is-resolved', { timeout: 8000 });
       await skewed.waitForTimeout(1500);
       const got = await skewed.$eval('#field-canvas', (c) => c.height);
       assert.equal(got, want, `the grid kept the shape of the style it first read (${got}px tall, ${want}px when read right)`);
@@ -472,7 +472,7 @@ describe('hero: the name as static', () => {
         assert.equal(t.opacity, 1, 'the text name is not painted before the grid');
 
         await after.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
-        await after.waitForSelector('#hero.is-drawn', { timeout: 8000 });
+        await after.waitForSelector('#hero.is-resolved', { timeout: 8000 });
         const g = await measureGrid(after);
 
         const widest = Math.max(...t.lines.map((l) => l.width));
@@ -1750,6 +1750,50 @@ describe('career timeline: company, role and dates scan', () => {
    the <h1> is painted transparent from the first frame until the grid has
    drawn (#hero.is-drawn), and the "switched-off" grid shows in its box
    meanwhile. If the grid never arrives the name returns by itself. */
+describe('hero: the name is born from the snow (B1)', () => {
+  const frame = (page) => page.evaluate(() => {
+    const c = document.getElementById('field-canvas');
+    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    let h = 0, lit = 0;
+    for (let i = 0; i < d.length; i += 4 * 3) { h = (h * 31 + d[i] + d[i + 3] * 7) | 0; if (d[i + 3] > 200) lit++; }
+    return { h, lit, resolved: document.getElementById('hero').classList.contains('is-resolved') };
+  });
+
+  test('starts as noise, settles on the name in under 2 s, then stays still', async () => {
+    const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop });
+    try {
+      await page.goto(server.base + '/index.html', { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#hero.is-drawn', { timeout: 8000 });
+      const t0 = Date.now();
+      const first = await frame(page);
+      assert.equal(first.resolved, false, 'the denoise was skipped');
+      await page.waitForTimeout(150);
+      const second = await frame(page);
+      assert.notEqual(first.h, second.h, 'the snow did not change between frames');
+      await page.waitForSelector('#hero.is-resolved', { timeout: 2500 });
+      assert.ok(Date.now() - t0 < 2000, 'the denoise took 2 s or more');
+      const a = await frame(page);
+      await page.waitForTimeout(300);
+      const b = await frame(page);
+      assert.equal(a.h, b.h, 'the resolved name keeps moving');
+      assert.ok(a.lit < first.lit || a.lit > 0, 'the resolved name is blank');
+      assert.equal(await page.locator('#hero h1').innerText(), 'Stefano Masneri');
+    } finally { await page.close(); }
+  });
+
+  test('reduced motion: the clean name at once, no denoise', async () => {
+    const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop, reducedMotion: 'reduce' });
+    try {
+      await page.goto(server.base + '/index.html', { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#hero.is-drawn', { timeout: 8000 });
+      assert.equal((await frame(page)).resolved, true);
+      const a = await frame(page);
+      await page.waitForTimeout(250);
+      assert.equal((await frame(page)).h, a.h);
+    } finally { await page.close(); }
+  });
+});
+
 describe('hero: no flash of the plain name before the grid', () => {
   const probe = () => {
     window.__seen = { opaqueBeforeDrawn: false, samples: 0, drawnAt: null };

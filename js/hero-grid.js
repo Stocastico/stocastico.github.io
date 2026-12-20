@@ -50,7 +50,23 @@ export const BURST = {
   everyMs: [5000, 10000],
 };
 
+/* The name is born from the snow: for DENOISE.ms the grid is noise that
+   settles onto the letters, once per visit, in stepped frames like the bursts.
+   Never past 2 s, and it does not repeat. */
+export const DENOISE = { ms: 1300, stepMs: 50, snow: 0.7 };
+
 /* ── Pure maths (unit-tested in Node) ──────────────────────────────────── */
+
+/* One cell of the denoise: the noise at t = 0, the mask (the letter's
+   coverage) from t = T on, an eased mix between. Every value stays in [0, 1]
+   and only ever moves toward the mask. */
+export function denoiseCell(mask, noise, t, T) {
+  if (!(T > 0) || t >= T) return mask;
+  if (t <= 0) return noise;
+  const p = t / T;
+  const k = p * p * (3 - 2 * p);
+  return noise * (1 - k) + mask * k;
+}
 
 /* The bands of one frame of a burst: where each is, how far it slips, and —
    for one or two of them — the pair of colours its edges split into.
@@ -149,6 +165,11 @@ export class HeroGrid {
     this._onReady = typeof onReady === 'function' ? onReady : null;
     this._words = (root.querySelector('h1')?.textContent || 'Stefano Masneri').trim().split(/\s+/);
 
+    /* Born from the snow, except under reduced motion: that is the clean name
+       at once. `.is-resolved` marks the end of it either way. */
+    this._dn = prefersReducedMotion() ? null : { start: null };
+    if (!this._dn) this.root.classList.add('is-resolved');
+
     this._layout();
     /* The display face is a web font, and the canvas only uses a face the
        browser already has: drawn too early it measures and rasterises the
@@ -193,7 +214,7 @@ export class HeroGrid {
        has settled, and redraw if it was not what it is now. */
     for (const ms of RESTYLE_CHECK_MS) this._later(() => this._restyle(fonts), ms);
 
-    if (!prefersReducedMotion()) this._schedule(BURST.firstAfterMs);
+    if (!prefersReducedMotion() && !this._dn) this._schedule(BURST.firstAfterMs);
   }
 
   _typeOf(cs = getComputedStyle(this.root.querySelector('h1') || this.root)) {
@@ -223,6 +244,19 @@ export class HeroGrid {
 
   _between([lo, hi]) {
     return lo + this._random() * (hi - lo);
+  }
+
+  _denoiseStep() {
+    if (!this.ctx || !this._dn) return;
+    if (performance.now() - this._dn.start >= DENOISE.ms) {
+      this._dn = null;
+      this._draw(null);
+      this.root.classList.add('is-resolved');
+      this._schedule(BURST.firstAfterMs);
+    } else {
+      this._draw(null);
+      this._later(() => this._denoiseStep(), DENOISE.stepMs);
+    }
   }
 
   /* Wait, then tear — and only when the page is on screen to see it. */
@@ -309,6 +343,16 @@ export class HeroGrid {
     const empty = rgba(text, 0.07);
     const rand = this._random;
 
+    /* The denoise is the plain frame with every cell pulled from snow. */
+    let dnT = null;
+    if (!bands && this._dn) {
+      if (this._dn.start == null) {
+        this._dn.start = performance.now();
+        this._later(() => this._denoiseStep(), DENOISE.stepMs);
+      }
+      dnT = performance.now() - this._dn.start;
+    }
+
     const byRow = new Array(rows).fill(null);
     for (const b of bands || []) for (let y = b.y; y < Math.min(rows, b.y + b.h); y++) byRow[y] = b;
 
@@ -317,7 +361,10 @@ export class HeroGrid {
       const b = byRow[y];
       for (let x = 0; x < cols; x++) {
         let fill = empty;
-        if (!b) {
+        if (dnT != null) {
+          const v = denoiseCell(grid[y * cols + x], rand() * DENOISE.snow, dnT, DENOISE.ms);
+          fill = rgba(text, Math.max(0.07, Math.round(v * 20) / 20));
+        } else if (!b) {
           const v = grid[y * cols + x];
           if (v > INK) fill = rgba(text, v);
         } else if (b.tint) {

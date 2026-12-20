@@ -10,7 +10,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { glitchBands, sampleShifted, fitFont, stretchKeyword, BURST } from '../js/hero-grid.js';
+import { glitchBands, sampleShifted, fitFont, stretchKeyword, denoiseCell, BURST, DENOISE } from '../js/hero-grid.js';
 
 /* A small seeded generator, so a failure names a reproducible burst. */
 const lcg = (seed) => () => {
@@ -106,4 +106,36 @@ test('stretchKeyword: percentages map to the nearest keyword the canvas font acc
   assert.equal(stretchKeyword('125%'), 'expanded');
   assert.equal(stretchKeyword('normal'), 'normal', 'a keyword or junk falls back to normal');
   assert.equal(stretchKeyword(''), 'normal');
+});
+
+/* B1: the name is born from the snow. */
+test('denoiseCell: starts as the noise, ends as the mask, and never leaves [0, 1]', () => {
+  const T = DENOISE.ms;
+  for (const mask of [0, 0.3, 1]) for (const noise of [0, 0.4, 0.7]) {
+    assert.equal(denoiseCell(mask, noise, 0, T), noise);
+    assert.equal(denoiseCell(mask, noise, T, T), mask);
+    assert.equal(denoiseCell(mask, noise, T * 3, T), mask, 'past the end it stays on the mask');
+    assert.equal(denoiseCell(mask, noise, -50, T), noise, 'before the start it is the noise');
+    for (let t = 0; t <= T; t += T / 40) {
+      const v = denoiseCell(mask, noise, t, T);
+      assert.ok(v >= 0 && v <= 1, `t=${t}: ${v}`);
+    }
+  }
+});
+
+test('denoiseCell: only ever moves toward the mask', () => {
+  const T = DENOISE.ms;
+  for (const [mask, noise] of [[1, 0.2], [0, 0.6], [0.5, 0.1]]) {
+    let prev = Infinity;
+    for (let t = 0; t <= T; t += T / 50) {
+      const d = Math.abs(denoiseCell(mask, noise, t, T) - mask);
+      assert.ok(d <= prev + 1e-12, `distance grew at t=${t}`);
+      prev = d;
+    }
+  }
+});
+
+test('denoise lasts long enough to see and never more than 2 s', () => {
+  assert.ok(DENOISE.ms >= 1200 && DENOISE.ms <= 1500);
+  assert.ok(DENOISE.stepMs >= 30 && DENOISE.stepMs <= 100);
 });
