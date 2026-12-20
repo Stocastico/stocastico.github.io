@@ -10,7 +10,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { glitchBands, sampleShifted, fitFont, stretchKeyword, denoiseCell, BURST, DENOISE } from '../js/hero-grid.js';
+import { glitchBands, sampleShifted, fitFont, stretchKeyword, denoiseCell, barIndex, BURST, DENOISE } from '../js/hero-grid.js';
 
 /* A small seeded generator, so a failure names a reproducible burst. */
 const lcg = (seed) => () => {
@@ -138,4 +138,16 @@ test('denoiseCell: only ever moves toward the mask', () => {
 test('denoise lasts long enough to see and never more than 2 s', () => {
   assert.ok(DENOISE.ms >= 1200 && DENOISE.ms <= 1500);
   assert.ok(DENOISE.stepMs >= 30 && DENOISE.stepMs <= 100);
+});
+
+test('barIndex: seven bars left to right, mirrored in the lower strip', () => {
+  const seen = new Set();
+  let prev = -1;
+  for (let x = 0; x < 140; x++) {
+    const i = barIndex(x, 140);
+    assert.ok(i >= prev && i >= 0 && i <= 6);
+    prev = i; seen.add(i);
+    assert.equal(barIndex(x, 140, 7, true), 6 - i);
+  }
+  assert.equal(seen.size, 7);
 });

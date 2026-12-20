@@ -1179,7 +1179,7 @@ function fieldEnv(fn, { reduced = true } = {}) {
     '#field-canvas': canvas, h1: el({ textContent: 'Stefano Masneri' }),
   };
   const root = { clientWidth: 1200, querySelector: (s) => parts[s] || null,
-    querySelectorAll: () => [], classList: { add() {} } };
+    querySelectorAll: () => [], classList: { add() {} }, ...track('root') };
 
   global.document = { createElement: () => (created++ === 0 ? Object.assign(offscreen(), { getContext: () => probe() }) : offscreen()), ...track('document') };
   global.window = { devicePixelRatio: 2,
@@ -1299,8 +1299,10 @@ test('HeroGrid: bursts are scheduled when motion is allowed, never under reduced
 test('HeroGrid: nothing to drag, nothing listening, and destroy() releases everything (bfcache)', () => {
   fieldEnv(({ root, listeners, observers }) => {
     const hg = new HeroGrid(root);
-    assert.equal(listeners.length, 0, `the hero is decoration, yet it listens: ${listeners.map((l) => l.type).join(', ')}`);
+    /* The one thing it hears is the TV's channel knob, by event on its root. */
+    assert.deepEqual(listeners.map((l) => l.type), ['tv:channel'], `the hero is decoration, yet it listens: ${listeners.map((l) => l.type).join(', ')}`);
     hg.destroy();
+    assert.equal(listeners.length, 0, 'destroy() leaves the channel listener behind');
     assert.ok(observers.every((o) => o.disconnected), 'destroy() disconnects the ResizeObserver');
   });
   const css = fs.readFileSync(path.join(ROOT, 'css', 'styles.css'), 'utf8');

@@ -1560,6 +1560,80 @@ describe('hero fills the first screen', () => {
    (js/tv-intro.js). The knobs turn as you scroll, the labels sit clear of the
    dials, and a "Scroll" hint at the bottom goes away at the first scroll.
    Phones, reduced motion and no-JS get the plain hero (and the hint). */
+describe('TV intro: the channel knob (B3)', () => {
+  const colour = (page) => page.evaluate(() => {
+    const c = document.getElementById('field-canvas');
+    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    let coloured = 0, ink = 0, h = 0;
+    for (let i = 0; i < d.length; i += 12) {
+      h = (h * 31 + d[i] + d[i + 1] * 3 + d[i + 2] * 7) | 0;
+      if (d[i + 3] > 200) { ink++; if (Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]) > 60) coloured++; }
+    }
+    return { coloured, ink, h };
+  });
+  const open = async (opts = {}) => {
+    const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop, ...opts });
+    await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
+    await page.waitForSelector('#hero.is-resolved', { timeout: 8000 });
+    return page;
+  };
+
+  test('a real button named "Cambia canale" over the knob: CH 3 is the colour bars, CH 2 the name again', async () => {
+    const page = await open();
+    try {
+      const btn = page.getByRole('button', { name: 'Cambia canale' });
+      assert.equal(await btn.count(), 1);
+      assert.equal(await btn.evaluate((e) => e.tagName), 'BUTTON');
+      const a = await colour(page);
+      assert.equal(a.coloured, 0);
+      await btn.click();
+      await page.waitForTimeout(100);
+      const snow = await colour(page);
+      assert.equal(snow.coloured, 0, 'the transition is snow');
+      await page.waitForTimeout(100);
+      assert.notEqual((await colour(page)).h, snow.h, 'the snow is still');
+      await page.waitForTimeout(500);
+      const bars = await colour(page);
+      assert.ok(bars.coloured > bars.ink * 0.5, `CH 3 shows no colour bars (${bars.coloured}/${bars.ink})`);
+      await page.waitForTimeout(400);
+      assert.equal((await colour(page)).h, bars.h, 'the bars keep changing');
+      await btn.click();
+      await page.waitForTimeout(2200);
+      const back = await colour(page);
+      assert.equal(back.coloured, 0, 'CH 2 is not the name again');
+      assert.equal(await page.locator('#hero h1').innerText(), 'Stefano Masneri');
+    } finally { await page.close(); }
+  });
+
+  test('keyboard: Enter changes the channel; scrolling brings CH 2 back', async () => {
+    const page = await open();
+    try {
+      await page.getByRole('button', { name: 'Cambia canale' }).focus();
+      await page.keyboard.press('Enter');
+      await page.waitForTimeout(700);
+      assert.ok((await colour(page)).coloured > 100, 'Enter did nothing');
+      await page.evaluate(() => scrollBy({ top: innerHeight * 0.3, behavior: 'instant' }));
+      await page.waitForTimeout(2400);
+      assert.equal((await colour(page)).coloured, 0, 'scrolling left the set on CH 3');
+    } finally { await page.close(); }
+  });
+
+  test('once the TV is gone the button cannot be reached', async () => {
+    const page = await open();
+    try {
+      await page.evaluate(() => scrollTo({ top: document.querySelector('.tv-pin').offsetHeight, behavior: 'instant' }));
+      await page.waitForTimeout(300);
+      assert.equal(await page.locator('.tv-channel-btn').isVisible(), false);
+      assert.equal(await page.evaluate(() => document.querySelector('.tv-ctl').inert), true);
+    } finally { await page.close(); }
+  });
+
+  test('reduced motion: no TV, so no knob', async () => {
+    const page = await open({ reducedMotion: 'reduce' });
+    try { assert.equal(await page.locator('.tv-channel-btn').count(), 0); } finally { await page.close(); }
+  });
+});
+
 describe('TV intro: the glass (B2)', () => {
   test('scanlines, RGB mask, vignette and glare sit on the screen, inert, and fade with the zoom', async () => {
     const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop });

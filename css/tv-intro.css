@@ -64,7 +64,18 @@
 }
 .tv-art { opacity: var(--tv-o, 1); }
 .tv-glass { z-index: 2; opacity: var(--tv-scan, 1); }
-.tv-art > *, .tv-glass > * { position: absolute; }
+.tv-art > *, .tv-glass > *, .tv-ctl > * { position: absolute; }
+/* The one control on the set: a real button laid over the channel knob, in the
+   zoom's own coordinates (the art itself is decoration and aria-hidden). */
+.tv-ctl { z-index: 3; opacity: var(--tv-o, 1); }
+.tv-channel-btn {
+  left: 831px; top: 60px; width: 100px; height: 100px;
+  padding: 0; border: 0; border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.tv-channel-btn:focus-visible { outline: 4px solid var(--accent); outline-offset: 4px; }
 
 .tv-room {
   left: -1235px;

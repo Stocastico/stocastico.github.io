@@ -148,13 +148,22 @@ export class TvIntro {
     glass.className = 'tv-zoom tv-glass';
     glass.setAttribute('aria-hidden', 'true');
     glass.innerHTML = '<div class="tv-screen"><div class="tv-scan"></div><div class="tv-vignette"></div><div class="tv-glare"></div></div>';
-    stage.append(art, hero, glass);
+    const ctl = document.createElement('div');
+    ctl.className = 'tv-zoom tv-ctl';
+    ctl.innerHTML = '<button type="button" class="tv-channel-btn" aria-label="Cambia canale"></button>';
+    stage.append(art, hero, glass, ctl);
     pin.append(stage);
     if (this.hint) pin.append(this.hint);
     this.placeholder.after(pin);
 
     this.pin = pin;
     this.stage = stage;
+    this.ctl = ctl;
+    this.channelBtn = ctl.firstElementChild;
+    this.ch = 2;
+    this._chP = 0;
+    this._onChannel = () => { this._setChannel(this.ch === 2 ? 3 : 2); };
+    this.channelBtn.addEventListener('click', this._onChannel);
     this.volume = art.querySelector('.tv-knob--volume .tv-knob-turn');
     this.channel = art.querySelector('.tv-knob--channel .tv-knob-turn');
     addEventListener('scroll', this._onScroll, { passive: true });
@@ -180,12 +189,24 @@ export class TvIntro {
     removeEventListener('resize', this._onResize);
     cancelAnimationFrame(this._raf);
     this._raf = 0;
+    if (this.channelBtn) this.channelBtn.removeEventListener('click', this._onChannel);
     if (this.hint && this._onHint) this.hint.removeEventListener('click', this._onHint);
     this.placeholder.replaceWith(this.hero);
     if (this.hint) this.hero.append(this.hint);
     this.pin.remove();
     this.pin = this.stage = null;
     document.documentElement.classList.remove('tv-hide-nav');
+  }
+
+  /* CH 2 is the name, CH 3 the colour bars. The hero shows it (hero-grid.js
+     listens for the event); the knob takes one click of its own. Scrolling
+     always goes back to CH 2, so the hero that fills the window is the name. */
+  _setChannel(ch) {
+    if (ch === this.ch) return;
+    this.ch = ch;
+    this._chP = clamp01((scrollY - this.top) / this.run);
+    this.hero.dispatchEvent(new CustomEvent('tv:channel', { detail: ch }));
+    this._paint();
   }
 
   _measure() {
@@ -203,6 +224,10 @@ export class TvIntro {
     const W = innerWidth;
     const H = innerHeight;
     const p = clamp01((scrollY - this.top) / this.run);
+    if (this.ch !== 2 && Math.abs(p - this._chP) > 0.03) {
+      this.ch = 2;
+      this.hero.dispatchEvent(new CustomEvent('tv:channel', { detail: 2 }));
+    }
     const f = tvFrame(p, W, H);
     const st = this.stage.style;
     st.setProperty('--tv-s', f.s);
@@ -216,7 +241,11 @@ export class TvIntro {
     st.setProperty('--tv-hy', `${f.ty}px`);
     st.setProperty('--tv-hs', f.hs);
     this.volume.setAttribute('transform', `rotate(${f.volume.toFixed(1)} 80 80)`);
-    this.channel.setAttribute('transform', `rotate(${f.channel.toFixed(1)} 80 80)`);
+    this.channel.setAttribute('transform', `rotate(${(f.channel + (this.ch - 2) * (270 / 11)).toFixed(1)} 80 80)`);
+    /* Gone with the TV: not focusable once it cannot be seen. */
+    const live = f.tvOpacity > 0;
+    this.ctl.inert = !live;
+    this.ctl.style.visibility = live ? '' : 'hidden';
     document.documentElement.classList.toggle('tv-hide-nav', f.hideNav);
   }
 

@@ -54,8 +54,18 @@ export const BURST = {
    settles onto the letters, once per visit, in stepped frames like the bursts.
    Never past 2 s, and it does not repeat. */
 export const DENOISE = { ms: 1300, stepMs: 50, snow: 0.7 };
+/* Changing channel: this long on pure snow, then the new picture. */
+export const CHANNEL_SNOW_MS = 250;
 
 /* ── Pure maths (unit-tested in Node) ──────────────────────────────────── */
+
+/* The colour bars of channel 3: which of n bars column x of `cols` falls in.
+   The lowest `reverseRows` share of the rows runs the bars backwards, like the
+   castellations under a broadcast test card. */
+export function barIndex(x, cols, n = 7, mirrored = false) {
+  const i = Math.max(0, Math.min(n - 1, Math.floor((x / cols) * n)));
+  return mirrored ? n - 1 - i : i;
+}
 
 /* One cell of the denoise: the noise at t = 0, the mask (the letter's
    coverage) from t = T on, an eased mix between. Every value stays in [0, 1]
@@ -215,6 +225,31 @@ export class HeroGrid {
     for (const ms of RESTYLE_CHECK_MS) this._later(() => this._restyle(fonts), ms);
 
     if (!prefersReducedMotion() && !this._dn) this._schedule(BURST.firstAfterMs);
+
+    /* The TV's channel knob (js/tv-intro.js) asks for a channel by event, so
+       neither module imports the other. 2 is the name, 3 the colour bars. */
+    this._channel = 2;
+    const onChannel = (e) => this.setChannel(e.detail);
+    root.addEventListener('tv:channel', onChannel);
+    this._listeners.push({ target: root, type: 'tv:channel', fn: onChannel });
+  }
+
+  setChannel(ch) {
+    if (!this.ctx || ch === this._channel || (ch !== 2 && ch !== 3)) return;
+    this._channel = ch;
+    const seq = (this._chSeq = (this._chSeq || 0) + 1);
+    this._dn = null;
+    this._snowing = true;
+    for (let k = 0; k * DENOISE.stepMs < CHANNEL_SNOW_MS; k++) {
+      this._later(() => { if (seq === this._chSeq) this._draw(null); }, k * DENOISE.stepMs);
+    }
+    this._later(() => {
+      if (seq !== this._chSeq || !this.ctx) return;
+      this._snowing = false;
+      if (ch === 2) this._dn = { start: null }; // the name is born again
+      this.root.classList.add('is-resolved');
+      this._draw(null);
+    }, CHANNEL_SNOW_MS);
   }
 
   _typeOf(cs = getComputedStyle(this.root.querySelector('h1') || this.root)) {
@@ -261,9 +296,11 @@ export class HeroGrid {
 
   /* Wait, then tear — and only when the page is on screen to see it. */
   _schedule(range) {
-    this._later(() => {
+    clearTimeout(this._next);
+    this._next = this._later(() => {
       if (!this.ctx) return;
-      if (typeof document !== 'undefined' && document.hidden) this._schedule(BURST.everyMs);
+      const busy = this._channel !== 2 || this._dn || this._snowing;
+      if (busy || (typeof document !== 'undefined' && document.hidden)) this._schedule(BURST.everyMs);
       else this._burst();
     }, this._between(range));
   }
@@ -271,7 +308,7 @@ export class HeroGrid {
   _burst() {
     for (let k = 0; k < BURST.frames; k++) {
       this._later(() => {
-        if (this.ctx) this._draw(glitchBands(this._random, this.cols, this.rows, this._colors));
+        if (this.ctx && this._channel === 2 && !this._snowing && !this._dn) this._draw(glitchBands(this._random, this.cols, this.rows, this._colors));
       }, k * BURST.stepMs);
     }
     this._later(() => {
@@ -345,7 +382,8 @@ export class HeroGrid {
 
     /* The denoise is the plain frame with every cell pulled from snow. */
     let dnT = null;
-    if (!bands && this._dn) {
+    if (!bands && this._snowing) dnT = 0;
+    else if (!bands && this._dn) {
       if (this._dn.start == null) {
         this._dn.start = performance.now();
         this._later(() => this._denoiseStep(), DENOISE.stepMs);
@@ -361,7 +399,11 @@ export class HeroGrid {
       const b = byRow[y];
       for (let x = 0; x < cols; x++) {
         let fill = empty;
-        if (dnT != null) {
+        if (!bands && !this._snowing && this._channel === 3) {
+          const c = this._theme;
+          const bars = [c.text, c.accent, c.accent2, c.pins.lived, c.pins.holiday, c.pins.current, c.pins.worktrip];
+          fill = rgba(bars[barIndex(x, cols, 7, y > rows * 0.72)], 1);
+        } else if (dnT != null) {
           const v = denoiseCell(grid[y * cols + x], rand() * DENOISE.snow, dnT, DENOISE.ms);
           fill = rgba(text, Math.max(0.07, Math.round(v * 20) / 20));
         } else if (!b) {
