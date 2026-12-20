@@ -122,7 +122,8 @@
 }
 
 .project-nav__title {
-  font-family: var(--font-prose);
+  font-family: var(--font-ui);
+  font-weight: 600;
   font-size: 0.98rem;
   line-height: 1.25;
 }
