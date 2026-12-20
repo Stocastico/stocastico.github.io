@@ -884,3 +884,25 @@ test('project: docs/project-template.md passes validation', () => {
   const fm = parseFrontmatter(frontmatter);
   assert.doesNotThrow(() => validateProjectFrontmatter(fm, 'project-template.md'));
 });
+
+// ─── C4: the clapperboard fields ──────────────────────────────────────────────
+
+const BASE_FM = { id: 'p', kind: 'work', title: 'T', year: '2024', tags: 'Computer Vision', bg: 'x.jpg', summary: 'S', description: 'D' };
+
+test('project: the clapperboard fields (client, role, team, stack, outcome) are optional', () => {
+  validateProjectFrontmatter(BASE_FM, 'a.md');
+  validateProjectFrontmatter({ ...BASE_FM, client: 'A bank', role: 'Tech lead', team: '4 people', stack: 'Python, GCP', outcome: 'In production' }, 'a.md');
+});
+
+test('project: a clapperboard field that is empty or too long is rejected, not silently dropped', () => {
+  assert.throws(() => validateProjectFrontmatter({ ...BASE_FM, client: '   ' }, 'a.md'), /client.*empty/);
+  assert.throws(() => validateProjectFrontmatter({ ...BASE_FM, outcome: 'x'.repeat(141) }, 'a.md'), /outcome.*141/);
+});
+
+test('project: the generated page carries the viewer and nav markers and no hero image', () => {
+  const html = buildProjectPage(BASE_FM, '<p>Body</p>');
+  assert.match(html, /<!-- generated:project-viewer -->\s*<!-- \/generated:project-viewer -->/);
+  assert.match(html, /<!-- generated:project-nav -->\s*<!-- \/generated:project-nav -->/);
+  assert.match(html, /href="..\/css\/project.css"/);
+  assert.doesNotMatch(html, /--project-hero-img|project-hero__overlay/);
+});

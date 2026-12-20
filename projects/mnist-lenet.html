@@ -88,6 +88,7 @@
   }
 </script>
 <!-- /generated:project-jsonld -->
+  <link rel="stylesheet" href="../css/project.css" />
 </head>
 <body>
   <div class="reading-progress" id="reading-progress" aria-hidden="true"></div>
@@ -126,9 +127,8 @@
     </div>
   </nav>
 
-  <!-- Project hero banner (semi-transparent image + title overlay) -->
-  <header class="project-hero project-hero--diagram project-hero--compact" style="--project-hero-img: url('../img/projects/mnist-lenet.svg');" aria-label="Draw a digit, watch a LeNet-5 read it">
-    <div class="project-hero__overlay" aria-hidden="true"></div>
+  <!-- Project title block -->
+  <header class="project-hero project-hero--compact" aria-label="Draw a digit, watch a LeNet-5 read it">
     <div class="project-hero__inner">
       <p class="post-back-row">
         <a href="../projects.html" class="cv-back-link">&larr; All projects</a>
@@ -225,6 +225,19 @@ The captures then go into training themselves, at 7% of the mix. The check that 
 </p>
 
 
+
+    <!-- generated:project-nav -->
+    <nav class="project-nav" aria-label="More projects">
+      <a class="project-nav__link project-nav__link--prev" href="/donostia-dataviz/" rel="prev">
+        <img src="/img/thumbs/donostia-dataviz.webp" alt="" width="160" height="90" loading="lazy" decoding="async">
+        <span class="project-nav__text"><span class="project-nav__dir">&larr; Previous</span><span class="project-nav__title">Is tourism raising the rent? Donostia, in open data</span></span>
+      </a>
+      <a class="project-nav__link project-nav__link--next" href="/projects/gaussian-nerf.html" rel="next">
+        <img src="/img/thumbs/gaussian-nerf.webp" alt="" width="160" height="90" loading="lazy" decoding="async">
+        <span class="project-nav__text"><span class="project-nav__dir">Next &rarr;</span><span class="project-nav__title">3D reconstruction using Gaussian Splatting and NeRF</span></span>
+      </a>
+    </nav>
+    <!-- /generated:project-nav -->
   </main>
 
   <footer class="site-footer">

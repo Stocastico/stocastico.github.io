@@ -248,7 +248,7 @@ test('every page with an inline diagram actually inlines it', () => {
   assert.ok(names.length >= 7, `only ${names.length} diagram source(s) found`);
 
   const alt = names.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
-  const asImg = new RegExp(`<img[^>]+src="[^"]*\\/(${alt})\\.(svg|webp|png)"`, 'g');
+  const asImg = new RegExp(`<img[^>]+src="(?!\\/img\\/thumbs\\/)[^"]*\\/(${alt})\\.(svg|webp|png)"`, 'g');
 
   const dir = path.join(ROOT, 'projects');
   for (const file of fs.readdirSync(dir).filter((f) => f.endsWith('.html'))) {
@@ -365,13 +365,15 @@ test('assets: project hero images are large enough to be stretched across a hero
 
   for (const file of fs.readdirSync(pagesDir).filter((f) => f.endsWith('.html'))) {
     const html = fs.readFileSync(path.join(pagesDir, file), 'utf8');
-    const m = /--project-hero-img:\s*url\('\.\.\/(img\/[^']+)'\)/.exec(html);
+    /* The picture is the viewer's <img> now (C4); the card thumbnails
+       under /img/thumbs/ are generated at a fixed size and checked elsewhere. */
+    const m = /<figure class="project-viewer[^"]*">\s*<img src="\/(img\/[^"]+)"/.exec(html);
     if (!m) continue;
     const rel = m[1];
     /* An SVG hero has no intrinsic pixel size to be too small — it is drawn at
        whatever scale it is painted, and on these pages it is a stencil painted
        through mask-image. */
-    if (rel.endsWith('.svg')) continue;
+    if (rel.endsWith('.svg') || rel.startsWith('img/thumbs/')) continue;
 
     const abs = path.join(ROOT, rel);
     assert.ok(fs.existsSync(abs), `projects/${file} names a hero image that does not exist: ${rel}`);

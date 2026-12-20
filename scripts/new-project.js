@@ -203,6 +203,8 @@ const PROJECT_TAG_LABELS = [
   'Data & Interactive',
 ];
 const MAX_TAGS_PER_PROJECT = 2;
+const CIAK_FIELDS = ['client', 'role', 'team', 'stack', 'outcome'];
+const CIAK_MAX = 140;
 
 function validateProjectFrontmatter(fm, filePath) {
   const required = ['id', 'kind', 'title', 'year', 'tags', 'bg', 'summary', 'description'];
@@ -219,6 +221,20 @@ function validateProjectFrontmatter(fm, filePath) {
       `Invalid frontmatter field "kind" in ${filePath}: got ${JSON.stringify(String(fm.kind))}, ` +
       `expected one of ${PROJECT_KINDS.map((k) => `'${k}'`).join(' | ')}`,
     );
+  }
+
+  /* The clapperboard strip (C4). All optional: a missing one is simply not
+     shown (MNIST and the dataviz have no client). What is given must be a
+     real, short line of text, because it is printed in a narrow cell. */
+  for (const field of CIAK_FIELDS) {
+    if (fm[field] === undefined) continue;
+    const v = String(fm[field]).trim();
+    if (!v || v.length > CIAK_MAX) {
+      throw new Error(
+        `Invalid frontmatter field "${field}" in ${filePath}: ` +
+        (v ? `${v.length} characters, at most ${CIAK_MAX}` : 'it is empty — leave the field out instead'),
+      );
+    }
   }
 
   const tags = parseTags(fm.tags);
@@ -619,7 +635,6 @@ function imageSize(filePath) {
 
 function buildProjectPage(fm, bodyHtml, ogDims = null) {
   const tags = parseTags(fm.tags);
-  const heroImg = fm.bg;
   /* `og` is optional and defaults to `bg`. They are the same picture on most
      pages, but not on all: a hero wants a wide, light file the page can stretch
      under a scrim, while a social card wants 1200x630 PNG that survives being
@@ -648,7 +663,6 @@ ${links.map(l => `        <a href="${escapeHtml(l.url)}" target="_blank" rel="no
   const titleEsc = escapeHtml(fm.title);
   const descEsc = escapeHtml(fm.description);
   const yearEsc = escapeHtml(fm.year);
-  const heroImgEsc = escapeHtml(heroImg);
   const ogImgEsc = escapeHtml(ogImg);
   const ogDimsHtml = (ogDims && ogDims.width && ogDims.height)
     ? `\n  <meta property="og:image:width"  content="${ogDims.width}" />` +
@@ -691,6 +705,7 @@ ${links.map(l => `        <a href="${escapeHtml(l.url)}" target="_blank" rel="no
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="alternate" type="application/atom+xml" title="Stefano Masneri — projects &amp; now" href="/feed.xml" />
   <link rel="stylesheet" href="../css/styles.css" />
+  <link rel="stylesheet" href="../css/project.css" />
 </head>
 <body>
   <div class="reading-progress" id="reading-progress" aria-hidden="true"></div>
@@ -729,9 +744,8 @@ ${links.map(l => `        <a href="${escapeHtml(l.url)}" target="_blank" rel="no
     </div>
   </nav>
 
-  <!-- Project hero banner (semi-transparent image + title overlay) -->
-  <header class="project-hero" style="--project-hero-img: url('../${heroImgEsc}');" aria-label="${titleEsc}">
-    <div class="project-hero__overlay" aria-hidden="true"></div>
+  <!-- Project title block -->
+  <header class="project-hero" aria-label="${titleEsc}">
     <div class="project-hero__inner">
       <p class="post-back-row">
         <a href="../projects.html" class="cv-back-link">&larr; All projects</a>
@@ -745,11 +759,17 @@ ${tagsHtml}
   </header>
 
   <main id="project-content" class="post">
+    <!-- generated:project-viewer -->
+    <!-- /generated:project-viewer -->
+
     <div class="post-lead">${descEsc}</div>
 
     ${bodyHtml}
 
 ${linksHtml}
+
+    <!-- generated:project-nav -->
+    <!-- /generated:project-nav -->
   </main>
 
   <footer class="site-footer">
@@ -828,6 +848,7 @@ function updateProjectsJs(projectsJsPath, entry, src) {
   lines.push(`        summary: ${JSON.stringify(entry.summary)},`);
   lines.push(`        description: ${JSON.stringify(entry.description)},`);
   lines.push(`        url: ${JSON.stringify(entry.url)},`);
+  for (const f of CIAK_FIELDS) if (entry[f]) lines.push(`        ${f}: ${JSON.stringify(entry[f])},`);
   lines.push('    }');
 
   const entryBlock = lines.map((l) => `\n    ${l}`).join('');
@@ -891,6 +912,7 @@ function main() {
     description: String(fm.description),
     url: `${opts.outDir.replace(/\\/g, '/')}/${fm.id}.html`,
   };
+  for (const f of CIAK_FIELDS) if (fm[f] !== undefined) projectEntry[f] = String(fm[f]).trim();
 
   if (opts.dryRun) {
     console.log('=== Generated project page HTML ===');

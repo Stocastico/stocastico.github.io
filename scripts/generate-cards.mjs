@@ -36,6 +36,7 @@ import { PUBLICATIONS } from '../data/publications.js';
 import { CV_CAREER, CV_EDUCATION, CV_SKILLS, CV_PLACES, CV_TIMELINE_PROJECTS } from '../data/cv.js';
 import { careerEditLines } from './lib/career-edit.mjs';
 import { UNESCO } from '../data/unesco.js';
+import { projectViewerLines, projectNavLines } from './lib/project-chrome.mjs';
 import { LINKS } from '../data/links.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -150,6 +151,19 @@ const TARGETS = {
     'generated:links-grid': () => linksGridLines(LINKS),
   },
 };
+
+/* Every project with a page of its own gets its data-driven chrome: the
+   clapperboard strip + viewer, and previous/next (C4). Entries whose url leaves
+   the site (the dataviz) have no page here. */
+for (const p of PROJECTS) {
+  if (!String(p.url).startsWith('projects/')) continue;
+  TARGETS[p.url] = {
+    /* `viewer: false` (the MNIST page: the lab is the picture) has no viewer
+       block at all rather than an empty one. */
+    ...(p.viewer === false ? {} : { 'generated:project-viewer': () => projectViewerLines(p, CV_CAREER) }),
+    'generated:project-nav': () => projectNavLines(p, PROJECTS),
+  };
+}
 
 /* Apply every target's blocks to a fresh read of its file; returns the new
    HTML keyed by file (does not write). Pure — safe to call from tests. */

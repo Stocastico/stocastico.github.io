@@ -1,0 +1,134 @@
+/* Project detail pages: the data-driven chrome of C4 — clapperboard strip,
+   16:9 viewer, previous/next. Linked from projects/*.html only, so the shared
+   stylesheet does not carry it. Markup comes from scripts/lib/project-chrome.mjs. */
+
+/* The clapperboard: a ruled slate in mono, one cell per fact. Cells with no
+   value are not written at all. */
+.project-ciak {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  gap: 0;
+  margin: 1.75rem 0 1.5rem;
+  border-block: 2px solid var(--text);
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+}
+
+.project-ciak > div {
+  padding: 0.65rem 0.9rem 0.7rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.project-ciak dt {
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  margin-bottom: 0.2rem;
+}
+
+.project-ciak dd {
+  margin: 0;
+  color: var(--text);
+  line-height: 1.35;
+}
+
+/* The viewer: what a bin shows for a clip — the picture at 16:9, the year
+   where a bin prints the duration, the projects-lane strip along the bottom
+   (outlined for a personal project). It is also where a loop will go. */
+.project-viewer {
+  position: relative;
+  margin: 0 0 2rem;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--r-md);
+  overflow: hidden;
+  background: var(--bg-alt);
+}
+
+.project-viewer img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.project-viewer__year {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 0.9rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: var(--r-sm);
+  background: var(--bg);
+  color: var(--text);
+  font: 700 0.8rem/1.4 var(--font-mono);
+}
+
+.project-viewer::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 4px;
+  background: var(--accent2);
+}
+
+.project-viewer.is-personal::after {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--accent2);
+}
+
+/* Previous and next, in the carousel's order. */
+.project-nav {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-top: 3rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--border);
+}
+
+.project-nav__link {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.5rem;
+  border-radius: var(--r-md);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.project-nav__link--next {
+  flex-direction: row-reverse;
+  text-align: right;
+}
+
+.project-nav__link:hover { background: var(--bg-card-hov); }
+
+.project-nav__link img {
+  width: 7rem;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: var(--r-sm);
+  flex: none;
+}
+
+.project-nav__text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.project-nav__dir {
+  font: 400 0.75rem var(--font-mono);
+  color: var(--text-muted);
+}
+
+.project-nav__title {
+  font-family: var(--font-prose);
+  font-size: 0.98rem;
+  line-height: 1.25;
+}
+
+@media (max-width: 640px) {
+  .project-nav { grid-template-columns: 1fr; }
+  .project-nav__link--next { flex-direction: row; text-align: left; }
+  .project-nav__link img { width: 5.5rem; }
+}

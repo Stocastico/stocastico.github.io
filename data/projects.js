@@ -23,6 +23,12 @@
      lang:        'es',                       // OPTIONAL — only for a url that
                                               // leaves the English site; becomes
                                               // hreflang on the card anchor
+     client:      'A Spanish media group',    // OPTIONAL — the clapperboard strip on the
+     role:        'Tech lead',                // detail page (C4): any of client, role,
+     team:        '4 engineers',              // team, stack, outcome. A missing one is
+     stack:       'Python, GCP, Vertex AI',   // not shown. `role` defaults to the CV
+     outcome:     'In production since 2024', // entry that links to the page.
+     viewer:      false,                      // OPTIONAL — no 16:9 picture (MNIST: the lab is it)
      updated:     '2026-03-14',               // OPTIONAL — YYYY-MM-DD, the Atom
                                               // feed's <updated>; defaults to
                                               // Jan 1 of `year`
@@ -114,6 +120,7 @@ export const PROJECTS = [
             summary: "Draw a digit and watch a LeNet-5 read it, layer by layer, live in your browser.",
             description: "A LeNet-5 trained on MNIST, running live in the browser. Draw a digit with the mouse and watch every layer's activations light up as the signal propagates to a verdict.",
             url: "projects/mnist-lenet.html",
+            viewer: false, // the lab itself is the picture
         },
     {
             id: "gaussian-nerf",

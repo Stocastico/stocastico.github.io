@@ -3760,48 +3760,11 @@ a.edit-clip-body:focus-visible {
   padding-top: calc(var(--nav-h) + 2rem);
 }
 
-/* Hero banner at the top of each project detail page.
-   The image URL is set inline on the element via --project-hero-img. */
+/* The title block at the top of each project detail page: back link, year,
+   title and tags. The picture is the viewer under it (css/project.css). */
 .project-hero {
   position: relative;
-  min-height: 320px;
-  padding: calc(var(--nav-h) + 3rem) var(--gap) 3rem;
-  background-image: var(--project-hero-img);
-  background-size: cover;
-  /* A page whose photo's subject is off centre sets its own (the MPI hero:
-     the dragon's head is at the left end). */
-  background-position: var(--project-hero-pos, center);
-  isolation: isolate;
-  overflow: hidden;
-}
-
-/* Eleven project heroes are photographs. Two were architecture diagrams used as
-   wallpaper, and a diagram does not survive that treatment: behind the 65–95%
-   scrim below, the RAG hero came out as grey wash with cyan label text bleeding
-   through and colliding with the nav — legible enough to read as a mistake,
-   not legible enough to be information.
-
-   So they are used as a *stencil* instead of as pixels. Their opaque
-   background rect is gone, the artwork is painted with var(--accent) through
-   mask-image, and what is left is a faint accent-toned texture that follows the
-   palette and the light/dark toggle for free. The real diagram lives inline in
-   the article, at full size, where it can actually be read. */
-.project-hero--diagram {
-  background-image: none;
-}
-
-.project-hero--diagram::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -2;
-  background: var(--accent);
-  opacity: 0.14;
-  mask-image: var(--project-hero-img);
-  mask-size: cover;
-  mask-position: center;
-  mask-repeat: no-repeat;
-  pointer-events: none;
+  padding: calc(var(--nav-h) + 2.5rem) var(--gap) 0;
 }
 
 .project-hero--compact {
@@ -3838,15 +3801,31 @@ a.edit-clip-body:focus-visible {
   margin-top: 1rem;
 }
 
-.project-hero__overlay {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(to bottom,
-      rgb(var(--bg-rgb) / 0.65) 0%,
-      rgb(var(--bg-rgb) / 0.85) 70%,
-      rgb(var(--bg-rgb) / 0.95) 100%);
-  z-index: -1;
-  pointer-events: none;
+.project-hero__inner {
+  gap: 0.25rem;
+}
+
+.project-hero.project-hero--compact .post-back-row {
+  margin: 0;
+}
+
+.project-hero.project-hero--compact .project-detail__title {
+  font-size: clamp(1.5rem, 3.2vw, 2.25rem);
+  line-height: 1.1;
+}
+
+/* The article under a compact hero starts close to it, and the lab sits right
+   under the lead: tighter than prose, because the widget is the point. */
+.project-hero.project-hero--compact + .post {
+  padding-top: 1.25rem;
+}
+
+.project-hero.project-hero--compact + .post .post-lead {
+  margin-bottom: 0;
+}
+
+.project-hero.project-hero--compact + .post .mnist-lab {
+  margin-top: 1rem;
 }
 
 .project-hero__inner {
