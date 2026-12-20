@@ -4032,13 +4032,29 @@ a.edit-clip-body:focus-visible {
 .cyl-caption {
   display: grid;
   min-width: min(14rem, 50vw);
+  max-width: min(44rem, 100%);
   text-align: center;
 }
 
 .cyl-title {
-  font-weight: 600;
-  font-size: 1.05rem;
+  font-family: var(--font-display);
+  font-stretch: 62%;
+  font-weight: 800;
+  font-size: clamp(1.6rem, 3.2vw, 2.4rem);
+  line-height: 1.05;
   text-wrap: balance;
+}
+
+/* One line under the meta, cut with an ellipsis where the caption ends. */
+.cyl-sum {
+  margin-top: 0.25rem;
+  line-height: 1.5;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-muted);
+  font-family: var(--font-prose);
+  font-size: 0.95rem;
 }
 
 .cyl-meta {

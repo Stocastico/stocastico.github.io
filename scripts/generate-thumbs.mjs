@@ -48,7 +48,13 @@ const ROOT = path.resolve(__dirname, '..');
 export const MANIFEST = 'data/thumbs-manifest.json';
 const QUALITY = 72;
 /* Bump when the recipe changes in a way the inputs below do not capture. */
-const RECIPE = 2;
+const RECIPE = 3;
+
+/* The common treatment (C5): photographs, diagrams and screenshots are graded
+   the same way so they read as one edit — a touch less saturated, a sixteenth of
+   the ground's colour laid over, and a fine fixed grain. Part of the recipe,
+   so it is in the manifest hash. */
+const GRADE = { saturation: 0.95, tint: 0.06, grain: 10 };
 
 const THUMB_CROPS = ['left', 'right', 'top', 'bottom', 'centre'];
 
@@ -66,7 +72,7 @@ export function thumbJobs(projects) {
     }
     const source = path.join(ROOT, p.thumb || p.bg);
     const stencil = !map && p.bg.endsWith('.svg');
-    const recipe = JSON.stringify({ RECIPE, THUMB_W, THUMB_H, QUALITY, ...(stencil ? { palette: SVG_VARS() } : {}), ...(map ? { map, bg: THEME.bg } : {}), ...(crop ? { crop } : {}) });
+    const recipe = JSON.stringify({ RECIPE, THUMB_W, THUMB_H, QUALITY, GRADE, bgTone: THEME.bg, ...(stencil ? { palette: SVG_VARS() } : {}), ...(crop ? { crop } : {}) });
     const hash = crypto.createHash('sha256').update(recipe).update(fs.readFileSync(source)).digest('hex').slice(0, 16);
     return { id: p.id, source, stencil, map, crop, out: path.join(ROOT, 'public', thumbUrl(p).slice(1)), hash };
   });
@@ -103,22 +109,15 @@ export function resolveSvgVars(svg, vars = SVG_VARS()) {
 
 async function render(sharp, job) {
   if (job.map) {
-    /* A map on a transparent ground: fitted whole, centred on the ground. */
-    const PAD = 0.06;
-    const art = await sharp(job.source)
-      .resize(Math.round(THUMB_W * (1 - 2 * PAD)), Math.round(THUMB_H * (1 - 2 * PAD)), { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
-      .png()
-      .toBuffer();
-    return sharp({ create: { width: THUMB_W, height: THUMB_H, channels: 3, background: THEME.bg } })
-      .composite([{ input: art, gravity: 'center' }])
-      .webp({ quality: QUALITY })
-      .toBuffer();
+    /* A screenshot of the piece's first screen (tools/capture-dataviz-thumbs.mjs):
+       a picture like any other, cropped to the frame. */
+    return finish(sharp, await sharp(job.source).resize(THUMB_W, THUMB_H, { fit: 'cover', position: 'top' }).png().toBuffer());
   }
   if (!job.stencil) {
-    return sharp(job.source)
+    return finish(sharp, await sharp(job.source)
       .resize(THUMB_W, THUMB_H, { fit: 'cover', position: job.crop ? (job.crop === 'centre' ? 'centre' : job.crop) : sharp.strategy.attention })
-      .webp({ quality: QUALITY })
-      .toBuffer();
+      .png()
+      .toBuffer());
   }
   const PAD = 0.08;
   const fit = [Math.round(THUMB_W * (1 - 2 * PAD)), Math.round(THUMB_H * (1 - 2 * PAD))];
@@ -129,10 +128,10 @@ async function render(sharp, job) {
       .resize(fit[0], fit[1], { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
       .png()
       .toBuffer();
-    return sharp({ create: { width: THUMB_W, height: THUMB_H, channels: 3, background: THEME.bg } })
+    return finish(sharp, await sharp({ create: { width: THUMB_W, height: THUMB_H, channels: 3, background: THEME.bg } })
       .composite([{ input: art, gravity: 'center' }])
-      .webp({ quality: QUALITY })
-      .toBuffer();
+      .png()
+      .toBuffer());
   }
   /* A plain stencil: fit it inside an inset box, take its alpha, and use that
      as the opacity of a flat accent layer over the ground. */
@@ -147,8 +146,28 @@ async function render(sharp, job) {
     .joinChannel(alpha.data, { raw: { width: alpha.info.width, height: alpha.info.height, channels: 1 } })
     .png()
     .toBuffer();
-  return sharp({ create: { width: THUMB_W, height: THUMB_H, channels: 3, background: THEME.bg } })
+  return finish(sharp, await sharp({ create: { width: THUMB_W, height: THUMB_H, channels: 3, background: THEME.bg } })
     .composite([{ input: ink, gravity: 'center' }])
+    .png()
+    .toBuffer());
+}
+
+/* The common treatment, applied last to every frame. The grain is a fixed
+   pseudo-random field (seeded), so a re-run writes the same pixels. */
+async function finish(sharp, png) {
+  const [r, g, b] = rgbOf(THEME.bg);
+  let seed = 1234567;
+  const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 2 ** 32; };
+  const grain = Buffer.alloc(THUMB_W * THUMB_H * 4);
+  for (let i = 0; i < grain.length; i += 4) {
+    const v = 128 + Math.round((rnd() - 0.5) * 2 * 100);
+    grain[i] = grain[i + 1] = grain[i + 2] = v;
+    grain[i + 3] = Math.round((GRADE.grain / 100) * 255);
+  }
+  const tint = { create: { width: THUMB_W, height: THUMB_H, channels: 4, background: { r, g, b, alpha: GRADE.tint } } };
+  return sharp(png)
+    .modulate({ saturation: GRADE.saturation })
+    .composite([{ input: tint, blend: 'over' }, { input: grain, raw: { width: THUMB_W, height: THUMB_H, channels: 4 }, blend: 'soft-light' }])
     .webp({ quality: QUALITY })
     .toBuffer();
 }

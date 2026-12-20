@@ -196,8 +196,11 @@ describe('carousel: flat in the middle, curved at the edges', () => {
     const { page } = await open(VIEWPORTS.desktop);
     try {
       const centre = await columnExtent(page, 0.5);
-      const left = await columnExtent(page, 0.2);
-      const right = await columnExtent(page, 0.8);
+      /* A quarter of a card either side of the middle: still the centre card
+         however tall the caption leaves it (the card is fitted to the screen). */
+      const w = await page.evaluate((h) => document.querySelector(`${h} .cyl-open`).getBoundingClientRect().width / document.querySelector(`${h} canvas`).clientWidth, HOST);
+      const left = await columnExtent(page, 0.5 - w / 4);
+      const right = await columnExtent(page, 0.5 + w / 4);
       assert.ok(centre > 200, `the centre card is only ${centre}px tall`);
       assert.ok(Math.abs(left - centre) <= 2 && Math.abs(right - centre) <= 2,
         `not flat across the centre card: ${left.toFixed(1)} / ${centre.toFixed(1)} / ${right.toFixed(1)}`);

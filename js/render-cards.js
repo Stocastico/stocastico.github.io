@@ -44,6 +44,7 @@ export function carouselItems(projects) {
       title: p.title,
       year: String(p.year || ''),
       kind: p.kind,
+      summary: String(p.summary || ''),
       url: '/' + String(p.url).replace(/^\//, ''),
       img: thumbUrl(p),
     }));
