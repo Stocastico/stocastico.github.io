@@ -44,8 +44,9 @@ const BUDGETS = [
      that did not shrink, so it stays at 17. Raised to 17.75 in the A-series
      (the switched-off hero grid, the compact MNIST title strip, the navbar
      divider, the pan arithmetic): ~0.1 KB over, so the new ceiling is again
-     ~0.4 KB of headroom, not a licence. */
-  { prefix: 'main-', ext: '.css', maxKB: 17.75, what: 'stylesheet (every page)' },
+     ~0.4 KB of headroom, not a licence. Raised again to 18 for D4's test
+     pattern and slate (~0.6 KB: seven bars, the strip, the collapse keyframes). */
+  { prefix: 'main-', ext: '.css', maxKB: 18, what: 'stylesheet (every page)' },
 ];
 
 /* Chunks that are legitimately large but lazily loaded. Listed so that a

@@ -1885,3 +1885,79 @@ describe('TV intro: the Scroll plate is a shortcut (A5)', () => {
     } finally { await page.close(); }
   });
 });
+
+/* ─── D4: end of transmission ────────────────────────────────────────────
+   After Contact (fully visible, nothing animated over it) a short stretch of
+   scroll collapses the last picture to a line and a dot and shows the test
+   pattern; the footer is right below. Static where there is no pin. */
+describe('end of transmission (D4)', () => {
+  const vp = { width: 1440, height: 900 };
+  const go = async (page, y) => {
+    await page.evaluate((to) => window.scrollTo({ top: to, behavior: 'instant' }), y);
+    await page.waitForTimeout(250);
+  };
+  const state = (page) => page.evaluate(() => {
+    const pic = document.querySelector('.signoff-picture');
+    const pat = document.querySelector('.signoff-pattern');
+    const m = getComputedStyle(pic).transform;
+    const sy = m === 'none' ? 1 : Number(m.match(/matrix\(([^)]+)\)/)[1].split(',')[3]);
+    return { scaleY: sy, picOpacity: Number(getComputedStyle(pic).opacity), patOpacity: Number(getComputedStyle(pat).opacity),
+      top: document.querySelector('.signoff-stage').getBoundingClientRect().top };
+  });
+
+  test('pinned: picture, then a line, then the test pattern', async () => {
+    const page = await newPage(browser, server, { viewport: vp });
+    try {
+      await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
+      const [top, h] = await page.$eval('.signoff-pin', (el) => [el.getBoundingClientRect().top + scrollY, el.offsetHeight]);
+      const run = h - vp.height;
+      assert.ok(run >= 0.8 * vp.height && run <= 1.0 * vp.height, `the stretch is ${(run / vp.height).toFixed(2)} screens, want 0.8–1.0`);
+      await go(page, top + 5);
+      const a = await state(page);
+      assert.ok(a.scaleY > 0.95 && a.picOpacity === 1 && a.patOpacity < 0.1, `start: ${JSON.stringify(a)}`);
+      assert.ok(Math.abs(a.top) <= 1, 'the stage is not pinned');
+      await go(page, top + run * 0.3);
+      const b = await state(page);
+      assert.ok(b.scaleY < 0.3 && b.patOpacity < 0.1, `mid: ${JSON.stringify(b)}`);
+      await go(page, top + run - 5);
+      const c = await state(page);
+      assert.ok(c.picOpacity === 0 && c.patOpacity === 1, `end: ${JSON.stringify(c)}`);
+    } finally { await page.close(); }
+  });
+
+  test('Contact is whole and untouched while it holds, and the footer is reachable', async () => {
+    const page = await newPage(browser, server, { viewport: vp });
+    try {
+      await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
+      const pinTop = await page.$eval('#contact .pan-pin', (el) => el.getBoundingClientRect().top + scrollY);
+      const R = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('main')).getPropertyValue('--pan-run')) / 100 * innerHeight);
+      await go(page, pinTop + R + 0.25 * vp.height);
+      await page.waitForTimeout(900);
+      const r = await page.evaluate(() => ({
+        sign: document.querySelector('.signoff').getBoundingClientRect().top,
+        cards: [...document.querySelectorAll('#contact .contact-card')].every((c) => { const b = c.getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight; }),
+        vh: innerHeight }));
+      assert.ok(r.sign >= r.vh - 1, `the sign-off is already on screen (${Math.round(r.sign)}) while Contact holds`);
+      assert.ok(r.cards, 'a contact card is cut off');
+      await go(page, 1e6);
+      const f = await page.$eval('.site-footer', (el) => { const b = el.getBoundingClientRect(); return b.top < innerHeight && b.bottom > 0; });
+      assert.ok(f, 'the footer cannot be reached');
+    } finally { await page.close(); }
+  });
+
+  test('reduced motion: a static test pattern, no pin', async () => {
+    const page = await newPage(browser, server, { viewport: vp, reducedMotion: 'reduce' });
+    try {
+      await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
+      const r = await page.evaluate(() => ({
+        pin: document.querySelector('.signoff-pin').offsetHeight, vh: innerHeight,
+        pic: getComputedStyle(document.querySelector('.signoff-picture')).display,
+        pat: getComputedStyle(document.querySelector('.signoff-pattern')).opacity,
+        text: document.querySelector('.signoff-slate').textContent.trim() }));
+      assert.ok(r.pin < r.vh, `a pin of ${r.pin}px under reduced motion`);
+      assert.equal(r.pic, 'none');
+      assert.equal(r.pat, '1');
+      assert.match(r.text, /End of transmission/);
+    } finally { await page.close(); }
+  });
+});

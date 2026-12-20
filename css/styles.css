@@ -6110,6 +6110,144 @@ a.edit-clip-body:focus-visible {
   }
 }
 
+/* ─── End of transmission (D4) ────────────────────────────
+   The test pattern after Contact. Static by default (reduced motion, phones,
+   no scroll timelines): a card in the content column. On a desktop it is a
+   pinned screen: the last picture collapses to a line and a dot, then the
+   pattern comes up. Seven palette tokens, no hex; the footer follows. */
+.signoff {
+  padding: 3rem var(--gutter) 0;
+}
+
+.signoff-stage {
+  position: relative;
+  container-type: size;
+  aspect-ratio: 16 / 7;
+  max-height: 60svh;
+  max-width: var(--container);
+  margin-inline: auto;
+  border-radius: var(--r-md);
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.signoff-pattern {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, var(--text) 0 14.286%, var(--accent) 0 28.571%, var(--accent2) 0 42.857%, var(--pin-lived) 0 57.143%, var(--pin-holiday) 0 71.429%, var(--pin-current) 0 85.714%, var(--pin-worktrip) 0) 0 0 / 100% 66% no-repeat,
+    linear-gradient(90deg, var(--pin-worktrip) 0 14.286%, var(--bg) 0 28.571%, var(--pin-holiday) 0 42.857%, var(--bg) 0 57.143%, var(--accent2) 0 71.429%, var(--bg) 0 85.714%, var(--text) 0) 0 68% / 100% 10% no-repeat,
+    linear-gradient(90deg, var(--bg), var(--text)) 0 100% / 100% 20% no-repeat;
+}
+
+.signoff-pattern::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 64cqh;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  border: 2px solid var(--text);
+  background:
+    linear-gradient(var(--text), var(--text)) center / 2px 100% no-repeat,
+    linear-gradient(var(--text), var(--text)) center / 100% 2px no-repeat;
+}
+
+.signoff-slate {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0.7em 1.4em;
+  background: var(--bg);
+  border-radius: var(--r-sm);
+  text-align: center;
+}
+
+.signoff-title {
+  font-family: var(--font-display);
+  font-stretch: 62%;
+  font-weight: 800;
+  font-size: clamp(1.75rem, 4.5vw, 3.5rem);
+  line-height: 1;
+  color: var(--text);
+}
+
+.signoff-sub {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.signoff-picture {
+  display: none;
+}
+
+@media (min-width: 1100px) and (min-height: 600px) and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .signoff {
+      padding: 0;
+    }
+
+    /* 190svh: one screen, then 0.9 of scrolling for the collapse. */
+    .signoff-pin {
+      height: 190svh;
+      margin-inline: calc(50% - 50vw);
+      view-timeline: --signoff block 0;
+    }
+
+    .signoff-stage {
+      position: sticky;
+      top: 0;
+      height: 100svh;
+      max-height: none;
+      max-width: none;
+      aspect-ratio: auto;
+      border-radius: 0;
+    }
+
+    .signoff-pattern,
+    .signoff-slate {
+      animation: signoff-on linear both;
+      animation-timeline: --signoff;
+      animation-range: contain 0% contain 100%;
+    }
+
+    /* The last picture: Contact's own ground, so the section hands over to it
+       without a seam, then a line, then a dot. */
+    .signoff-picture {
+      display: block;
+      position: absolute;
+      inset: 0;
+      background: var(--bg-alt);
+      animation: signoff-off linear both;
+      animation-timeline: --signoff;
+      animation-range: contain 0% contain 100%;
+    }
+  }
+}
+
+@keyframes signoff-off {
+  0%, 6% { transform: scale(1, 1); opacity: 1; background-color: var(--bg-alt); }
+  34% { transform: scale(1, 0.008); opacity: 1; background-color: var(--text); }
+  50% { transform: scale(0.004, 0.008); opacity: 1; background-color: var(--text); }
+  54%, 100% { transform: scale(0.004, 0.008); opacity: 0; background-color: var(--text); }
+}
+
+@keyframes signoff-on {
+  0%, 52% { opacity: 0; }
+  56% { opacity: 1; }
+  58% { opacity: 0.35; }
+  61%, 100% { opacity: 1; }
+}
+
 /* ─── Back to Top Button ─────────────────────────────────── */
 .back-to-top {
   position: fixed;
