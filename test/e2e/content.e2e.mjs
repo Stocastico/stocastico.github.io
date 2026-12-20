@@ -1560,6 +1560,53 @@ describe('hero fills the first screen', () => {
    (js/tv-intro.js). The knobs turn as you scroll, the labels sit clear of the
    dials, and a "Scroll" hint at the bottom goes away at the first scroll.
    Phones, reduced motion and no-JS get the plain hero (and the hint). */
+describe('TV intro: lamp and clock (D3)', () => {
+  const sizes = [[1440, 900], [1920, 1080], [1100, 700], [768, 1024]];
+  for (const [w, h] of sizes) {
+    test(`${w}×${h}: the hands turn on the dial's hub and show the local time`, async () => {
+      const page = await newPage(browser, server, { viewport: { width: w, height: h } });
+      try {
+        await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
+        await page.waitForSelector('.tv-hands');
+        const r = await page.evaluate(() => {
+          const img = document.querySelector('.tv-room').getBoundingClientRect();
+          const pv = document.querySelector('.tv-pivot').getBoundingClientRect();
+          const rot = (sel) => parseFloat(document.querySelector(sel).getAttribute('transform').match(/rotate\(([-\d.]+)/)[1]);
+          const d = new Date();
+          return {
+            dx: pv.left + pv.width / 2 - (img.left + (312.2 / 2400) * img.width),
+            dy: pv.top + pv.height / 2 - (img.top + (290.4 / 1501) * img.height),
+            tol: img.width / 2400 * 3,
+            hour: rot('.tv-hand.tv-hour'), minute: rot('.tv-hand.tv-minute'),
+            wantHour: ((d.getHours() % 12) * 30 + d.getMinutes() * 0.5) % 360, wantMinute: d.getMinutes() * 6,
+          };
+        });
+        assert.ok(Math.abs(r.dx) < r.tol && Math.abs(r.dy) < r.tol, `the hub is off the dial by (${r.dx.toFixed(1)}, ${r.dy.toFixed(1)}) px`);
+        assert.ok(Math.abs(r.minute - r.wantMinute) <= 6 && Math.abs(r.hour - r.wantHour) <= 3, `hands ${r.hour}/${r.minute}, want ${r.wantHour}/${r.wantMinute}`);
+      } finally { await page.close(); }
+    });
+  }
+
+  test('the lamp is a button: click darkens the room, click again restores it', async () => {
+    const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop });
+    try {
+      await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
+      const lamp = page.locator('.tv-lamp-btn');
+      assert.equal(await lamp.getAttribute('aria-pressed'), 'false');
+      assert.equal(await lamp.evaluate((e) => getComputedStyle(e).cursor), 'pointer');
+      const veil = () => page.$eval('.tv-veil', (e) => parseFloat(getComputedStyle(e).opacity));
+      assert.equal(await veil(), 0);
+      await lamp.click();
+      await page.waitForTimeout(700);
+      assert.equal(await veil(), 1);
+      assert.equal(await lamp.getAttribute('aria-pressed'), 'true');
+      await lamp.click();
+      await page.waitForTimeout(700);
+      assert.equal(await veil(), 0);
+    } finally { await page.close(); }
+  });
+});
+
 describe('TV intro: the channel knob (B3)', () => {
   const colour = (page) => page.evaluate(() => {
     const c = document.getElementById('field-canvas');

@@ -75,7 +75,36 @@
   cursor: pointer;
   pointer-events: auto;
 }
-.tv-channel-btn:focus-visible { outline: 4px solid var(--accent); outline-offset: 4px; }
+/* Both hit areas are invisible; the lamp warms a little under the pointer. */
+.tv-channel-btn:focus-visible, .tv-lamp-btn:focus-visible { outline: 4px solid var(--accent); outline-offset: 4px; }
+.tv-lamp-btn {
+  left: 1280px; top: 140px; width: 385px; height: 470px;
+  padding: 0; border: 0; border-radius: 40% 40% 12% 12%;
+  background: radial-gradient(ellipse at 50% 30%, rgb(255 214 120 / 0), transparent 70%);
+  cursor: pointer;
+  pointer-events: auto;
+  transition: background-color 0.3s;
+}
+.tv-lamp-btn:hover { background-color: rgb(255 214 120 / 0.12); }
+
+/* The clock's hands, in the set's own dark ink; the shadow is flat and offset. */
+.tv-hands { width: 240px; height: 240px; overflow: visible; }
+.tv-hands line { stroke: #1c1a17; stroke-linecap: round; }
+.tv-hands .tv-hour { stroke-width: 7; }
+.tv-hands .tv-minute { stroke-width: 4.5; }
+.tv-hand-shadow line { stroke: rgb(0 0 0 / 0.22); }
+.tv-pivot { fill: #1c1a17; }
+
+/* The room with the lamp off: a veil over the photograph (under the set), clear
+   around the screen so its glow stays on the wall. */
+.tv-veil {
+  left: -1235px; top: -526px; width: 3077px; height: 1925px;
+  background: radial-gradient(ellipse 620px 440px at 1645px 786px, transparent 0, rgb(4 8 14 / 0.55) 60%, rgb(4 8 14 / 0.86) 100%);
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+.is-dark .tv-veil { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .tv-veil, .tv-lamp-btn { transition: none; } }
 
 .tv-room {
   left: -1235px;

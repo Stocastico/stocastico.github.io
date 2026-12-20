@@ -11,6 +11,7 @@
    with this chunk. */
 import '../css/tv-intro.css';
 import { keepAnchor } from './utils.js';
+import { CLOCK, handAngles, msToNextMinute } from './tv-clock.js';
 
 export const TV_QUERY = '(min-width: 768px) and (prefers-reduced-motion: no-preference) and (forced-colors: none)';
 
@@ -88,6 +89,11 @@ function knobSvg(kind, ticks, numbered) {
 
 function artHtml() {
   return `<img class="tv-room" src="/img/tv-room.webp" alt="" decoding="async">
+    <svg class="tv-hands" viewBox="-120 -120 240 240" style="left:${CLOCK.x - 120}px;top:${CLOCK.y - 120}px">
+      <g class="tv-hand-shadow" transform="translate(2 2)"><line class="tv-hour" x1="0" y1="6" x2="0" y2="-${CLOCK.hourLen}"/><line class="tv-minute" x1="0" y1="8" x2="0" y2="-${CLOCK.minuteLen}"/></g>
+      <line class="tv-hand tv-hour" x1="0" y1="6" x2="0" y2="-${CLOCK.hourLen}"/><line class="tv-hand tv-minute" x1="0" y1="8" x2="0" y2="-${CLOCK.minuteLen}"/><circle r="5" class="tv-pivot"/>
+    </svg>
+    <div class="tv-veil"></div>
     <div class="tv-wallshadow"></div>
     <div class="tv-contact" style="left:96px"></div><div class="tv-contact" style="left:640px"></div>
     <svg class="tv-antenna" viewBox="0 0 260 160"><g stroke="#cfcfcf" stroke-width="5" stroke-linecap="round" fill="none"><path d="M130 158 L24 14"/><path d="M130 158 L236 30"/></g><circle cx="130" cy="158" r="22" fill="#2a1a0e"/><circle cx="24" cy="14" r="6" fill="#cfcfcf"/><circle cx="236" cy="30" r="6" fill="#cfcfcf"/></svg>
@@ -150,7 +156,8 @@ export class TvIntro {
     glass.innerHTML = '<div class="tv-screen"><div class="tv-scan"></div><div class="tv-vignette"></div><div class="tv-glare"></div></div>';
     const ctl = document.createElement('div');
     ctl.className = 'tv-zoom tv-ctl';
-    ctl.innerHTML = '<button type="button" class="tv-channel-btn" aria-label="Cambia canale"></button>';
+    ctl.innerHTML = '<button type="button" class="tv-channel-btn" aria-label="Cambia canale"></button>'
+      + '<button type="button" class="tv-lamp-btn" aria-label="Spegni la luce" aria-pressed="false"></button>';
     stage.append(art, hero, glass, ctl);
     pin.append(stage);
     if (this.hint) pin.append(this.hint);
@@ -160,6 +167,16 @@ export class TvIntro {
     this.stage = stage;
     this.ctl = ctl;
     this.channelBtn = ctl.firstElementChild;
+    this.lampBtn = ctl.lastElementChild;
+    /* The lamp: click darkens the room, leaving the glow of the screen on the
+       wall; click again and it is back. */
+    this._onLamp = () => {
+      const dark = this.stage.classList.toggle('is-dark');
+      this.lampBtn.setAttribute('aria-pressed', String(dark));
+      this.lampBtn.setAttribute('aria-label', dark ? 'Accendi la luce' : 'Spegni la luce');
+    };
+    this.lampBtn.addEventListener('click', this._onLamp);
+    this.hands = art.querySelectorAll('.tv-hands .tv-hour, .tv-hands .tv-minute');
     this.ch = 2;
     this._chP = 0;
     this._onChannel = () => { this._setChannel(this.ch === 2 ? 3 : 2); };
@@ -189,7 +206,9 @@ export class TvIntro {
     removeEventListener('resize', this._onResize);
     cancelAnimationFrame(this._raf);
     this._raf = 0;
+    this._clock(false);
     if (this.channelBtn) this.channelBtn.removeEventListener('click', this._onChannel);
+    if (this.lampBtn) this.lampBtn.removeEventListener('click', this._onLamp);
     if (this.hint && this._onHint) this.hint.removeEventListener('click', this._onHint);
     this.placeholder.replaceWith(this.hero);
     if (this.hint) this.hero.append(this.hint);
@@ -207,6 +226,20 @@ export class TvIntro {
     this._chP = clamp01((scrollY - this.top) / this.run);
     this.hero.dispatchEvent(new CustomEvent('tv:channel', { detail: ch }));
     this._paint();
+  }
+
+  /* Local time, once a minute on the minute, and only while the TV shows. */
+  _setHands() {
+    const now = new Date();
+    const a = handAngles(now.getHours(), now.getMinutes());
+    for (const el of this.hands) el.setAttribute('transform', `rotate(${el.classList.contains('tv-hour') ? a.hour : a.minute})`);
+  }
+
+  _clock(on) {
+    if (!on) { clearTimeout(this._clockT); this._clockT = 0; return; }
+    if (this._clockT) return;
+    const tick = () => { this._setHands(); this._clockT = setTimeout(tick, msToNextMinute() + 20); };
+    tick();
   }
 
   _measure() {
@@ -245,6 +278,7 @@ export class TvIntro {
     /* Gone with the TV: not focusable once it cannot be seen. */
     const live = f.tvOpacity > 0;
     this.ctl.inert = !live;
+    this._clock(live);
     this.ctl.style.visibility = live ? '' : 'hidden';
     document.documentElement.classList.toggle('tv-hide-nav', f.hideNav);
   }
