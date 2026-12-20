@@ -1279,6 +1279,29 @@ body::before,
   height: auto;
 }
 
+/* One atlas with the travel chart: its sea, its land, a thin graticule and the
+   oceans named in italic serif (C3). */
+.world-map-figure {
+  background: var(--map-bg);
+  border-radius: var(--r-md);
+}
+
+.world-map .wm-grid {
+  fill: none;
+  stroke: rgb(var(--text-rgb) / 0.08);
+  stroke-width: 0.5px;
+  vector-effect: non-scaling-stroke;
+}
+
+.world-map .wm-sea {
+  font-family: var(--font-prose);
+  font-style: italic;
+  font-size: 6px;
+  letter-spacing: 0.25em;
+  text-anchor: middle;
+  fill: rgb(var(--accent2-rgb) / 0.7);
+}
+
 .world-map .wm-land {
   /* Its own token, not a card hover state. The land used to borrow
      --bg-card-hov, which tied the map's legibility to an unrelated component
@@ -1316,21 +1339,6 @@ body::before,
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-}
-
-.wm-legend-swatch {
-  width: 0.9rem;
-  height: 0.9rem;
-  border-radius: var(--r-sm);
-  display: inline-block;
-}
-
-.wm-legend-lived {
-  background: var(--pin-lived);
-}
-
-.wm-legend-visited {
-  background: var(--pin-holiday);
 }
 
 .places-more {
@@ -6438,11 +6446,11 @@ a.edit-clip-body:focus-visible {
     stroke-width: 0.6px;
   }
 
-  .wm-legend-lived {
+  .world-map-legend .sea-chart-key-mark--home {
     background: Highlight;
   }
 
-  .wm-legend-visited {
+  .world-map-legend .sea-chart-key-mark--holiday {
     background: Canvas;
     border: 1px solid CanvasText;
   }

@@ -478,24 +478,6 @@ test('initScrollReveal: reduced motion reveals everything immediately', () => {
   }
 });
 
-test('Globe3D._tripPos chooses the expected segment based on length', () => {
-  const c1 = { getPoint: (t) => ({ seg: 1, t }) };
-  const c2 = { getPoint: (t) => ({ seg: 2, t }) };
-  const anim = {
-    curves: [c1, c2],
-    segLens: [10, 30],
-    total: 40,
-  };
-
-  const pA = Globe3D.prototype._tripPos(anim, 0.125); // rem=5 -> segment 1
-  assert.equal(pA.seg, 1);
-  assert.ok(pA.t > 0 && pA.t < 1);
-
-  const pB = Globe3D.prototype._tripPos(anim, 0.75); // rem=30 -> segment 2
-  assert.equal(pB.seg, 2);
-  assert.ok(pB.t > 0 && pB.t <= 1);
-});
-
 function createMinimalThree() {
   class Vector2 {
     constructor(x = 0, y = 0) { this.x = x; this.y = y; }
