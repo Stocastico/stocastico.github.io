@@ -1097,7 +1097,16 @@ describe('pans', () => {
           for (const at of [R + 0.05 * vh, R + hold - 0.05 * vh]) {
             await go(page, top + at);
             const c = await box(page, p.stage);
-            assert.ok(Math.abs(c.left) <= 1 && Math.abs(c.top) <= 1, `${p.stage} not held ${Math.round(at)}px into its pin (${Math.round(c.left)}, ${Math.round(c.top)})`);
+            assert.ok(Math.abs(c.left) <= 1 && Math.abs(c.top) <= 1, `${p.stage} not held ${Math.round(at)}px into its pin (${Math.round(c.left)}, ${Math.round(c.top)})`);            /* In place is not on top: a stacking context round the outgoing
+               section once painted it over the arrived card, which was
+               geometrically held and invisible (the review: "the big title is
+               missing"). Ask what the screen shows at the card's middle. */
+            const onTop = await page.$eval(p.stage, (el) => {
+              const r = el.getBoundingClientRect();
+              const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+              return !!hit && el.contains(hit) ? 'ok' : (hit ? `${hit.tagName}.${hit.className}` : 'nothing');
+            });
+            assert.equal(onTop, 'ok', `${p.stage} is held but something else is painted over it: ${onTop}`);
           }
         } finally { await page.close(); }
       });
