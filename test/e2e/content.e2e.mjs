@@ -627,6 +627,15 @@ describe('career timeline: pinned horizontal scrub', () => {
       const end = await state(page);
       assert.ok(end.lastIn && !end.firstIn, 'at the end the present is on screen and 2000 has gone by');
 
+      /* A short pause on the present before the page lets go (review: the run
+         ended and moved on in the same scroll): the ruler stands still over
+         the last ~0.3 screen of the pin. */
+      const rulerX = () => page.$eval('.edit-ruler', (el) => el.getBoundingClientRect().left);
+      const xEnd = await rulerX();
+      await settle(page, pin.top + pin.h - 900 - 0.25 * 900);
+      const xHold = await rulerX();
+      assert.ok(Math.abs(xHold - xEnd) <= 1, `the scrub is still moving a quarter screen before the end (${Math.round(xHold)} vs ${Math.round(xEnd)}): no pause on the present`);
+
       /* Every project name on screen is whole: a short: name, or a long one
          wrapped onto a second line — never "Gaussian Sp…". */
       const cut = await page.$$eval('.edit-lane[data-lane="projects"] .edit-clip-title', (els) => els
