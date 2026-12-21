@@ -38,6 +38,37 @@
   background: var(--bg);
 }
 
+/* On the TV the snow fills the whole screen, not just the hero's box inside
+   it (contain leaves bands): js/tv-intro.js measures the screen in the
+   hero's own units. */
+.tv-stage > #hero > .hero-snow {
+  left: calc(-1 * var(--snow-x, 0px));
+  top: calc(-1 * var(--snow-y, 0px));
+  width: calc(100% + 2 * var(--snow-x, 0px));
+  height: calc(100% + 2 * var(--snow-y, 0px));
+  border-radius: var(--snow-r, 0);
+}
+
+/* Dark until the room photograph is decoded, then the set fades in — by an
+   animation, not a transition, so the scroll-driven opacity (--tv-o) is
+   never smoothed behind the scroll. */
+.tv-stage.is-arriving > :is(.tv-zoom, #hero) {
+  animation: tv-arrive 0.6s ease both;
+}
+
+@keyframes tv-arrive {
+  from { opacity: 0; }
+}
+
+.tv-stage.is-loading > :is(.tv-zoom, #hero) {
+  opacity: 0;
+}
+
+/* The hint has a scroll animation of its own on opacity; hide it otherwise. */
+.tv-pin:has(.is-loading) .scroll-hint {
+  visibility: hidden;
+}
+
 .tv-stage {
   position: sticky;
   top: 0;

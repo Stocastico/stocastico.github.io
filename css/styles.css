@@ -944,6 +944,37 @@ body::before,
   }
 }
 
+/* Where the TV intro will run (the query in js/main.js), the first screen is
+   the room, not the plain hero: its contents wait until the TV is built
+   (html.tv-on), or 3 s if the chunk never arrives. */
+@media (min-width: 768px) and (prefers-reduced-motion: no-preference) and (forced-colors: none) and (scripting: enabled) {
+  html:not(.tv-on) #hero > * {
+    animation: tv-wait 3s step-end both;
+  }
+}
+
+@keyframes tv-wait {
+  from { visibility: hidden; }
+}
+
+/* The salt-and-pepper the name is born from (js/hero-grid.js): over the
+   whole hero, a third of the resolution, scaled up as square grains. */
+#hero > .hero-snow {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  margin: 0;
+  pointer-events: none;
+  image-rendering: pixelated;
+}
+
+.hero-snow[hidden] {
+  display: none;
+}
+
 #field-canvas {
   position: absolute;
   inset: 0 0 auto 0;
@@ -6351,6 +6382,10 @@ a.edit-clip-body:focus-visible {
    lived/visited distinction is the clearest case — two fills that become one
    colour — so it falls back to a stroke pattern rather than pretending. */
 @media (forced-colors: active) {
+  .hero-snow {
+    display: none;
+  }
+
   /* Focus rings are drawn in an accent that no longer exists here. */
   a:focus-visible,
   button:focus-visible,
@@ -6402,6 +6437,10 @@ a.edit-clip-body:focus-visible {
 }
 
 @media print {
+  .hero-snow {
+    display: none !important;
+  }
+
   .scroll-hint { display: none; }
   /* Repoint the palette itself rather than chasing individual selectors: every
      rule already reads var(--text) / var(--bg-card) / …, so one override sheet

@@ -1684,6 +1684,7 @@ describe('TV intro: lamp and clock (D3)', () => {
       try {
         await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
         await page.waitForSelector('.tv-hands');
+        await page.waitForSelector('.tv-stage:not(.is-loading):not(.is-arriving)', { timeout: 8000 });
         const r = await page.evaluate(() => {
           const img = document.querySelector('.tv-room').getBoundingClientRect();
           const pv = document.querySelector('.tv-pivot').getBoundingClientRect();
@@ -1803,6 +1804,7 @@ describe('TV intro: the glass (B2)', () => {
     try {
       await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
       await page.waitForSelector('.tv-glass');
+      await page.waitForSelector('.tv-stage:not(.is-loading):not(.is-arriving)', { timeout: 8000 });
       const at = () => page.evaluate(() => {
         const g = document.querySelector('.tv-glass');
         const scan = getComputedStyle(document.querySelector('.tv-scan'));
@@ -1862,6 +1864,7 @@ describe('TV intro', () => {
       try {
         await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
         await page.waitForSelector('.tv-pin', { state: 'attached', timeout: 5000 });
+        await page.waitForSelector('.tv-stage:not(.is-loading):not(.is-arriving)', { timeout: 8000 });
         await page.waitForTimeout(200);
         const s0 = await state(page);
         assert.equal(s0.artOpacity, 1, 'the TV is not showing on load');
@@ -1920,6 +1923,7 @@ describe('TV intro', () => {
     try {
       await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
       await page.waitForSelector('.tv-pin', { state: 'attached', timeout: 5000 });
+      await page.waitForSelector('.tv-stage:not(.is-loading):not(.is-arriving)', { timeout: 8000 });
       await page.focus('#navbar .nav-links a');
       await page.waitForTimeout(500);
       const bottom = await page.$eval('#navbar', (el) => el.getBoundingClientRect().bottom);
@@ -1940,6 +1944,7 @@ describe('TV intro', () => {
     try {
       await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
       await page.waitForSelector('.tv-pin', { state: 'attached', timeout: 5000 });
+      await page.waitForSelector('.tv-stage:not(.is-loading):not(.is-arriving)', { timeout: 8000 });
       const hits = await page.evaluate(() => {
         const out = [];
         const labels = [...document.querySelectorAll('.tv-label')];
@@ -2039,8 +2044,8 @@ describe('hero: the name is born from the snow (B1)', () => {
       await page.waitForTimeout(150);
       const second = await frame(page);
       assert.notEqual(first.h, second.h, 'the snow did not change between frames');
-      await page.waitForSelector('#hero.is-resolved', { timeout: 2500 });
-      assert.ok(Date.now() - t0 < 2000, 'the denoise took 2 s or more');
+      await page.waitForSelector('#hero.is-resolved', { timeout: 6000 });
+      assert.ok(Date.now() - t0 < 4500, 'the denoise took 4.5 s or more');
       const a = await frame(page);
       await page.waitForTimeout(300);
       const b = await frame(page);
@@ -2050,12 +2055,72 @@ describe('hero: the name is born from the snow (B1)', () => {
     } finally { await page.close(); }
   });
 
+  /* The review: the noise has to fill the whole screen, start as
+     salt-and-pepper and last longer than the 1.3 s it did. */
+  const snow = (page) => page.evaluate(() => {
+    const c = document.querySelector('#hero .hero-snow');
+    if (!c || c.hidden) return { shown: false };
+    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    let on = 0, salt = 0;
+    for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 0) { on++; if (d[i] > 128) salt++; }
+    const r = c.getBoundingClientRect(); const h = document.getElementById('hero').getBoundingClientRect();
+    return { shown: true, cover: on / (d.length / 4), salt: salt / Math.max(1, on), box: [r.left - h.left, r.top - h.top, r.width - h.width, r.height - h.height] };
+  });
+
+  test('salt-and-pepper over the whole hero, held, then gone after ~2.8 s', async () => {
+    const page = await newPage(browser, server, { viewport: { width: 700, height: 900 } });
+    try {
+      await page.goto(server.base + '/index.html', { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#hero.is-drawn', { timeout: 8000 });
+      const t0 = Date.now();
+      const a = await snow(page);
+      assert.ok(a.shown, 'no snow canvas over the hero');
+      assert.ok(a.box.every((v) => Math.abs(v) <= 1), `the snow does not cover the hero: ${a.box}`);
+      assert.ok(a.cover > 0.97, `only ${(a.cover * 100).toFixed(0)}% of the hero is noise at the start`);
+      assert.ok(a.salt > 0.4 && a.salt < 0.6, `salt share ${a.salt.toFixed(2)}: not salt-and-pepper`);
+      await page.waitForSelector('#hero.is-resolved', { timeout: 6000 });
+      assert.ok(Date.now() - t0 > 2000, `the denoise ended after only ${Date.now() - t0} ms`);
+      assert.equal((await snow(page)).shown, false, 'the snow is still up after the name resolved');
+    } finally { await page.close(); }
+  });
+
+  test('on the TV: the room arrives whole, then the snow fills the whole screen', async () => {
+    const page = await newPage(browser, server, { viewport: { width: 1024, height: 768 } });
+    try {
+      /* Hold the room photograph back: until it is in, nothing of the set may show. */
+      let release;
+      const gate = new Promise((r) => { release = r; });
+      await page.route('**/img/tv-room.webp', async (route) => { await gate; await route.continue(); });
+      await page.goto(server.base + '/index.html', { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('.tv-stage', { timeout: 8000 });
+      await page.waitForTimeout(500);
+      const dark = await page.evaluate(() => ({
+        art: getComputedStyle(document.querySelector('.tv-art')).opacity,
+        hero: getComputedStyle(document.getElementById('hero')).opacity,
+        resolved: document.getElementById('hero').classList.contains('is-resolved') }));
+      assert.deepEqual(dark, { art: '0', hero: '0', resolved: false }, 'the set shows before its room');
+      release();
+      await page.waitForFunction(() => document.getElementById('hero').dataset.tvReady === '1', null, { timeout: 5000 });
+      const t0 = Date.now();
+      await page.waitForTimeout(100);
+      const fit = await page.evaluate(() => {
+        const s = document.querySelector('.tv-screen').getBoundingClientRect();
+        const c = document.querySelector('#hero .hero-snow').getBoundingClientRect();
+        return [c.left - s.left, c.top - s.top, c.right - s.right, c.bottom - s.bottom].map((v) => Math.round(v));
+      });
+      assert.ok(fit.every((v) => Math.abs(v) <= 2), `the snow does not fill the TV screen: ${fit}`);
+      await page.waitForSelector('#hero.is-resolved', { timeout: 6000 });
+      assert.ok(Date.now() - t0 > 2000, 'the name resolved before the room had been on screen 2 s');
+    } finally { await page.close(); }
+  });
+
   test('reduced motion: the clean name at once, no denoise', async () => {
     const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop, reducedMotion: 'reduce' });
     try {
       await page.goto(server.base + '/index.html', { waitUntil: 'domcontentloaded' });
       await page.waitForSelector('#hero.is-drawn', { timeout: 8000 });
       assert.equal((await frame(page)).resolved, true);
+      assert.equal(await page.$('#hero .hero-snow'), null, 'a snow canvas under reduced motion');
       const a = await frame(page);
       await page.waitForTimeout(250);
       assert.equal((await frame(page)).h, a.h);

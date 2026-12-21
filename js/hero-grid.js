@@ -50,10 +50,13 @@ export const BURST = {
   everyMs: [5000, 10000],
 };
 
-/* The name is born from the snow: for DENOISE.ms the grid is noise that
-   settles onto the letters, once per visit, in stepped frames like the bursts.
-   Never past 2 s, and it does not repeat. */
-export const DENOISE = { ms: 1300, stepMs: 50, snow: 0.7 };
+/* The name is born from the snow: for DENOISE.ms the whole hero is
+   salt-and-pepper noise (a canvas over all of it, not just the name's box)
+   that holds for the first `hold` share, then thins out while the grid
+   underneath settles onto the letters — once per visit, in stepped frames
+   like the bursts. On the TV it waits for the room to be on screen
+   (`tv:ready`), or it would play out while nobody can see it. */
+export const DENOISE = { ms: 2800, stepMs: 50, snow: 0.7, hold: 0.2 };
 /* Changing channel: this long on pure snow, then the new picture. */
 export const CHANNEL_SNOW_MS = 250;
 
@@ -76,6 +79,27 @@ export function denoiseCell(mask, noise, t, T) {
   const p = t / T;
   const k = p * p * (3 - 2 * p);
   return noise * (1 - k) + mask * k;
+}
+
+/* Share of the screen that is salt-and-pepper at time t of T: all of it for
+   the first DENOISE.hold, then an eased fall to none at T. Never rises. */
+export function snowDensity(t, T, hold = DENOISE.hold) {
+  if (!(T > 0) || t >= T) return 0;
+  const p = t / T;
+  if (p <= hold) return 1;
+  const q = (p - hold) / (1 - hold);
+  return 1 - q * q * (3 - 2 * q);
+}
+
+/* One frame of salt-and-pepper into a 32-bit pixel buffer: each pixel is,
+   with probability `density`, salt or pepper (even odds), else transparent. */
+export function saltPepper(buf, density, rand, salt, pepper) {
+  const half = density / 2;
+  for (let i = 0; i < buf.length; i++) {
+    const r = rand();
+    buf[i] = r < half ? salt : r < density ? pepper : 0;
+  }
+  return buf;
 }
 
 /* The bands of one frame of a burst: where each is, how far it slips, and —
@@ -179,6 +203,29 @@ export class HeroGrid {
        at once. `.is-resolved` marks the end of it either way. */
     this._dn = prefersReducedMotion() ? null : { start: null };
     if (!this._dn) this.root.classList.add('is-resolved');
+    else {
+      /* The snow covers the whole hero, at a third of the resolution: a
+         grain of about 3 CSS px, like a set's own noise. */
+      this.snow = document.createElement('canvas');
+      this.snow.className = 'hero-snow';
+      this.snow.setAttribute('aria-hidden', 'true');
+      root.append(this.snow);
+      this._sctx = this.snow.getContext('2d');
+      const pack = (hex) => {
+        const n = parseInt(hex.slice(1), 16);
+        return ((255 << 24) | ((n & 0xff) << 16) | (n & 0xff00) | ((n >> 16) & 0xff)) >>> 0;
+      };
+      this._salt = pack(this._theme.text);
+      this._pepper = pack('#000000');
+      /* On the TV, hold on pure noise until the room is on screen. */
+      this._held = root.dataset.hold === 'tv' && !root.dataset.tvReady;
+      if (this._held) {
+        const release = () => { if (!this._held || !this.ctx) return; this._held = false; this._draw(null); };
+        root.addEventListener('tv:ready', release);
+        this._listeners.push({ target: root, type: 'tv:ready', fn: release });
+        this._later(release, 4500); // never stuck on snow if the room never loads
+      }
+    }
 
     this._layout();
     /* The display face is a web font, and the canvas only uses a face the
@@ -247,6 +294,7 @@ export class HeroGrid {
       if (seq !== this._chSeq || !this.ctx) return;
       this._snowing = false;
       if (ch === 2) this._dn = { start: null }; // the name is born again
+      else this._paintSnow(0);
       this.root.classList.add('is-resolved');
       this._draw(null);
     }, CHANNEL_SNOW_MS);
@@ -285,6 +333,7 @@ export class HeroGrid {
     if (!this.ctx || !this._dn) return;
     if (performance.now() - this._dn.start >= DENOISE.ms) {
       this._dn = null;
+      this._paintSnow(0);
       this._draw(null);
       this.root.classList.add('is-resolved');
       this._schedule(BURST.firstAfterMs);
@@ -384,12 +433,17 @@ export class HeroGrid {
     let dnT = null;
     if (!bands && this._snowing) dnT = 0;
     else if (!bands && this._dn) {
-      if (this._dn.start == null) {
+      if (this._dn.start == null && !this._held) {
         this._dn.start = performance.now();
         this._later(() => this._denoiseStep(), DENOISE.stepMs);
       }
-      dnT = performance.now() - this._dn.start;
+      dnT = this._dn.start == null ? 0 : performance.now() - this._dn.start;
     }
+    if (dnT != null) this._paintSnow(this._snowing ? 1 : snowDensity(dnT, DENOISE.ms));
+    /* The grid stays pure noise while the snow over it is total, then
+       settles in the time the snow takes to clear. */
+    const gT = dnT == null ? null : Math.max(0, dnT - DENOISE.hold * DENOISE.ms);
+    const gSpan = DENOISE.ms * (1 - DENOISE.hold);
 
     const byRow = new Array(rows).fill(null);
     for (const b of bands || []) for (let y = b.y; y < Math.min(rows, b.y + b.h); y++) byRow[y] = b;
@@ -404,7 +458,7 @@ export class HeroGrid {
           const bars = [c.text, c.accent, c.accent2, c.pins.lived, c.pins.holiday, c.pins.current, c.pins.worktrip];
           fill = rgba(bars[barIndex(x, cols, 7, y > rows * 0.72)], 1);
         } else if (dnT != null) {
-          const v = denoiseCell(grid[y * cols + x], rand() * DENOISE.snow, dnT, DENOISE.ms);
+          const v = denoiseCell(grid[y * cols + x], rand() * DENOISE.snow, gT, gSpan);
           fill = rgba(text, Math.max(0.07, Math.round(v * 20) / 20));
         } else if (!b) {
           const v = grid[y * cols + x];
@@ -430,7 +484,25 @@ export class HeroGrid {
     if (this._onReady) { const cb = this._onReady; this._onReady = null; cb(); }
   }
 
+  /* The whole-hero salt-and-pepper at one density; 0 clears and hides it. */
+  _paintSnow(density) {
+    const c = this.snow;
+    if (!c || !this._sctx) return;
+    if (!(density > 0)) {
+      c.hidden = true;
+      return;
+    }
+    c.hidden = false;
+    const w = Math.max(1, Math.ceil(this.root.clientWidth / 3));
+    const h = Math.max(1, Math.ceil(this.root.clientHeight / 3));
+    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; this._simg = null; }
+    if (!this._simg) this._simg = this._sctx.createImageData(w, h);
+    saltPepper(new Uint32Array(this._simg.data.buffer), density, this._random, this._salt, this._pepper);
+    this._sctx.putImageData(this._simg, 0, 0);
+  }
+
   destroy() {
+    if (this.snow) { this.snow.remove(); this.snow = null; }
     for (const t of this._timers) clearTimeout(t);
     this._timers = [];
     if (this._ro) { this._ro.disconnect(); this._ro = null; }

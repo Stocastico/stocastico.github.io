@@ -10,7 +10,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { glitchBands, sampleShifted, fitFont, stretchKeyword, denoiseCell, barIndex, BURST, DENOISE } from '../js/hero-grid.js';
+import { glitchBands, sampleShifted, fitFont, stretchKeyword, denoiseCell, barIndex, snowDensity, saltPepper, BURST, DENOISE } from '../js/hero-grid.js';
 
 /* A small seeded generator, so a failure names a reproducible burst. */
 const lcg = (seed) => () => {
@@ -135,9 +135,43 @@ test('denoiseCell: only ever moves toward the mask', () => {
   }
 });
 
-test('denoise lasts long enough to see and never more than 2 s', () => {
-  assert.ok(DENOISE.ms >= 1200 && DENOISE.ms <= 1500);
+test('denoise is long enough to watch (review: "should last a bit longer"), under 4 s', () => {
+  assert.ok(DENOISE.ms >= 2400 && DENOISE.ms <= 4000, `DENOISE.ms is ${DENOISE.ms}`);
   assert.ok(DENOISE.stepMs >= 30 && DENOISE.stepMs <= 100);
+});
+
+/* The salt-and-pepper over the whole screen: it opens as pure noise and holds
+   there for a moment, then thins out to nothing by the end. */
+test('snowDensity: full at the start, held a while, falling, none at the end', () => {
+  const T = DENOISE.ms;
+  assert.equal(snowDensity(0, T), 1);
+  assert.equal(snowDensity(0.2 * T, T), 1, 'pure noise for the first fifth');
+  assert.equal(snowDensity(T, T), 0);
+  assert.equal(snowDensity(2 * T, T), 0);
+  let prev = 1;
+  for (let t = 0; t <= T; t += T / 50) {
+    const d = snowDensity(t, T);
+    assert.ok(d >= 0 && d <= 1 && d <= prev + 1e-12, `density ${d} at ${t}`);
+    prev = d;
+  }
+});
+
+test('saltPepper: at density 1 every pixel is salt or pepper, about half each; at 0 none', () => {
+  const SALT = 0xffeeeeee;
+  const PEPPER = 0xff000000;
+  let s = 7;
+  const rand = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  const buf = new Uint32Array(10000);
+  saltPepper(buf, 1, rand, SALT, PEPPER);
+  const salt = buf.filter((v) => v === SALT).length;
+  const pepper = buf.filter((v) => v === PEPPER).length;
+  assert.equal(salt + pepper, buf.length);
+  assert.ok(salt > 4500 && salt < 5500, `${salt} salt`);
+  saltPepper(buf, 0, rand, SALT, PEPPER);
+  assert.ok(buf.every((v) => v === 0));
+  saltPepper(buf, 0.3, rand, SALT, PEPPER);
+  const lit = buf.filter((v) => v !== 0).length;
+  assert.ok(lit > 2700 && lit < 3300, `${lit} noisy pixels at density 0.3`);
 });
 
 test('barIndex: seven bars left to right, mirrored in the lower strip', () => {

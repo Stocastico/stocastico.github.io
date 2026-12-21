@@ -1131,10 +1131,14 @@ function fieldEnv(fn, { reduced = true } = {}) {
     fillRect() { drawn.fillRect++; },
   };
   const offscreen = () => {
-    const c = { width: 0, height: 0 };
+    /* Also stands in for the hero's snow canvas: an element with a 2D
+       context that can put pixels. */
+    const c = { width: 0, height: 0, hidden: false, className: '', setAttribute() {}, remove() {} };
     c.getContext = () => ({
       font: '', fillStyle: '', textBaseline: '',
       fillText() {},
+      createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }),
+      putImageData() {},
       /* Every layout makes a fresh probe canvas, so every stub context can measure. */
       measureText(t) { return { width: t.length * 0.6 * (parseFloat((this.font.match(/(\d+)px/) || [])[1]) || 1) }; },
       getImageData: (x, y, w, h) => {
@@ -1147,7 +1151,7 @@ function fieldEnv(fn, { reduced = true } = {}) {
   };
   /* measureText needs the font the renderer set; give the probe a real one. */
   const probe = () => {
-    const p = { font: '' };
+    const p = { font: '', createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }), putImageData() {} };
     p.measureText = (t) => ({ width: t.length * 0.6 * (parseFloat((p.font.match(/(\d+)px/) || [])[1]) || 1) });
     return p;
   };
@@ -1160,7 +1164,7 @@ function fieldEnv(fn, { reduced = true } = {}) {
   const parts = {
     '#field-canvas': canvas, h1: el({ textContent: 'Stefano Masneri' }),
   };
-  const root = { clientWidth: 1200, querySelector: (s) => parts[s] || null,
+  const root = { clientWidth: 1200, clientHeight: 500, dataset: {}, append() {}, querySelector: (s) => parts[s] || null,
     querySelectorAll: () => [], classList: { add() {} }, ...track('root') };
 
   global.document = { createElement: () => (created++ === 0 ? Object.assign(offscreen(), { getContext: () => probe() }) : offscreen()), ...track('document') };

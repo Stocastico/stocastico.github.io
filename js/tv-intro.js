@@ -113,7 +113,7 @@ export class TvIntro {
     this._onMq = () => (this.mq.matches ? this._build() : this._unbuild());
     this.mq.addEventListener('change', this._onMq);
     this._onScroll = () => this._queue();
-    this._onResize = () => { this._measure(); this._queue(); };
+    this._onResize = () => { this._measure(); this._paint(); this._measureSnow(); };
     this._raf = 0;
     if (this.mq.matches) this._build();
   }
@@ -194,6 +194,26 @@ export class TvIntro {
     }
     this._measure();
     this._paint();
+    this._measureSnow();
+
+    /* The room arrives whole: the stage stays dark until the photograph is
+       decoded, then the set fades in and the screen comes on (hero-grid.js
+       starts its snow on `tv:ready`). It used to show the TV floating on the
+       page ground while the room painted in strips behind it. */
+    document.documentElement.classList.add('tv-on');
+    stage.classList.add('is-loading');
+    const room = art.querySelector('.tv-room');
+    let done = false;
+    const ready = () => {
+      if (done || this.stage !== stage) return;
+      done = true;
+      stage.classList.replace('is-loading', 'is-arriving');
+      this._arriveT = setTimeout(() => stage.classList.remove('is-arriving'), 700);
+      hero.dataset.tvReady = '1';
+      hero.dispatchEvent(new CustomEvent('tv:ready'));
+    };
+    (room && typeof room.decode === 'function' ? room.decode() : Promise.resolve()).then(ready, ready);
+    this._readyT = setTimeout(ready, 4000);
   }
 
   _unbuild() {
@@ -210,11 +230,14 @@ export class TvIntro {
     if (this.channelBtn) this.channelBtn.removeEventListener('click', this._onChannel);
     if (this.lampBtn) this.lampBtn.removeEventListener('click', this._onLamp);
     if (this.hint && this._onHint) this.hint.removeEventListener('click', this._onHint);
+    for (const k of ['--snow-x', '--snow-y', '--snow-r']) this.hero.style.removeProperty(k);
     this.placeholder.replaceWith(this.hero);
     if (this.hint) this.hero.append(this.hint);
     this.pin.remove();
     this.pin = this.stage = null;
-    document.documentElement.classList.remove('tv-hide-nav');
+    clearTimeout(this._readyT);
+    clearTimeout(this._arriveT);
+    document.documentElement.classList.remove('tv-hide-nav', 'tv-on');
   }
 
   /* CH 2 is the name, CH 3 the colour bars. The hero shows it (hero-grid.js
@@ -240,6 +263,18 @@ export class TvIntro {
     if (this._clockT) return;
     const tick = () => { this._setHands(); this._clockT = setTimeout(tick, msToNextMinute() + 20); };
     tick();
+  }
+
+  /* The screen in the hero's unscaled pixels, for the snow to fill it. Read
+     after a paint, when the hero carries its scale; the two scale together,
+     so once per size is enough. */
+  _measureSnow() {
+    const scr = this.stage.querySelector('.tv-screen').getBoundingClientRect();
+    const hr = this.hero.getBoundingClientRect();
+    const k = this.hero.offsetWidth / (hr.width || 1);
+    this.hero.style.setProperty('--snow-x', `${Math.max(0, (scr.width - hr.width) / 2 * k)}px`);
+    this.hero.style.setProperty('--snow-y', `${Math.max(0, (scr.height - hr.height) / 2 * k)}px`);
+    this.hero.style.setProperty('--snow-r', `${(parseFloat(getComputedStyle(this.stage.querySelector('.tv-screen')).borderTopLeftRadius) || 0) * k}px`);
   }
 
   _measure() {

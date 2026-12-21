@@ -382,6 +382,9 @@ if (typeof document !== 'undefined') {
      lands the shorter the moment the plain <h1> shows in its place. Reduced
      motion still gets the picture — only the bursts are skipped. */
   const heroEl = document.getElementById('hero');
+  const tvWanted = !!heroEl && matchMedia('(min-width: 768px) and (prefers-reduced-motion: no-preference) and (forced-colors: none)').matches;
+  /* On the TV the name's snow waits for the room to be on screen. */
+  if (tvWanted) heroEl.dataset.hold = 'tv';
   if (heroEl && document.getElementById('field-canvas')) {
     import('./hero-grid.js').then(({ HeroGrid }) => {
       _disposables.push(new HeroGrid(heroEl, () => heroEl.classList.add('is-drawn')));
@@ -393,7 +396,7 @@ if (typeof document !== 'undefined') {
      (and its stylesheet and the room photograph) is never fetched elsewhere.
      The query is repeated here so a phone does not download the chunk just to
      learn it is not wanted. */
-  if (heroEl && matchMedia('(min-width: 768px) and (prefers-reduced-motion: no-preference) and (forced-colors: none)').matches) {
+  if (tvWanted) {
     import('./tv-intro.js').then(({ TvIntro }) => { _disposables.push(new TvIntro(heroEl)); });
   }
 
