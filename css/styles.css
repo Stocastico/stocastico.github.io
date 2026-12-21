@@ -951,10 +951,21 @@ body::before,
   html:not(.tv-on) #hero > * {
     animation: tv-wait 3s step-end both;
   }
+
+  /* The navbar too: the TV hides it, and showing it over the dark frames
+     before the set arrives read as a page half loaded. Off screen as well as
+     hidden, so the TV's hide does not start a slide from on screen. */
+  html:not(.tv-on):has(#hero) #navbar {
+    animation: tv-wait-nav 3s step-end both;
+  }
 }
 
 @keyframes tv-wait {
   from { visibility: hidden; }
+}
+
+@keyframes tv-wait-nav {
+  from { visibility: hidden; translate: 0 -110%; }
 }
 
 /* The salt-and-pepper the name is born from (js/hero-grid.js): over the
@@ -3391,9 +3402,16 @@ a.edit-clip-body:focus-visible {
       animation-timeline: --pan-work;
     }
 
+    /* The sign-off follows straight on: the section's own bottom padding
+       and the empty half under the centred cards made a tall dead band. */
+    #contact {
+      padding-bottom: 2rem;
+    }
+
     .pan-pin--contact .pan-stage {
       background: var(--bg-alt);
       justify-content: center;
+      padding-top: calc(var(--nav-h) + 8svh);
       animation-timeline: --pan-contact;
     }
 

@@ -2092,6 +2092,12 @@ describe('hero: the name is born from the snow (B1)', () => {
       const gate = new Promise((r) => { release = r; });
       await page.route('**/img/tv-room.webp', async (route) => { await gate; await route.continue(); });
       await page.goto(server.base + '/index.html', { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#navbar', { state: 'attached' });
+      assert.equal(await page.evaluate(() => {
+        const n = document.getElementById('navbar');
+        return getComputedStyle(n).visibility === 'hidden' || n.getBoundingClientRect().bottom <= 0
+          || `${document.documentElement.className} ${getComputedStyle(n).translate} ${n.getBoundingClientRect().bottom}`;
+      }), true, 'the navbar shows before the TV is built');
       await page.waitForSelector('.tv-stage', { timeout: 8000 });
       await page.waitForTimeout(500);
       const dark = await page.evaluate(() => ({
@@ -2099,6 +2105,11 @@ describe('hero: the name is born from the snow (B1)', () => {
         hero: getComputedStyle(document.getElementById('hero')).opacity,
         resolved: document.getElementById('hero').classList.contains('is-resolved') }));
       assert.deepEqual(dark, { art: '0', hero: '0', resolved: false }, 'the set shows before its room');
+      const nav = await page.evaluate(() => {
+        const n = document.getElementById('navbar');
+        return getComputedStyle(n).visibility === 'hidden' || n.getBoundingClientRect().bottom <= 0;
+      });
+      assert.ok(nav, 'the navbar shows over the dark stage');
       release();
       await page.waitForFunction(() => document.getElementById('hero').dataset.tvReady === '1', null, { timeout: 5000 });
       const t0 = Date.now();
@@ -2315,6 +2326,27 @@ describe('end of transmission (D4)', () => {
       const f = await page.$eval('.site-footer', (el) => { const b = el.getBoundingClientRect(); return b.top < innerHeight && b.bottom > 0; });
       assert.ok(f, 'the footer cannot be reached');
     } finally { await page.close(); }
+  });
+
+  /* Review: a tall empty band sat between Contact and the sign-off (213px at
+     1440×900, 285 at 1920×1080): the centred contact screen's empty bottom
+     plus the section's own padding. */
+  test('no tall empty band between Contact and the sign-off', async () => {
+    for (const vp of [{ width: 1920, height: 1080 }, { width: 1440, height: 900 }, { width: 1280, height: 720 }]) {
+      const page = await newPage(browser, server, { viewport: vp });
+      try {
+        await page.goto(server.base + '/index.html', { waitUntil: 'load' });
+        const gap = await page.evaluate(async () => {
+          const s = document.getElementById('signoff');
+          const last = [...document.querySelectorAll('#contact .contact-card')].pop();
+          scrollTo({ top: s.getBoundingClientRect().top + scrollY - innerHeight + s.offsetHeight, behavior: 'instant' });
+          await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+          return s.getBoundingClientRect().top - last.getBoundingClientRect().bottom;
+        });
+        assert.ok(gap > 16, `${vp.width}: the sign-off touches Contact (${gap}px)`);
+        assert.ok(gap < 0.2 * vp.height, `${vp.width}: ${Math.round(gap)}px of empty band before the sign-off`);
+      } finally { await page.close(); }
+    }
   });
 
   test('reduced motion: a static test card, open at every scroll position', async () => {
