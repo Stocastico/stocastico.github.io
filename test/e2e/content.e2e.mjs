@@ -2200,41 +2200,35 @@ describe('TV intro: the Scroll plate is a shortcut (A5)', () => {
 });
 
 /* ─── D4: end of transmission ────────────────────────────────────────────
-   After Contact (fully visible, nothing animated over it) a short stretch of
-   scroll collapses the last picture to a line and a dot and shows the test
-   pattern; the footer is right below. Static where there is no pin. */
+   After Contact, a short band — the test card — that switches on as it rises
+   into view: a bright line opening into the colour bars. No pin: the first
+   version held a whole extra screen and collapsed Contact's ground into a
+   grey line, which the review called long and ugly. Static where there is no
+   scroll timeline or motion is reduced. */
 describe('end of transmission (D4)', () => {
   const vp = { width: 1440, height: 900 };
   const go = async (page, y) => {
     await page.evaluate((to) => window.scrollTo({ top: to, behavior: 'instant' }), y);
     await page.waitForTimeout(250);
   };
-  const state = (page) => page.evaluate(() => {
-    const pic = document.querySelector('.signoff-picture');
-    const pat = document.querySelector('.signoff-pattern');
-    const m = getComputedStyle(pic).transform;
-    const sy = m === 'none' ? 1 : Number(m.match(/matrix\(([^)]+)\)/)[1].split(',')[3]);
-    return { scaleY: sy, picOpacity: Number(getComputedStyle(pic).opacity), patOpacity: Number(getComputedStyle(pat).opacity),
-      top: document.querySelector('.signoff-stage').getBoundingClientRect().top };
+  const scaleY = (page) => page.$eval('.signoff-stage', (el) => {
+    const s = getComputedStyle(el).scale;
+    return s === 'none' ? 1 : Number(s.split(' ')[1] ?? s);
   });
 
-  test('pinned: picture, then a line, then the test pattern', async () => {
+  test('a short band, not a pinned screen, that switches on as it enters', async () => {
     const page = await newPage(browser, server, { viewport: vp });
     try {
       await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
-      const [top, h] = await page.$eval('.signoff-pin', (el) => [el.getBoundingClientRect().top + scrollY, el.offsetHeight]);
-      const run = h - vp.height;
-      assert.ok(run >= 0.8 * vp.height && run <= 1.0 * vp.height, `the stretch is ${(run / vp.height).toFixed(2)} screens, want 0.8–1.0`);
-      await go(page, top + 5);
-      const a = await state(page);
-      assert.ok(a.scaleY > 0.95 && a.picOpacity === 1 && a.patOpacity < 0.1, `start: ${JSON.stringify(a)}`);
-      assert.ok(Math.abs(a.top) <= 1, 'the stage is not pinned');
-      await go(page, top + run * 0.3);
-      const b = await state(page);
-      assert.ok(b.scaleY < 0.3 && b.patOpacity < 0.1, `mid: ${JSON.stringify(b)}`);
-      await go(page, top + run - 5);
-      const c = await state(page);
-      assert.ok(c.picOpacity === 0 && c.patOpacity === 1, `end: ${JSON.stringify(c)}`);
+      const [top, h, pos] = await page.$eval('.signoff', (el) => [el.getBoundingClientRect().top + scrollY, el.offsetHeight, getComputedStyle(el.querySelector('.signoff-stage')).position]);
+      assert.ok(h <= 0.5 * vp.height, `the sign-off is ${(h / vp.height).toFixed(2)} screens tall, want at most half`);
+      assert.notEqual(pos, 'sticky', 'the sign-off is pinned again');
+      await go(page, top - vp.height + 0.15 * h);
+      const a = await scaleY(page);
+      assert.ok(a < 0.5, `just entering, the card is already open (scaleY ${a})`);
+      await go(page, top + h - vp.height + 2);
+      const b = await scaleY(page);
+      assert.ok(b > 0.99, `fully in view, the card is not open (scaleY ${b})`);
     } finally { await page.close(); }
   });
 
@@ -2258,19 +2252,15 @@ describe('end of transmission (D4)', () => {
     } finally { await page.close(); }
   });
 
-  test('reduced motion: a static test pattern, no pin', async () => {
+  test('reduced motion: a static test card, open at every scroll position', async () => {
     const page = await newPage(browser, server, { viewport: vp, reducedMotion: 'reduce' });
     try {
       await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
-      const r = await page.evaluate(() => ({
-        pin: document.querySelector('.signoff-pin').offsetHeight, vh: innerHeight,
-        pic: getComputedStyle(document.querySelector('.signoff-picture')).display,
-        pat: getComputedStyle(document.querySelector('.signoff-pattern')).opacity,
-        text: document.querySelector('.signoff-slate').textContent.trim() }));
-      assert.ok(r.pin < r.vh, `a pin of ${r.pin}px under reduced motion`);
-      assert.equal(r.pic, 'none');
-      assert.equal(r.pat, '1');
-      assert.match(r.text, /End of transmission/);
+      const top = await page.$eval('.signoff', (el) => el.getBoundingClientRect().top + scrollY);
+      await go(page, top - vp.height + 40);
+      assert.equal(await scaleY(page), 1);
+      assert.match(await page.$eval('.signoff-slate', (el) => el.textContent.trim()), /End of transmission/);
     } finally { await page.close(); }
   });
 });
+
