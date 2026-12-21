@@ -226,3 +226,4 @@ screenshots/
 
 # MNIST idx archives pulled by scripts/train-cnn.mjs — ~11 MB, re-downloadable
 .cache/mnist/
+shots/
