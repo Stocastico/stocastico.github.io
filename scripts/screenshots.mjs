@@ -5,21 +5,8 @@
    Builds are NOT triggered here; run `npm run build` first (serves dist/ if it
    exists, else the source tree).
 
-   Two things this harness got wrong for its whole life, both of which made it
-   emit files that looked plausible and carried no information:
-
-     · It selected light mode with Playwright's `colorScheme: 'light'`, which
-       sets prefers-color-scheme — and the site ignored that, so every "light"
-       capture was a byte-identical copy of its dark twin. (Moot now: the site
-       ships one theme since #188, and the second axis of the matrix is the
-       three widths CLAUDE.md asks a CSS change to be looked at, instead.)
-
-     · It captured full-page shots without scrolling. `[data-animate]` is
-       opacity 0 until initScrollReveal() reveals it, and that sweep runs on
-       scroll / resize / hashchange / load — none of which a fullPage capture
-       fires. index-full-dark.png was 1280x5458 with roughly 4,600px of solid
-       black below the hero. Every capture now scrolls the page through before
-       shooting.
+   Every capture scrolls the page through first: `[data-animate]` is opacity 0
+   until it has been on screen, and a full-page shot scrolls nothing.
 
    Usage: node scripts/screenshots.mjs [outDir]
 ──────────────────────────────────────────────────────────────────────────────*/

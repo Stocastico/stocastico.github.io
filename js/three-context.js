@@ -34,7 +34,7 @@ import {
   CanvasTexture,
   Vector2, Vector3, QuadraticBezierCurve3,
   Raycaster, Color,
-  AdditiveBlending, NormalBlending, BackSide, DoubleSide,
+  AdditiveBlending, BackSide, DoubleSide,
   SRGBColorSpace,
 } from 'three';
 
@@ -49,7 +49,7 @@ const _THREE_NPM = {
   CanvasTexture,
   Vector2, Vector3, QuadraticBezierCurve3,
   Raycaster, Color,
-  AdditiveBlending, NormalBlending, BackSide, DoubleSide,
+  AdditiveBlending, BackSide, DoubleSide,
   SRGBColorSpace,
 };
 

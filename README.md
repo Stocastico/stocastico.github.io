@@ -174,9 +174,7 @@ Hosting alternatives and the manual path: **[`docs/DEPLOYMENT.md`](docs/DEPLOYME
 - **[`docs/DATA-FORMATS.md`](docs/DATA-FORMATS.md)** — YAML schemas, field by field.
 - **[`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)** — Pages setup, custom domains, other hosts.
 
-This file is the map; `CLAUDE.md` is the reasoning. It used to be both, at 52 KB, and the duplication
-was not free — the same incorrect claim about a test once sat in both files and was corrected in
-neither for weeks. One fact, one home.
+This file is the map; `CLAUDE.md` holds the rules and the traps. One fact, one home.
 
 ## Licence
 

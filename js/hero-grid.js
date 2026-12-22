@@ -8,13 +8,6 @@
    the edges split into two colours taken from the palette's colour bars.
    Then the picture settles back to the plain name.
 
-   It replaced the receptive-field hero (a 5×5 convolution window dragged over
-   the name, with filters including a learned LeNet kernel). That was a fine
-   idea for a reader who already knew what a convolution is, and a puzzle for
-   everyone else; this one needs no explanation, and it says "video" rather
-   than "machine learning", which is the half of the site's two-line pitch the
-   old hero never touched.
-
    Three decisions worth keeping straight:
 
    · **Still by default, drawn in bursts.** Between bursts nothing runs: no

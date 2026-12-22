@@ -795,7 +795,7 @@ describe('projects: the cards pack under each other', () => {
    pack into a plain grid and the stagger disappears. */
 describe('projects: card descriptions are a preview', () => {
   for (const vp of [VIEWPORTS.desktop, VIEWPORTS.mobile]) {
-    test(`${vp.width}px: at most five lines, full text kept, heights differ`, async () => {
+    test(`${vp.width}px: whole, short, heights differ`, async () => {
       const page = await newPage(browser, server, { viewport: vp, reducedMotion: 'reduce' });
       try {
         await page.goto(server.base + '/projects.html', { waitUntil: 'networkidle' });
@@ -806,12 +806,12 @@ describe('projects: card descriptions are a preview', () => {
           card: d.closest('.project-card').offsetHeight,
         })));
         assert.ok(r.length > 0);
-        const over = r.filter((x) => x.lines > 5);
-        assert.deepEqual(over, [], `${over.length} descriptions run past five lines`);
+        /* Nothing is clamped, so a summary that is too long shows here. */
+        const most = vp === VIEWPORTS.desktop ? 5 : 8;
+        assert.deepEqual(r.filter((x) => x.lines > most), [], `a summary runs past ${most} lines: shorten it`);
+        assert.equal(r.filter((x) => x.clipped).length, 0, 'a summary is cut');
         assert.ok(r.every((x) => x.text > 40), 'a description lost its text');
         if (vp === VIEWPORTS.desktop) {
-          assert.equal(r.filter((x) => x.clipped).length, 0,
-            'a summary is cut by the clamp at desktop width; shorten it');
           const hs = r.map((x) => x.card);
           assert.ok(Math.max(...hs) - Math.min(...hs) >= 40,
             `cards are all within ${Math.max(...hs) - Math.min(...hs)}px of each other; the masonry has nothing to stagger`);

@@ -60,7 +60,7 @@ export function viewerSrc(project) {
    thirteen times; the picture decides now, because the pictures differ:
      wide   a photograph with the pixels for it, edge to edge
      rail   a smaller one in the column, the slate beside the text (desktop)
-     sheet  a drawing, whole, on its own paper: cropped to 16:9 it lost half
+     sheet  a drawing, whole: cropped to 16:9 it lost half
      slate  no picture: the page's own diagram follows, and is sharper than
             any copy of it
    MNIST opens on the lab (`viewer: false`). */
