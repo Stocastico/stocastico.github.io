@@ -19,7 +19,7 @@ import { tagSlugsFor } from './project-tags.js';
    and projects.html. Only the exception is marked — a personal project carries
    a badge, a work project none, since thirteen "work" labels would say nothing.
    (The homepage used to be work only, three cards at random. It is every
-   project now, newest first, so nothing is filtered by kind any more.)
+   project now, so nothing is filtered by kind any more.)
 
    The field is REQUIRED and deliberately has no default: the badge is how a
    reader tells the two apart, and a default would make a forgotten `kind`
@@ -27,8 +27,18 @@ import { tagSlugsFor } from './project-tags.js';
    error instead. */
 export const PROJECT_KINDS = ['work', 'personal'];
 
-/* What the homepage carousel draws, one item per project, in the data order
-   (newest first). Pure and shared with the build-time test so the carousel and
+/* The project the homepage opens on: what the owner does now, with a picture
+   that says so without words. The rest follow in the data order (newest
+   first), as they do on projects.html, where nothing leads. */
+export const LEAD_PROJECT = 'gaussian-nerf';
+
+export function carouselOrder(projects) {
+  const all = projects || [];
+  return [...all.filter((p) => p && p.id === LEAD_PROJECT), ...all.filter((p) => !p || p.id !== LEAD_PROJECT)];
+}
+
+/* What the homepage carousel draws, one item per project, in carouselOrder().
+   Pure and shared with the build-time test so the carousel and
    its no-JS fallback cannot disagree about which projects exist.
 
    `url` is made root-absolute: the carousel's link is built in JS on a page
@@ -37,7 +47,7 @@ export const PROJECT_KINDS = ['work', 'personal'];
    is left out here; the build refuses such an entry elsewhere (every project
    has a thumbnail, test/project-thumbs.test.mjs). */
 export function carouselItems(projects) {
-  return (projects || [])
+  return carouselOrder(projects)
     .filter((p) => p && thumbUrl(p))
     .map((p) => ({
       id: p.id,

@@ -12,7 +12,8 @@
 import assert from 'node:assert/strict';
 import test, { after, before, describe } from 'node:test';
 
-import { PROJECTS } from '../../data/projects.js';
+import { PROJECTS as DATA } from '../../data/projects.js';
+import { carouselOrder } from '../../js/render-cards.js';
 import { VIEWPORTS, collectPageErrors, launchBrowser, newPage, startServer } from './harness.mjs';
 
 let server, browser;
@@ -59,6 +60,8 @@ const columnExtent = (page, xFraction) => page.evaluate(([h, f]) => {
   return b < 0 ? 0 : (b - a + 1) / (cv.height / cv.clientHeight);
 }, [HOST, xFraction]);
 
+/* In the order the carousel shows them. */
+const PROJECTS = carouselOrder(DATA);
 const caption = (page) => page.$eval(`${HOST} .cyl-title`, (el) => el.textContent.trim());
 
 /* Scroll to where the projects screen is held: after it has panned in over
@@ -82,7 +85,7 @@ const hold = async (page) => {
 };
 
 describe('carousel: it is there, and it is not blank', () => {
-  test('the canvas replaces the cards, starts on the newest project and links to it', async () => {
+  test('the canvas replaces the cards, starts on the lead project and links to it', async () => {
     const { page, errors } = await open(VIEWPORTS.desktop);
     try {
       assert.equal(await page.$$eval(`${HOST} .project-card`, (els) => els.length), 0,

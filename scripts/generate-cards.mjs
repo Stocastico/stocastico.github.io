@@ -22,7 +22,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import {
-  projectCardHtml, publicationsListLines, assertProjectKinds,
+  projectCardHtml, carouselOrder, publicationsListLines, assertProjectKinds,
 } from '../js/render-cards.js';
 import {
   cvTimelineLines, cvSkillsLines, unescoAccordionLines, unescoTotalLines, linksGridLines,
@@ -96,12 +96,12 @@ function publicationsJsonLd() {
 /* file → { markerName: () => string[] } */
 const TARGETS = {
   'index.html': {
-    /* Every project, newest first: the no-JS and crawler fallback for the
+    /* Every project, in the carousel's order: the no-JS and crawler fallback for the
        homepage carousel, which js/main.js builds from the same data
        (carouselItems) and which replaces these cards on load. They are real
        links, so a visitor without JavaScript gets a scroll-snap row of them. */
     'generated:project-cards': () =>
-      PROJECTS.map((p, i) => projectCardHtml(p, i, { animate: false })),
+      carouselOrder(PROJECTS).map((p, i) => projectCardHtml(p, i, { animate: false })),
     'generated:contact-email': () => contactEmailLines(CONTACT_EMAIL),
     /* The three About numbers. `Years Exp.` is the one input here that moves on
        its own — it is (this year - 2008) — so the committed HTML goes one year

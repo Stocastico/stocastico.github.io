@@ -16,12 +16,18 @@ import { PROJECTS } from '../data/projects.js';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
-test('carouselItems: every project, personal ones included, in the data order', () => {
-  const items = carouselItems(PROJECTS);
-  assert.equal(items.length, PROJECTS.length);
-  assert.deepEqual(items.map((i) => i.id), PROJECTS.map((p) => p.id));
-  assert.ok(items.some((i) => i.kind === 'personal'), 'a personal project should be in the carousel');
-  assert.ok(items.some((i) => i.kind === 'work'));
+test('carouselItems: opens on the lead project, then every other one in the data order', () => {
+  const ids = carouselItems(PROJECTS).map((i) => i.id);
+  assert.equal(ids[0], 'gaussian-nerf');
+  assert.deepEqual(ids.slice(1), PROJECTS.map((p) => p.id).filter((id) => id !== 'gaussian-nerf'));
+});
+
+test('the no-JS row on the homepage has the carousel\'s order, and the copy does not claim another', () => {
+  const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const block = html.slice(html.indexOf('<!-- generated:project-cards -->'), html.indexOf('<!-- /generated:project-cards -->'));
+  const urls = [...block.matchAll(/<a href="([^"]+)"[^>]*class="project-card/g)].map((m) => '/' + m[1].replace(/^\//, ''));
+  assert.deepEqual(urls, carouselItems(PROJECTS).map((i) => i.url));
+  assert.doesNotMatch(html, /side projects, newest first/);
 });
 
 test('carouselItems: root-absolute urls (the page is /, the project pages are not), and a thumbnail that exists', () => {
@@ -107,7 +113,7 @@ test('main.js no longer shuffles three work projects onto the homepage', () => {
   const src = read('js/main.js');
   assert.doesNotMatch(src, /homepageProjects/);
   assert.doesNotMatch(src, /PROJECTS_MAX_HOMEPAGE/);
-  assert.doesNotMatch(src, /Math\.random\(\)/, 'the homepage is deterministic now: newest first');
+  assert.doesNotMatch(src, /Math\.random\(\)/, 'the homepage is deterministic');
 });
 
 test('the carousel module honours reduced motion and cleans up after itself', () => {

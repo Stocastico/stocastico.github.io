@@ -157,7 +157,8 @@ carousel → Places → **right** → Contact → sign-off. Everything else is d
   is `rtl`) and is wide enough that every clip shows its name.
 - **Carousel.** The bend depends on screen x only, and the centre card is flat. The link over the
   centre card needs `draggable="false"`. It fits its own height into the held screen and re-fits when
-  the caption changes. Autoplay stays off (WCAG 2.2.2). Newest first, every project.
+  the caption changes. Autoplay stays off (WCAG 2.2.2). Every project: `LEAD_PROJECT`
+  (`js/render-cards.js`) opens it, the rest newest first.
 - **World map** is the one full-bleed figure. Its paths are relative and simplified to 0.1°; coarser
   shows against the full-detail countries.
 
