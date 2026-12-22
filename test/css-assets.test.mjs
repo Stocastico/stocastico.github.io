@@ -149,7 +149,6 @@ test('css: the [data-animate] hidden state is gated on scripting being enabled',
      including the server-rendered cards that exist precisely for them. */
   const hidingRules = [
     /\[data-animate\]\s*{[^}]*opacity:\s*0/,
-    /\.research-card\[data-animate\]:not\(\.visible\)\s*{[^}]*opacity:\s*0/,
   ];
 
   /* Collect the @media (scripting: enabled) blocks and check each hiding rule
@@ -401,7 +400,7 @@ test('every card surface shares one radius (--r-md)', () => {
      contact, CV and skill cards kept the old --r-lg, so one page set two
      shapes of card side by side (#194). */
   const css = fs.readFileSync(path.join(ROOT, 'css', 'styles.css'), 'utf8');
-  for (const sel of ['.project-card', '.link-card', '.research-card', '.contact-card', '.photo-card']) {
+  for (const sel of ['.project-card', '.contact-card', '.photo-card']) {
     const m = css.match(new RegExp(`^\\${sel} \\{([^}]*)\\}`, 'm'));
     assert.ok(m, `${sel} has no top-level rule`);
     assert.match(m[1], /border-radius:\s*var\(--r-md\)/, `${sel} does not use --r-md`);
@@ -465,7 +464,8 @@ test('css: every hand-written custom property is read somewhere', () => {
   const css = raw.replace(/\/\* @theme-generated-start[\s\S]*?@theme-generated-end \*\//, '')
     .replace(/\/\*[\s\S]*?\*\//g, '');
   const defined = new Set([...css.matchAll(/(?:^|[{;])\s*(--[\w-]+)\s*:/gm)].map((m) => m[1]));
-  const others = ['css/tv-intro.css', 'css/fonts.css'].map((f) => fs.readFileSync(path.join(ROOT, f), 'utf8'));
+  const others = fs.readdirSync(path.join(ROOT, 'css')).filter((f) => f.endsWith('.css') && f !== 'styles.css')
+    .map((f) => fs.readFileSync(path.join(ROOT, 'css', f), 'utf8'));
   const scripts = fs.readdirSync(path.join(ROOT, 'js')).filter((f) => f.endsWith('.js'))
     .map((f) => fs.readFileSync(path.join(ROOT, 'js', f), 'utf8'));
   const lib = fs.readdirSync(path.join(ROOT, 'scripts/lib')).filter((f) => f.endsWith('.mjs'))

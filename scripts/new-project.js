@@ -97,6 +97,9 @@ Frontmatter fields (YAML between --- delimiters):
                            the length: projects.html's masonry needs cards of
                            different heights)
   description  (required)  The fuller paragraph: page meta, feed, llms.txt
+  opening                 How the page opens: wide (photograph, edge to edge)
+                          | rail (picture and side slate, the default)
+                          | sheet (a drawing, whole) | slate (no picture)
   og                      Social card image, when the hero is the wrong
                           shape or format for one (optional)
   link_paper              URL to paper (optional)
@@ -205,6 +208,9 @@ const PROJECT_TAG_LABELS = [
 const MAX_TAGS_PER_PROJECT = 2;
 const CIAK_FIELDS = ['client', 'role', 'team', 'stack', 'outcome'];
 const CIAK_MAX = 140;
+/* The page's opening; the same list as scripts/lib/project-chrome.mjs, which
+   says what each one is (test/new-project.test.js holds the two together). */
+const OPENINGS = ['wide', 'rail', 'sheet', 'slate'];
 
 function validateProjectFrontmatter(fm, filePath) {
   const required = ['id', 'kind', 'title', 'year', 'tags', 'bg', 'summary', 'description'];
@@ -221,6 +227,10 @@ function validateProjectFrontmatter(fm, filePath) {
       `Invalid frontmatter field "kind" in ${filePath}: got ${JSON.stringify(String(fm.kind))}, ` +
       `expected one of ${PROJECT_KINDS.map((k) => `'${k}'`).join(' | ')}`,
     );
+  }
+
+  if (fm.opening !== undefined && !OPENINGS.includes(String(fm.opening))) {
+    throw new Error(`Invalid frontmatter field "opening" in ${filePath}: expected one of ${OPENINGS.join(' | ')}`);
   }
 
   /* The clapperboard strip (C4). All optional: a missing one is simply not
@@ -662,7 +672,6 @@ ${links.map(l => `        <a href="${escapeHtml(l.url)}" target="_blank" rel="no
 
   const titleEsc = escapeHtml(fm.title);
   const descEsc = escapeHtml(fm.description);
-  const yearEsc = escapeHtml(fm.year);
   const ogImgEsc = escapeHtml(ogImg);
   const ogDimsHtml = (ogDims && ogDims.width && ogDims.height)
     ? `\n  <meta property="og:image:width"  content="${ogDims.width}" />` +
@@ -750,7 +759,6 @@ ${links.map(l => `        <a href="${escapeHtml(l.url)}" target="_blank" rel="no
       <p class="post-back-row">
         <a href="../projects.html" class="cv-back-link">&larr; All projects</a>
       </p>
-      <p class="project-detail__year">${yearEsc}</p>
       <h1 class="project-detail__title">${titleEsc}</h1>
       <div class="project-detail__tags">
 ${tagsHtml}
@@ -839,6 +847,7 @@ function updateProjectsJs(projectsJsPath, entry, src) {
   const lines = [
     '{',
     `        id: ${JSON.stringify(entry.id)},`,
+    `        opening: ${JSON.stringify(entry.opening || 'rail')},`,
     `        kind: ${JSON.stringify(entry.kind)},`,
     `        title: ${JSON.stringify(entry.title)},`,
     `        year: ${JSON.stringify(entry.year)},`,
@@ -903,6 +912,7 @@ function main() {
 
   const projectEntry = {
     id: String(fm.id),
+    opening: String(fm.opening || 'rail'),
     kind: String(fm.kind),
     title: String(fm.title),
     year: String(fm.year),
@@ -952,6 +962,7 @@ module.exports = {
   PROJECT_KINDS,
   PROJECT_TAG_LABELS,
   MAX_TAGS_PER_PROJECT,
+  OPENINGS,
   splitFrontmatter,
   parseFrontmatter,
   validateProjectFrontmatter,

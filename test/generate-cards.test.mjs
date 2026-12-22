@@ -258,7 +258,7 @@ test('travel.html ships every UNESCO site statically', () => {
    it; it renders at ~139 chars and always will. Lowering the global floor to
    fit it would have quietly halved the protection on the six list blocks,
    which is the opposite of what this test is for. */
-const MIN_BLOCK_CHARS = { 'generated:unesco-total': 60 };
+const MIN_BLOCK_CHARS = { 'generated:unesco-total': 60, 'generated:project-viewer': 150 /* a slate alone */ };
 
 test('no page ships an empty generated block', () => {
   for (const [rel, blocks] of Object.entries(TARGETS)) {

@@ -36,6 +36,7 @@ import { PUBLICATIONS } from '../data/publications.js';
 import { CV_CAREER, CV_EDUCATION, CV_SKILLS, CV_PLACES, CV_TIMELINE_PROJECTS } from '../data/cv.js';
 import { careerEditLines } from './lib/career-edit.mjs';
 import { UNESCO } from '../data/unesco.js';
+import { pubWaveLines } from './lib/pub-wave.mjs';
 import { projectViewerLines, projectNavLines } from './lib/project-chrome.mjs';
 import { LINKS } from '../data/links.js';
 
@@ -131,6 +132,7 @@ const TARGETS = {
     'generated:project-cards': () => PROJECTS.map((p, i) => projectCardHtml(p, i, { level: 2 })),
   },
   'publications.html': {
+    'generated:pub-wave': () => pubWaveLines(PUBLICATIONS),
     'generated:publication-items': () =>
       publicationsListLines(PUBLICATIONS, { grouped: true }),
     'generated:publications-jsonld': () => publicationsJsonLd(),

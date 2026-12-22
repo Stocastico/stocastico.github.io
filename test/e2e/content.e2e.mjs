@@ -834,7 +834,7 @@ describe('now: the intro reads differently from the update', () => {
       const r = await page.evaluate(() => {
         const cs = (el) => getComputedStyle(el);
         const lead = document.querySelector('#now-content .post-lead');
-        const body = document.querySelector('#now-content .post-lead ~ p');
+        const body = document.querySelector('#now-content .now-update p');
         const probe = document.createElement('span');
         probe.style.color = 'var(--text)';
         document.body.appendChild(probe);

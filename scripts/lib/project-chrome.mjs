@@ -8,7 +8,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
 import { carouselItems, thumbUrl } from '../../js/render-cards.js';
+
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+const { imageSize } = createRequire(import.meta.url)('../new-project.js');
 
 const DIAGRAMS = new Set(fs.readdirSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'drafts', 'diagrams'))
   .map((f) => path.basename(f, path.extname(f))));
@@ -52,18 +56,38 @@ export function viewerSrc(project) {
   return bg.endsWith('.svg') || !bg || isDiagram ? thumbUrl(project) : '/' + bg;
 }
 
+/* How a project page opens. The pages used to open on one 760px frame each,
+   thirteen times; the picture decides now, because the pictures differ:
+     wide   a photograph with the pixels for it, edge to edge
+     rail   a smaller one in the column, the slate beside the text (desktop)
+     sheet  a drawing, whole, on its own paper: cropped to 16:9 it lost half
+     slate  no picture: the page's own diagram follows, and is sharper than
+            any copy of it
+   MNIST opens on the lab (`viewer: false`). */
+export const OPENINGS = ['wide', 'rail', 'sheet', 'slate'];
+
 export function projectViewerLines(project, career) {
   if (project.viewer === false) return [];
+  if (!OPENINGS.includes(project.opening)) {
+    throw new Error(`${project.id}: "opening" must be one of ${OPENINGS.join(', ')} (data/projects.js)`);
+  }
   const rows = ciakRows(project, career);
-  const crop = POSITION[project.thumbCrop];
+  const crop = project.opening === 'sheet' ? null : POSITION[project.thumbCrop];
   const style = crop ? ` style="object-position: ${crop}"` : '';
-  return [
-    '<dl class="project-ciak">',
+  const slate = [
+    `<dl class="project-ciak project-ciak--${project.opening}">`,
     ...rows.map(([k, v]) => `  <div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`),
     '</dl>',
-    `<figure class="project-viewer${project.kind === 'personal' ? ' is-personal' : ''}">`,
-    `  <img src="${esc(viewerSrc(project))}" alt="" width="1600" height="900" decoding="async"${style}>`,
-    `  <span class="project-viewer__year">${esc(project.year)}</span>`,
+  ];
+  if (project.opening === 'slate') return slate;
+  const src = project.opening === 'sheet' ? '/' + project.bg : viewerSrc(project);
+  /* A sheet keeps its own proportion, so the page has to be told what it is
+     before the file arrives or the text under it jumps. */
+  const { width, height } = (project.opening === 'sheet' && imageSize(path.join(ROOT, project.bg))) || { width: 1600, height: 900 };
+  return [
+    ...slate,
+    `<figure class="project-viewer project-viewer--${project.opening}${project.kind === 'personal' ? ' is-personal' : ''}">`,
+    `  <img src="${esc(src)}" alt="" width="${width}" height="${height}" decoding="async"${style}>`,
     '</figure>',
   ];
 }

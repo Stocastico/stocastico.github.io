@@ -906,3 +906,8 @@ test('project: the generated page carries the viewer and nav markers and no hero
   assert.match(html, /href="..\/css\/project.css"/);
   assert.doesNotMatch(html, /--project-hero-img|project-hero__overlay/);
 });
+
+test('project: OPENINGS is the list the page builder knows', async () => {
+  const { OPENINGS } = await import('../scripts/lib/project-chrome.mjs');
+  assert.deepEqual(require('../scripts/new-project.js').OPENINGS, OPENINGS);
+});

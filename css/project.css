@@ -31,12 +31,12 @@
   line-height: 1.35;
 }
 
-/* The viewer: what a bin shows for a clip — the picture at 16:9, the year
-   where a bin prints the duration, the projects-lane strip along the bottom
-   (outlined for a personal project). It is also where a loop will go. */
+/* The picture, with the projects-lane strip along the bottom (outlined for a
+   personal project). It is also where a loop will go. How it sits on the page
+   is the project's `opening` (scripts/lib/project-chrome.mjs). */
 .project-viewer {
   position: relative;
-  margin: 0 0 2rem;
+  margin: 0 0 2.25rem;
   aspect-ratio: 16 / 9;
   border-radius: var(--r-md);
   overflow: hidden;
@@ -50,17 +50,6 @@
   display: block;
 }
 
-.project-viewer__year {
-  position: absolute;
-  right: 0.75rem;
-  bottom: 0.9rem;
-  padding: 0.1rem 0.5rem;
-  border-radius: var(--r-sm);
-  background: var(--bg);
-  color: var(--text);
-  font: 700 0.8rem/1.4 var(--font-mono);
-}
-
 .project-viewer::after {
   content: '';
   position: absolute;
@@ -72,6 +61,76 @@
 .project-viewer.is-personal::after {
   background: transparent;
   box-shadow: inset 0 0 0 1px var(--accent2);
+}
+
+/* wide: edge to edge, in the proportion of a widescreen picture. */
+.project-viewer--wide {
+  margin-inline: calc(50% - 50vw);
+  border-radius: 0;
+  aspect-ratio: 21 / 9;
+  width: 100vw;
+  max-height: 72svh;
+}
+
+/* sheet: the drawing whole, on the white it was drawn on, wider than the
+   text it illustrates. */
+.project-viewer--sheet {
+  aspect-ratio: auto;
+  width: min(100vw - 2 * var(--gutter), 1000px);
+  margin-left: 50%;
+  translate: -50% 0;
+  padding: clamp(0.75rem, 2.5vw, 2rem);
+  background: #fff;
+}
+
+.project-viewer--sheet img {
+  height: auto;
+  object-fit: contain;
+}
+
+/* slate: no picture, so the facts are set at the size of one. */
+.project-ciak--slate {
+  font-family: var(--font-display);
+  font-stretch: 62%;
+  font-weight: 800;
+  font-size: clamp(1.5rem, 3vw, 2.2rem);
+}
+
+.project-ciak--slate dt {
+  font-family: var(--font-mono);
+  font-stretch: 100%;
+  font-weight: 400;
+}
+
+.project-ciak--slate dd { line-height: 1.05; }
+
+/* rail: on a desktop the page moves to the site's left edge and the slate
+   stands beside the text, in view while it is read. */
+@media (min-width: 1100px) {
+  body:has(.project-ciak--rail) .project-hero__inner,
+  .post:has(.project-ciak--rail) {
+    max-width: none;
+    width: min(100% - 2 * var(--gutter), var(--container));
+    padding-inline: 0;
+  }
+
+  .post:has(.project-ciak--rail) {
+    display: grid;
+    grid-template-columns: minmax(0, 46rem) minmax(0, 16rem);
+    justify-content: space-between;
+  }
+
+  .post:has(.project-ciak--rail) > * { grid-column: 1; min-width: 0; }
+
+  .post > .project-ciak--rail {
+    grid-column: 2;
+    grid-row: 1 / span 60;
+    align-self: start;
+    position: sticky;
+    top: calc(var(--nav-h) + 2rem);
+    margin: 0;
+    grid-template-columns: 1fr;
+  }
 }
 
 /* Previous and next, in the carousel's order. */

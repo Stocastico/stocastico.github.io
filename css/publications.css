@@ -1,0 +1,124 @@
+/* The publications page: the homepage's papers lane, opened up. Linked from
+   publications.html only, so the shared stylesheet does not carry it. */
+
+/* The same waveform as the lane (scripts/lib/pub-wave.mjs): one burst per
+   paper, so a busy year is loud. Each year with papers jumps to them. */
+.pub-wave {
+  position: relative;
+  margin-bottom: clamp(2.5rem, 5vw, 4rem);
+}
+
+.pub-wave svg {
+  display: block;
+  width: 100%;
+  height: clamp(5.5rem, 13vw, 11rem);
+  overflow: visible;
+}
+
+.pub-wave .edit-wave-peak { fill: color-mix(in oklab, var(--pin-holiday) 50%, var(--bg)); }
+.pub-wave .edit-wave-rms { fill: var(--pin-holiday); }
+.pub-wave .edit-wave-zero { stroke: var(--pin-holiday); vector-effect: non-scaling-stroke; }
+
+.pub-wave ol {
+  position: relative;
+  height: 2.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--border);
+}
+
+.pub-wave li {
+  position: absolute;
+  left: calc(var(--clip-at) * 1%);
+  width: calc(var(--clip-len) * 1%);
+}
+
+.pub-wave a {
+  display: block;
+  padding: 0.55rem 0 0.55rem 0.35rem;
+  border-left: 1px solid var(--text-faint);
+  font: 700 0.82rem/1.2 var(--font-mono);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.pub-wave a:hover { background: var(--bg-card-hov); }
+
+/* Seventeen years on a phone are 20px each: too small to aim at, and the list
+   is right below. The picture stays. */
+@media (max-width: 900px) {
+  .pub-wave ol { display: none; }
+}
+
+/* A year, large, on the left; its papers as ruled rows on the right. */
+.publications-list {
+  margin-bottom: 3rem;
+}
+
+.pub-year-block {
+  display: grid;
+  grid-template-columns: minmax(5rem, 13rem) minmax(0, 1fr);
+  border-top: 2px solid var(--text);
+  padding-bottom: 2.5rem;
+}
+
+.pub-year-heading {
+  position: sticky;
+  top: calc(var(--nav-h) + 0.5rem);
+  align-self: start;
+  margin: 0.7rem 0 0;
+  font-family: var(--font-display);
+  font-stretch: 62%;
+  font-size: clamp(2rem, 5vw, 4rem);
+  font-weight: 800;
+  line-height: 1;
+  color: var(--text);
+  scroll-margin-top: calc(var(--nav-h) + 1.5rem);
+}
+
+.pub-item {
+  display: block;
+  padding: 1rem 0 1.15rem;
+  text-decoration: none;
+  color: inherit;
+  border-bottom: 1px solid var(--border);
+}
+
+.pub-item:last-child { border-bottom: 0; }
+
+.pub-title {
+  margin: 0 0 0.3rem;
+  font-size: 1.12rem;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+
+a.pub-item:hover .pub-title {
+  text-decoration: underline;
+  text-decoration-color: var(--pin-holiday);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.2em;
+}
+
+.pub-meta {
+  font-size: 0.88rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.pub-venue {
+  font-style: italic;
+  color: var(--accent2-text);
+}
+
+.publications-cta {
+  text-align: left;
+}
+
+@media (max-width: 680px) {
+  .pub-year-block { grid-template-columns: 1fr; padding-bottom: 1.75rem; }
+  .pub-year-heading { position: static; }
+}

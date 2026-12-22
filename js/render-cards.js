@@ -168,11 +168,11 @@ export function publicationItemHtml(pub, i = 0, { hideYear = false } = {}) {
       '<span class="pub-venue">' + escapeHtml(pub.venue) + '</span>' +
     '</div>';
   if (pub.url) {
-    return '<a href="' + escapeHtml(pub.url) + '" target="_blank" rel="noopener" class="pub-item research-card" role="listitem" data-animate data-delay="' + (i * 70) + '" aria-label="Open paper: ' + escapeHtml(pub.title) + '">' +
+    return '<a href="' + escapeHtml(pub.url) + '" target="_blank" rel="noopener" class="pub-item" role="listitem" data-animate data-delay="' + (i * 70) + '" aria-label="Open paper: ' + escapeHtml(pub.title) + '">' +
       inner +
     '</a>';
   }
-  return '<div class="pub-item pub-item--nolink research-card" role="listitem" data-animate data-delay="' + (i * 70) + '">' +
+  return '<div class="pub-item pub-item--nolink" role="listitem" data-animate data-delay="' + (i * 70) + '">' +
     inner +
   '</div>';
 }
@@ -191,14 +191,15 @@ export function publicationsListLines(publications, { grouped = false } = {}) {
   let i = 0;
   for (const pub of publications) {
     if (pub.year !== year) {
-      if (year !== null) lines.push('</div>');
+      if (year !== null) lines.push('</div>', '</section>');
       year = pub.year;
-      lines.push('<h2 class="pub-year-heading">' + escapeHtml(year) + '</h2>');
+      lines.push('<section class="pub-year-block">');
+      lines.push('<h2 class="pub-year-heading" id="papers-' + escapeHtml(year) + '">' + escapeHtml(year) + '</h2>');
       lines.push('<div class="pub-year-group" role="list" aria-label="Publications from ' + escapeHtml(year) + '">');
     }
     lines.push(publicationItemHtml(pub, i, { hideYear: true }));
     i += 1;
   }
-  if (year !== null) lines.push('</div>');
+  if (year !== null) lines.push('</div>', '</section>');
   return lines;
 }

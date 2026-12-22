@@ -1,7 +1,7 @@
 /* C4: the clapperboard strip, the viewer and previous/next on a project page. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ciakRows, roleFor, neighbours, projectViewerLines, projectNavLines, viewerSrc } from '../scripts/lib/project-chrome.mjs';
+import { OPENINGS, ciakRows, roleFor, neighbours, projectViewerLines, projectNavLines, viewerSrc } from '../scripts/lib/project-chrome.mjs';
 import { carouselItems } from '../js/render-cards.js';
 import { PROJECTS } from '../data/projects.js';
 import { CV_CAREER } from '../data/cv.js';
@@ -21,13 +21,26 @@ test('roleFor: read from the CV entry whose related work links to the page', () 
   assert.ok(roleFor(PROJECTS.find((q) => q.id === 'rag-document-qa'), CV_CAREER).includes('NTT DATA'));
 });
 
-test('the viewer is 16:9, decorative, shows the year and honours viewer: false', () => {
-  const lines = projectViewerLines(p({}), []).join('\n');
-  assert.match(lines, /<figure class="project-viewer">/);
-  assert.match(lines, /<img src="\/img\/projects\/x\.webp" alt="" width="1600" height="900"/);
-  assert.match(lines, /project-viewer__year">2024</);
+test('the opening decides the picture; it is decorative, and viewer: false has none', () => {
+  const lines = (extra) => projectViewerLines(p(extra), []).join('\n');
+  assert.match(lines({ opening: 'wide' }), /<figure class="project-viewer project-viewer--wide">\s*<img src="\/img\/projects\/x\.webp" alt=""/);
+  assert.match(lines({ opening: 'rail' }), /<dl class="project-ciak project-ciak--rail">/);
+  assert.doesNotMatch(lines({ opening: 'slate' }), /<figure/);
+  assert.match(lines({ opening: 'slate' }), /<dt>Year<\/dt><dd>2024</);
   assert.deepEqual(projectViewerLines(p({ viewer: false }), []), []);
-  assert.match(projectViewerLines(p({ kind: 'personal' }), []).join(''), /project-viewer is-personal/);
+  assert.match(lines({ opening: 'wide', kind: 'personal' }), /project-viewer--wide is-personal/);
+  assert.throws(() => projectViewerLines(p({}), []), /opening/);
+});
+
+test('the project pages do not all open the same way', () => {
+  const used = Map.groupBy(PROJECTS.filter((q) => q.opening), (q) => q.opening);
+  assert.deepEqual([...used.keys()].sort(), [...OPENINGS].sort());
+  for (const [k, ps] of used) assert.ok(ps.length <= 5, `${ps.length} pages open "${k}"`);
+});
+
+test('a sheet carries its real proportion', () => {
+  const html = projectViewerLines(PROJECTS.find((q) => q.id === 'inevent'), []).join('');
+  assert.match(html, /width="1153" height="682"/);
 });
 
 test('viewerSrc: a stencil SVG falls back to the card frame', () => {

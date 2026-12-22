@@ -129,7 +129,6 @@
      signal that says "this is data". */
   --tracking-display: -0.01em;
   --tracking-normal: 0.02em;
-  --tracking-wide: 0.04em;
   --tracking-wider: 0.08em;
 
   /* Radius */
@@ -215,21 +214,6 @@
 @layer base {
 
 /* ─── 1b. Entrance for research cards ───────────────────── */
-/* Cards slide in from the right when they enter the viewport. Every
-   publication item carries .research-card, so this is the rule that hides the
-   whole of publications.html until JS reveals it — gated on `scripting` for
-   the same reason as the generic [data-animate] rule in section 16. */
-@media (scripting: enabled) {
-  .research-card[data-animate]:not(.visible) {
-    opacity: 0;
-    transform: translateX(40px);
-  }
-}
-
-.research-card[data-animate].visible {
-  opacity: 1;
-  transform: translateX(0);
-}
 
 /* ─── 2. Reset & Base ────────────────────────────────────── */
 *,
@@ -2080,133 +2064,10 @@ body::before,
   font-size: 0.82rem;
 }
 
-.links-list {
-  list-style: none;
-  margin: 1.5rem 0 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 1rem;
-}
-
-/* Card footer: category badges above the hostname. */
-.link-card-foot {
-  margin-top: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 0.55rem;
-  padding-top: 0.35rem;
-}
-
-.link-card-cats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-}
-
-.link-card-cat {
-  font-family: var(--font-ui);
-  font-size: 0.7rem;
-  letter-spacing: var(--tracking-normal);
-  padding: 0.15rem 0.5rem;
-  border-radius: var(--r-sm);
-  color: var(--text-muted);
-  background: var(--bg);
-  border: 1px solid var(--border);
-}
-
-.link-card {
-  display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
-  height: 100%;
-  padding: 1.1rem 1.2rem;
-  border: 1px solid var(--border);
-  border-radius: var(--r-md);
-  background: var(--bg-card);
-  text-decoration: none;
-  color: var(--text);
-  transition: border-color var(--t-fast) var(--ease),
-              background var(--t-fast) var(--ease),
-              transform var(--t-fast) var(--ease);
-}
-
-.link-card:hover,
-.link-card:focus-visible {
-  border-color: var(--border-hov);
-  background: var(--bg-card-hov);
-  transform: translateY(-3px);
-}
-
-.link-card:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.link-card-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-}
-
-.link-card-name {
-  /* An <h2> — links.html repeats this card forty-eight times, and jumping
-     heading to heading is how a screen-reader user skims that list instead of
-     tabbing through forty-eight links. Same reasoning, and the same visual
-     contract, as .project-card__title: the rank carries meaning for assistive
-     tech and must carry none visually, so the UA heading margin goes and the
-     line-height stays whatever the card was already giving the span. */
-  margin: 0;
-  line-height: inherit;
-  font-family: var(--font-display);
-  font-size: 1.05rem;
-  font-weight: 700;
-}
-
-.link-card-arrow {
-  flex: none;
-  width: 1.05rem;
-  height: 1.05rem;
-  color: var(--text-faint);
-  transform: translate(-2px, 2px);
-  opacity: 0;
-  transition: opacity var(--t-fast) var(--ease),
-              transform var(--t-fast) var(--ease),
-              color var(--t-fast) var(--ease);
-}
-
-.link-card:hover .link-card-arrow,
-.link-card:focus-visible .link-card-arrow {
-  opacity: 1;
-  transform: translate(0, 0);
-  color: var(--accent);
-}
-
-.link-card-desc {
-  margin: 0;
-  color: var(--text-muted);
-  font-size: 0.9rem;
-  line-height: 1.5;
-}
-
-.link-card-host {
-  font-family: var(--font-ui);
-  color: var(--text-faint);
-  font-size: 0.74rem;
-  letter-spacing: var(--tracking-normal);
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .link-card,
-  .link-card-arrow,
   .link-chip,
   .project-chip {
     transition: none;
-  }
-  .link-card:hover,
-  .link-card:focus-visible {
-    transform: none;
   }
 }
 
@@ -2310,135 +2171,6 @@ body::before,
   margin-bottom: 1.5rem;
 }
 
-.research-card {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--r-md);
-  cursor: pointer;
-  transition: border-color var(--t-med),
-    background var(--t-med),
-    box-shadow var(--t-med);
-  position: relative;
-  min-height: 260px;
-}
-
-.research-card::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: radial-gradient(circle at 50% 0%, rgb(var(--accent-rgb) / 0.10) 0%, transparent 60%);
-  opacity: 0;
-  transition: opacity var(--t-med);
-  pointer-events: none;
-  z-index: 0;
-}
-
-.research-card:hover {
-  border-color: var(--border-hov);
-  background: var(--bg-card-hov);
-  box-shadow: var(--elev-3);
-}
-
-.research-card:hover::before {
-  opacity: 1;
-}
-
-/* ─── 11. Publications Section ──────────────────────────── */
-.publications-list {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--gap);
-  margin-bottom: 3rem;
-}
-
-.pub-item {
-  padding: 1.45rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.8rem;
-  align-items: start;
-  text-decoration: none;
-  color: inherit;
-  cursor: pointer;
-}
-
-/* Papers without a canonical link render as a non-interactive card. */
-.pub-item--nolink {
-  cursor: default;
-}
-
-.pub-year {
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: var(--accent-text);
-  padding-top: 0;
-}
-
-.pub-title {
-  /* An <h3>, so the UA's own margins and 1.17em size have to go — the rank is
-     there for screen-reader navigation, not to change how the card looks. */
-  margin: 0 0 0.45rem;
-  font-size: 0.98rem;
-  font-weight: 600;
-  color: var(--text);
-  line-height: 1.45;
-}
-
-.pub-meta {
-  font-size: 0.82rem;
-  color: var(--text-muted);
-  margin-bottom: 0.8rem;
-  line-height: 1.5;
-}
-
-.pub-venue {
-  font-style: italic;
-  color: var(--accent2-text);
-}
-
-.publications-cta {
-  text-align: center;
-}
-
-/* Full publications.html list — papers grouped under per-year headings.
-   The container stacks (heading, grid, heading, grid…); each year's papers
-   keep the same multi-column grid as the homepage set. */
-.publications-grouped {
-  display: block;
-}
-
-.pub-year-heading {
-  font-family: var(--font-display);
-  font-size: 1.35rem;
-  font-weight: 700;
-  color: var(--text-muted);
-  letter-spacing: var(--tracking-wide);
-  margin: 2.75rem 0 1.25rem;
-  padding-bottom: 0.55rem;
-  border-bottom: 1px solid var(--border);
-}
-
-.pub-year-heading:first-child {
-  margin-top: 0;
-}
-
-.pub-year-group {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--gap);
-}
-
-@media (max-width: 1080px) {
-  .publications-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .pub-year-group {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
 
 /* ─── Career timeline: the CV as an edit (#191) ─────────────
    Markup from scripts/lib/career-edit.mjs, baked into index.html. Every
@@ -2813,10 +2545,30 @@ a.edit-clip-body:focus-visible {
   color: var(--text-faint);
 }
 
-@media (max-width: 760px) {
+/* Narrower than the desktop, the edit is swiped sideways, so its length costs
+   nothing: long enough that a one-year clip has room for its name, on two
+   lines. At 900px most clips on a phone were a coloured stub. */
+@media (max-width: 1099.98px) {
   .edit {
     --label-w: 5.5rem;
-    min-width: 900px;
+    --clip-h: 3.4rem;
+    min-width: 2400px;
+  }
+
+  .edit-clip-title {
+    white-space: normal;
+    text-overflow: clip;
+    font-size: 0.7rem;
+    line-height: 1.15;
+  }
+
+  .edit-clip-meta {
+    white-space: normal;
+    line-height: 1.15;
+  }
+
+  .edit-clip-body {
+    padding-inline: 0.35rem;
   }
 
   .edit-hint {
@@ -2977,14 +2729,15 @@ a.edit-clip-body:focus-visible {
     }
 
     /* A clip is ~100px tall here, so a name may take two lines instead of
-       ending in "…" — "Gaussian Splatting" in a one-year clip. */
+       ending in "…" — "Gaussian Splatting" in a one-year clip — and three
+       in the narrowest window, for "AI Production Studio". */
     .edit-clip-title {
       font-size: clamp(0.95rem, 1.15vw, 1.25rem);
       white-space: normal;
       text-overflow: clip;
       display: -webkit-box;
       -webkit-box-orient: vertical;
-      -webkit-line-clamp: 2;
+      -webkit-line-clamp: 3;
       line-height: 1.15;
     }
 
@@ -2994,9 +2747,12 @@ a.edit-clip-body:focus-visible {
       font-size: clamp(1rem, 1.3vw, 1.4rem);
     }
 
+    /* "Research Associate" in a one-year clip takes two lines, not "…". */
     .edit-clip-meta {
       margin-top: 0.2rem;
       font-size: clamp(0.85rem, 1vw, 1rem);
+      line-height: 1.15;
+      white-space: normal;
     }
 
     .edit-lane:is([data-lane='work'], [data-lane='study']) .edit-clip-years {
@@ -3789,13 +3545,9 @@ a.edit-clip-body:focus-visible {
   margin: 0;
   /* The card shows the project's `summary` (one to three sentences, of
      deliberately different lengths so projects.html's masonry has heights to
-     stagger); the full description is the detail page's. The clamp is only a
-     safety net for a summary that runs long; the full text stays in the DOM. */
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 5;
-  line-clamp: 5;
-  overflow: hidden;
+     stagger); the full description is the detail page's. Never clamped: a
+     sentence cut off reads as a fault. A long summary is shortened in the
+     data (test/e2e/content.e2e.mjs holds five lines on a desktop). */
 }
 
 .projects-coming-soon {
@@ -3815,44 +3567,18 @@ a.edit-clip-body:focus-visible {
    title and tags. The picture is the viewer under it (css/project.css). */
 .project-hero {
   position: relative;
-  padding: calc(var(--nav-h) + 2.5rem) var(--gap) 0;
+  /* No side padding: the inner column brings the article's own. */
+  padding: calc(var(--nav-h) + 2.5rem) 0 0;
 }
 
 .project-hero--compact {
   /* A title strip, not a poster: the MNIST page wants its drawing canvas on
      the first screen of a 1280x720 window (A4). */
   min-height: 0;
-  padding: calc(var(--nav-h) + 0.75rem) var(--gap) 1rem;
+  padding: calc(var(--nav-h) + 0.75rem) 0 1rem;
 }
 
 .project-hero.project-hero--compact .project-hero__inner {
-  gap: 0.25rem;
-}
-
-.project-hero.project-hero--compact .post-back-row {
-  margin: 0;
-}
-
-.project-hero.project-hero--compact .project-detail__title {
-  font-size: clamp(1.5rem, 3.2vw, 2.25rem);
-  line-height: 1.1;
-}
-
-/* The article under a compact hero starts close to it, and the lab sits right
-   under the lead: tighter than prose, because the widget is the point. */
-.project-hero.project-hero--compact + .post {
-  padding-top: 1.25rem;
-}
-
-.project-hero.project-hero--compact + .post .post-lead {
-  margin-bottom: 0;
-}
-
-.project-hero.project-hero--compact + .post .mnist-lab {
-  margin-top: 1rem;
-}
-
-.project-hero__inner {
   gap: 0.25rem;
 }
 
@@ -4096,13 +3822,13 @@ a.edit-clip-body:focus-visible {
   text-wrap: balance;
 }
 
-/* One line under the meta, cut with an ellipsis where the caption ends. */
+/* The summary's first sentence, whole. The lines it may need are reserved, so
+   the card above does not change size from one project to the next. */
 .cyl-sum {
   margin-top: 0.25rem;
   line-height: 1.5;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-height: 2lh;
+  text-wrap: balance;
   color: var(--text-muted);
   font-family: var(--font-prose);
   font-size: 0.95rem;
@@ -4189,6 +3915,34 @@ a.edit-clip-body:focus-visible {
   border-color: var(--text-muted);
 }
 
+/* On a phone the arrows stand beside the count, not beside the text: between
+   them the summary had half the screen. */
+@media (max-width: 700px) {
+  .cyl-bar {
+    position: relative;
+    display: block;
+  }
+
+  .cyl-caption {
+    margin-inline: auto;
+  }
+
+  .cyl-sum {
+    min-height: 4lh;
+  }
+
+  .cyl-btn {
+    position: absolute;
+    top: 0;
+    left: var(--gutter);
+  }
+
+  .cyl-btn:last-child {
+    left: auto;
+    right: var(--gutter);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .project-card,
   .project-card__thumb img,
@@ -4198,14 +3952,7 @@ a.edit-clip-body:focus-visible {
 }
 
 /* ─── 14. Contact Section ───────────────────────────────── */
-/* On the section's left edge, like every other section: it used to be a
-   centred 760px column under a left-aligned "Let's talk", the one place on
-   the page where the text changed axis. Size comes from the body, like every
-   other section intro — see the note on .section-subtitle. */
-.contact-wrap {
-  max-width: 880px;
-}
-
+/* On the section's left edge and as wide as every other section. */
 .contact-lead {
   color: var(--text-muted);
   margin-bottom: 2.5rem;
@@ -5040,16 +4787,6 @@ a.edit-clip-body:focus-visible {
 }
 
 @media (max-width: 680px) {
-  .pub-item {
-    padding: 1.2rem;
-  }
-
-  .pub-year {
-    font-size: 0.8rem;
-  }
-}
-
-@media (max-width: 680px) {
 
   .about-photo-col .photo-card {
     max-width: 260px;
@@ -5057,11 +4794,6 @@ a.edit-clip-body:focus-visible {
 }
 
 @media (max-width: 480px) {
-  .publications-list,
-  .pub-year-group {
-    grid-template-columns: 1fr;
-  }
-
   .btn {
     width: 100%;
     justify-content: center;
@@ -5341,6 +5073,34 @@ a.edit-clip-body:focus-visible {
    in the same serif they read as one text, so the lead becomes a note —
    UI face, smaller, muted, on an accent rule — and the update takes the
    prose at full colour and a size up. */
+#now-content {
+  max-width: none;
+  width: min(100% - 2 * var(--gutter), var(--container));
+  padding-inline: 0;
+}
+
+#now-content .post-title {
+  font-size: clamp(2.75rem, 7.5vw, 7rem);
+  line-height: 0.95;
+  margin-bottom: 1.5rem;
+}
+
+/* On a desktop the title, the date and the standing note stay on the left
+   while the update is read on the right. */
+@media (min-width: 1000px) {
+  #now-content {
+    display: grid;
+    grid-template-columns: minmax(0, 20rem) minmax(0, 44rem);
+    column-gap: clamp(3rem, 7vw, 7rem);
+    align-items: start;
+  }
+
+  #now-content .now-side {
+    position: sticky;
+    top: calc(var(--nav-h) + 2rem);
+  }
+}
+
 #now-content .post-lead {
   font-family: var(--font-ui);
   font-size: 0.95rem;
@@ -5351,7 +5111,7 @@ a.edit-clip-body:focus-visible {
   margin-bottom: 2.25rem;
 }
 
-#now-content .post-lead ~ p {
+#now-content .now-update p {
   color: var(--text);
   font-size: 1.1rem;
   line-height: 1.7;
@@ -5392,7 +5152,7 @@ a.edit-clip-body:focus-visible {
   margin-bottom: 0.35rem;
 }
 
-.post a {
+.post a:not(.cv-back-link) {
   color: var(--accent2-text);
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -5592,7 +5352,7 @@ a.edit-clip-body:focus-visible {
    it is a picture, not a paragraph. 96vw rather than 100vw so a classic
    scrollbar cannot push it past the viewport. */
 .post figure.figure-plate {
-  width: min(96vw, 1020px);
+  width: min(100vw - 2 * clamp(1.25rem, 5vw, 2rem), 1020px);
   margin: 2rem 50%;
   transform: translateX(-50%);
 }
@@ -5676,7 +5436,8 @@ a.edit-clip-body:focus-visible {
    canvases are painted by js/mnist-lab.js; everything here is layout and the
    one thing CSS must own, the stroke colour of the drawing surface. */
 .mnist-lab {
-  width: min(96vw, 1020px);
+  /* The column's gutter on a phone, wider than the column on a desktop. */
+  width: min(100vw - 2 * clamp(1.25rem, 5vw, 2rem), 1020px);
   margin: 2.5rem 50% 2.5rem;
   transform: translateX(-50%);
 }

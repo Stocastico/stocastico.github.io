@@ -1,92 +1,20 @@
-/* ============================================================
-   PERSONAL WEBSITE — Stefano Masneri
-   main.js
-   ============================================================
-   This file wires the page together: it renders the dynamic
-   content sections (publications, projects, CV) and, on
-   DOMContentLoaded, boots every UI behaviour and visual effect.
+/* The entry of every page: it boots the shared behaviour (js/ui.js,
+   js/animations.js) and, behind a check for the element each one needs,
+   loads everything else.
 
-   Behaviour and effects now live in focused modules:
+   Two rules keep the shared bundle small (test/e2e/budget.e2e.mjs):
+   - what serves one page is a dynamic import() at its gate, never an import
+     up here, which would ship it to every page;
+   - the same for data/*.js, so the renderers take their data as a required
+     argument: a default would have to name the module at the top. */
 
-     js/ui.js             — navbar, command palette, mobile menu,
-                            toast, back-to-top
-     js/animations.js     — scroll reveals
-     js/hero-grid.js      — the hero: the name as a pixel grid, with static
-     js/globe.js          — 3D globe (Three.js)
-
-   Content lives in separate, easy-to-edit files:
-
-     index.html           — static sections (hero, about, projects,
-                            publications, places, contact, navigation,
-                            footer)
-     data/locations.js    — 3D globe pins, trips, regions
-     data/publications.js — selected papers  (PUBLICATIONS array)
-     data/projects.js     — projects         (PROJECTS array)
-
-   To change any colour on the site — including the hero canvases,
-   shaders, and 3D globe — edit data/palettes.yaml and run
-   `npm run generate-theme`.
-   ============================================================ */
-
-/* ─── Three.js loading strategy ─────────────────────────────────
-   globe.js (and through it three-context.js → the whole `three` package) is
-   loaded on demand via dynamic import() at its init site below. That keeps
-   Three.js in a lazy chunk instead of the per-page bundle, so it never ships
-   to pages without a 3D canvas (cv, projects, 404, project pages) and is off
-   the critical path on the home page.
-   Do NOT statically import three-context.js / globe.js here — that pulls all
-   of Three.js back into every page. Tests import the THREE mock hook
-   (__setThreeForTests) directly from ./three-context.js.
-
-   The (since deleted) 2D Europe map taught the same rule without any Three.js
-   in it: it was statically imported here, which put its chunk in the eager
-   graph of all 21 pages when exactly one had a canvas for it. Any module that
-   serves a single page belongs behind a dynamic import at its init site, not
-   up here. */
-
-/* Nothing is imported here. Every data module is loaded with a dynamic
-   import() at the DOM gate that needs it, further down.
-
-   These six used to be static imports, which put all of them in the single
-   shared main-*.js chunk: 21.3 KB gzip of the 31.3 KB bundle — 68% of the
-   shared JavaScript — downloaded by all 21 pages. A visitor landing on
-   now.html (three paragraphs about a baby and Dostoevsky) fetched the complete
-   UNESCO world-heritage tree, the 49-entry blogroll, every travel pin, the
-   full CV, all 37 publications and all 14 projects.
-
-   This is the same mistake CLAUDE.md records for the old 2D Europe map —
-   "shipped 10 KB to the twenty pages with no #europe-canvas" — learned for
-   code and never applied to data. Every renderer already gated on a DOM id, so
-   the fix is only moving the import inside the gate that was there all along.
-
-   Consequence for the renderers below: their data parameters have no
-   defaults. A default would have to name the module at the top of the file,
-   which is exactly what puts it back in the eager graph. */
-
-/* Shared environment helpers */
 import { prefersReducedMotion, hasWebGLSupport, keepAnchor } from './utils.js';
 
-/* No section builder here: js/render-cards.js and js/render-page.js are
-   reached through js/page-sections.js (or, for the carousel, directly) with a
-   dynamic import() at the gate that needs them. See that module's header. */
-
-/* No theme import here any more. THEME/rgba were read by exactly one thing in
-   this file — initAnimatedFavicon(), now deleted — and every other colour-baked
-   module resolves its own palette through getTheme() at construction. */
-
-/* The hero (hero-grid.js) and globe.js (Globe3D/GlobeFallback2D) are
-   dynamically imported at their init sites below — see the Three.js
-   loading-strategy note at the top. The hero serves one page, so it follows
-   the same rule even though it is small. */
-
-/* DOM animations: scroll reveal (extracted) */
 import {
   initScrollReveal,
   revealNewContent,
 } from './animations.js';
 
-/* UI behaviours: navbar, command palette, mobile menu,
-   tagline reveal, etc. (extracted to js/ui.js) */
 import {
   initNavbar,
   initBackToTop,
@@ -97,13 +25,6 @@ import {
   showToast,
   initPaperTips,
 } from './ui.js';
-
-/* ═══════════════════════════════════════════════════════════
-   DYNAMIC CONTENT RENDERERS
-   Publications and projects are the only sections rendered
-   by JS — their data lives in data/publications.js and
-   data/projects.js respectively.
-   ═══════════════════════════════════════════════════════════ */
 
 /* Format YYYY-MM-DD without timezone shifts in local browsers */
 function formatIsoDate(iso) {
@@ -121,20 +42,9 @@ function formatIsoDate(iso) {
   });
 }
 
-/* Copy the published address to the clipboard.
-
-   The address is in the markup in plain text — there is nothing to reveal and
-   no decoding step left. What remains is the convenience: one press puts it in
-   the clipboard, and a mailto: link beside it opens a mail client for anyone
-   who wants that instead.
-
-   The failure path is the part worth getting right. navigator.clipboard is
-   absent on insecure origins, and writeText() rejects when the document is not
-   focused or permission is refused — so a toast that says "Email copied!"
-   unconditionally is a toast that lies. On failure the address is SELECTED
-   instead, and the toast says what the visitor now has to do themselves. That
-   is a real fallback rather than a consolation prize: the text is on screen
-   and selectable, so Ctrl+C finishes the job. */
+/* Select the address, for when the clipboard cannot be written: it is absent
+   on insecure origins and writeText() rejects on an unfocused document. A
+   toast that says "copied" then would be a lie. */
 function selectEmailText(button) {
   if (typeof window === 'undefined' || typeof window.getSelection !== 'function') return false;
   const text = (button.querySelector && button.querySelector('.contact-email-text')) || button;
@@ -169,10 +79,6 @@ export function copyContactEmail(button, email) {
     .catch(() => copyFailed(button, email));
 }
 
-/* A real <button>, so Enter and Space come from the platform rather than from
-   a keydown handler — which is the reason it is a button and not an
-   <a href="#">. The listener is on the element itself, so it is discarded with
-   the document and needs no _pushTeardown (same as the filter chips). */
 export function initContactCopy() {
   if (typeof document === 'undefined') return;
   const button = document.querySelector('.contact-copy');
@@ -189,26 +95,9 @@ function setFooterYear() {
   if (el) el.textContent = new Date().getFullYear();
 }
 
-/* Run destroy() on every disposable when the page is being torn down.
-   Wired to `pagehide` because it is the most reliable signal for a real
-   unload. visibilitychange would be too aggressive — it fires on tab
-   switches, where we want the canvases to resume rather than disappear.
-
-   `event.persisted` is the part that matters, and skipping the check was a
-   bug. When the browser puts the page into the back/forward cache it fires
-   `pagehide` with persisted = true, and the document is then frozen *intact*:
-   Back restores it as it stood, with no reload, no DOMContentLoaded and no
-   re-init. Tearing down on that event meant Back returned a page whose hero
-   canvas, navbar, ⌘K palette, mobile menu, back-to-top and scroll reveal had
-   all been destroyed with nothing left to rebuild them — "open a link, come
-   back, and it doesn't work any more". Chrome has done this for same-site
-   navigations since 96, Safari far longer.
-
-   A frozen page is not a leak. Its rAF loops are paused by the browser and
-   resume on restore, its listeners are exactly what makes the restore work,
-   and if the entry is evicted instead of restored the whole document is
-   discarded wholesale. So on a persisted pagehide the correct action is
-   nothing at all. */
+/* Release everything when the page is unloaded, but not when it is frozen into
+   the back/forward cache (`event.persisted`): Back restores that document as
+   it stood, with no DOMContentLoaded, so what was destroyed would stay dead. */
 export function initLifecycleCleanup(disposables) {
   if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return;
   let disposed = false;
@@ -224,15 +113,8 @@ export function initLifecycleCleanup(disposables) {
   window.addEventListener('pagehide', cleanup);
 }
 
-/* Test surface — ES module exports.
-   UI behaviours (js/ui.js) and DOM animations (js/animations.js) are
-   re-exported here so the test suite can keep importing them from
-   ../js/main.js.
-
-   The Three.js-backed classes (Globe3D, GlobeFallback2D) and the hero
-   (ReceptiveField) are intentionally NOT re-exported here: doing so would
-   static-link them back into the main chunk of every page. Tests import them
-   from their source modules instead. */
+/* Re-exported for the tests. The canvas classes are not: naming them here would
+   link them into every page. */
 export {
   formatIsoDate,
   setFooterYear,
@@ -244,9 +126,6 @@ export {
   initCmdTriggerHint,
 };
 
-/* ═══════════════════════════════════════════════════════════
-   INIT — runs when DOM is ready
-   ═══════════════════════════════════════════════════════════ */
 if (typeof document !== 'undefined') {
   /* Catch unhandled promise rejections (e.g. failed fetches, WebGL errors) */
   if (typeof window !== 'undefined') {
@@ -319,14 +198,8 @@ if (typeof document !== 'undefined') {
   }
   setFooterYear();
 
-  /* Each disposable below is recorded so a single pagehide handler at the end
-     of init can release every WebGL context, RAF loop, observer, and event
-     listener in one go (avoids leaks when bfcache evicts the page or the user
-     reloads). The chrome inits (navbar / mobile menu / command palette /
-     back-to-top) return a teardown fn that removes their document/window-level
-     listeners + observers; the pointer/parallax enhancers do too, and the
-     WebGL/Canvas instances expose destroy() — initLifecycleCleanup() handles
-     both shapes. */
+  /* What initLifecycleCleanup() destroys. Anything that adds a document or
+     window listener, or an observer, registers here. */
   const _disposables = [];
   const _pushTeardown = (fn) => { if (typeof fn === 'function') _disposables.push({ destroy: fn }); };
 
@@ -343,44 +216,8 @@ if (typeof document !== 'undefined') {
   /* Scroll reveals (must come after content injection) */
   _pushTeardown(initScrollReveal());
 
-  /* The reading-progress bar used to be initialised here. It is a
-     scroll-progress timeline in css/styles.css now — off the main thread, and
-     with nothing to tear down on pagehide. */
-
-  /* The favicon is static markup now — nothing to initialise.
-
-     initAnimatedFavicon() used to run here: it drew a capital "S" in JetBrains
-     Mono onto a 64px canvas, waited for document.fonts.ready, and wrote the
-     PNG data URL over the first link[rel="icon"]. It was deleted because it
-     could only ever disagree with the icon set the rest of the site ships.
-
-     Every static artefact — public/favicon.svg, the inline data: URI in each
-     page's theme block, favicon.ico, the four PNGs and the maskable pair —
-     draws "SM" in Georgia, all of them regenerated from the active palette by
-     generate-theme / generate-favicons. The canvas drew a different letter in
-     a different face, so on any JS-enabled visit the tab disagreed with the
-     bookmark, the PWA icon and the OS icon. Worse, it imported the dark THEME
-     statically rather than resolving getTheme(), and never listened for
-     theme changes: light mode kept the dark square, and switching palette left
-     it on the old accent. That is why the light variant's faviconBg/faviconFg
-     existed in js/theme.js with no consumer at all.
-
-     Deleting it costs nothing visible — the SVG favicon it was overwriting is
-     the correct, palette-aware icon — and removes a toDataURL PNG encode plus
-     a document.fonts.ready wait from every page load. */
-
-  /* ── Hero: the name as a pixel grid ──────────────────────────────────────
-     js/hero-grid.js draws the <h1> as a grid of cells in black and white and,
-     every few seconds, tears a few bands of it sideways like broadcast static.
-     It replaced the receptive-field hero, which replaced three renderers (the
-     CNN pipeline, the narrow-viewport kernel scan and the WebGL noise
-     gradient) and the breakpoint swap between them: one scene for every
-     viewport.
-
-     Built straight away rather than at idle time: the chunk is a few KB of
-     arithmetic and the box it paints into is reserved by CSS, so the sooner it
-     lands the shorter the moment the plain <h1> shows in its place. Reduced
-     motion still gets the picture — only the bursts are skipped. */
+  /* The hero (js/hero-grid.js), at once rather than at idle: until it paints,
+     the plain <h1> stands in its place. */
   const heroEl = document.getElementById('hero');
   const tvWanted = !!heroEl && matchMedia('(min-width: 768px) and (prefers-reduced-motion: no-preference) and (forced-colors: none)').matches;
   /* The intro plays in full once a visit. Coming back to the homepage in the
@@ -402,11 +239,7 @@ if (typeof document !== 'undefined') {
     });
   }
 
-  /* ── The TV intro: the hero on a 1960s television, zoomed into on scroll ──
-     js/tv-intro.js. Desktop and tablet with motion allowed only; the module
-     (and its stylesheet and the room photograph) is never fetched elsewhere.
-     The query is repeated here so a phone does not download the chunk just to
-     learn it is not wanted. */
+  /* The hero on a 1960s television, zoomed into on scroll (js/tv-intro.js). */
   if (tvWanted) {
     import('./tv-intro.js').then(({ TvIntro }) => { _disposables.push(new TvIntro(heroEl)); });
   }
@@ -428,19 +261,7 @@ if (typeof document !== 'undefined') {
     import('./career-playhead.js').then(({ initCareerPlayhead }) => _pushTeardown(initCareerPlayhead(editPin)));
   }
 
-  /* Lazy-init helper: build a heavy WebGL/Canvas component only when its
-     canvas is about to enter the viewport. The maps live in the #places
-     section near the bottom of the page — eagerly building the globe costs a
-     Three.js download and a scene with stars/grids/pins the user does not
-     see until they scroll there. */
-  /* The observer is registered for teardown, not just disconnected on hit.
-     It used to be the one observer in this file with no path to
-     _pushTeardown: it disconnects itself when the canvas arrives, but a
-     visitor who never scrolls that far leaves it live. That is the leak the pagehide rule exists to prevent —
-     "any new init that adds a document/window listener or observer must
-     return a teardown and be _pushTeardown-ed" — and this one had quietly
-     opted out. Disconnecting twice is a no-op, so the self-disconnect on hit
-     stays as well. */
+  /* Build something heavy only when its canvas is about to come into view. */
   const _lazyOnViewport = (canvas, build) => {
     if (!canvas) return;
     if (typeof IntersectionObserver === 'undefined') { build(); return; }
@@ -457,48 +278,19 @@ if (typeof document !== 'undefined') {
     _pushTeardown(() => io.disconnect());
   };
 
-  /* Three.js Globe. Built through a closure so a theme switch can rebuild it
-     with the active palette
-     (globe.js resolves colours from getTheme() per instance). */
-  let globeCanvas = document.getElementById('globe-canvas');
-  let globeInstance = null;
-  /* Monotonic build token: rapid theme toggles can fire several async
-     buildGlobe() chains; only the latest one is allowed to construct. */
-  let globeBuildToken = 0;
-  const buildGlobe = () => {
-    const token = ++globeBuildToken;
-    /* Dynamically imported (Three.js) and only when the globe nears the
-       viewport — so Three.js downloads lazily, on scroll, not on load. */
-    /* data/locations.js comes down here rather than at the top of the file:
-       28 KB of pins that only travel.html has a canvas for. Importing it also
-       sets globalThis.LOCATIONS, which is how Globe3D reads it
-       from their constructor bodies. */
-    return Promise.all([
-      import('./globe.js'),
-      import('../data/locations.js'),
-      import('./page-sections.js'),
-    ]).then(([{ Globe3D, GlobeFallback2D }, { LOCATIONS }, { renderGlobeA11yList }]) => {
-      /* A newer build superseded this one (e.g. a theme switch landed while
-         the Three.js chunk was in flight). Bail before constructing so we
-         never overwrite the fresh globe with a stale one or leak an orphaned
-         WebGL context. */
-      if (token !== globeBuildToken) return;
-      globeInstance = (prefersReducedMotion() || !hasWebGLSupport())
-        ? new GlobeFallback2D(globeCanvas)
-        : new Globe3D(globeCanvas);
-      _disposables.push(globeInstance);
-      /* The SR-accessible alternative to the canvas. It used to wait on a
-         geocoding round-trip; coordinates are baked into data/locations.js at
-         build time now, so the data is final the moment the module resolves. */
-      const a11yList = document.getElementById('globe-a11y-list');
-      if (a11yList) renderGlobeA11yList(a11yList, LOCATIONS);
-    }).catch((err) => {
-      /* The Three.js chunk failed to load — leave the globe unbuilt rather
-         than throwing into the global unhandledrejection handler. The static
-         a11y list still describes the locations for non-visual users. */
-      if (typeof console !== 'undefined') console.warn('Globe build skipped:', err);
-    });
-  };
+  /* The globe, or its 2D version under reduced motion or without WebGL. Its
+     module brings Three.js, so it waits until the canvas is near. */
+  const globeCanvas = document.getElementById('globe-canvas');
+  const buildGlobe = () => Promise.all([
+    import('./globe.js'),
+    import('../data/locations.js'),
+    import('./page-sections.js'),
+  ]).then(([{ Globe3D, GlobeFallback2D }, { LOCATIONS }, { renderGlobeA11yList }]) => {
+    const Globe = prefersReducedMotion() || !hasWebGLSupport() ? GlobeFallback2D : Globe3D;
+    _disposables.push(new Globe(globeCanvas));
+    const a11yList = document.getElementById('globe-a11y-list');
+    if (a11yList) renderGlobeA11yList(a11yList, LOCATIONS);
+  }).catch((err) => { console.warn('Globe build skipped:', err); });
   if (globeCanvas) {
     _lazyOnViewport(globeCanvas, buildGlobe);
   }
