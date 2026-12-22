@@ -1270,14 +1270,14 @@ test('HeroGrid: bursts are scheduled when motion is allowed, never under reduced
   fieldEnv(({ root }) => {
     const calm = new HeroGrid(root);
     // The only timers are the two re-reads of the <h1>'s style (_restyle).
-    assert.equal(calm._timers.length, RESTYLE_CHECK_MS.length, 'reduced motion must not schedule a burst');
+    assert.equal(calm._timers.size, RESTYLE_CHECK_MS.length, 'reduced motion must not schedule a burst');
     calm.destroy();
   }, { reduced: true });
   fieldEnv(({ root }) => {
     const hg = new HeroGrid(root, null, { random: () => 0 });
-    assert.equal(hg._timers.length, RESTYLE_CHECK_MS.length + 1, 'one burst is scheduled, not a loop');
+    assert.equal(hg._timers.size, RESTYLE_CHECK_MS.length + 1, 'one burst is scheduled, not a loop');
     hg.destroy();
-    assert.equal(hg._timers.length, 0, 'destroy() leaves a timer behind');
+    assert.equal(hg._timers.size, 0, 'destroy() leaves a timer behind');
     assert.equal(hg.ctx, null);
   }, { reduced: false });
 });
@@ -1285,10 +1285,9 @@ test('HeroGrid: bursts are scheduled when motion is allowed, never under reduced
 test('HeroGrid: nothing to drag, nothing listening, and destroy() releases everything (bfcache)', () => {
   fieldEnv(({ root, listeners, observers }) => {
     const hg = new HeroGrid(root);
-    /* The one thing it hears is the TV's channel knob, by event on its root. */
-    assert.deepEqual(listeners.map((l) => l.type), ['tv:channel'], `the hero is decoration, yet it listens: ${listeners.map((l) => l.type).join(', ')}`);
+    assert.deepEqual(listeners.map((l) => l.type), [], `the hero is decoration, yet it listens: ${listeners.map((l) => l.type).join(', ')}`);
     hg.destroy();
-    assert.equal(listeners.length, 0, 'destroy() leaves the channel listener behind');
+    assert.equal(listeners.length, 0, 'destroy() leaves a listener behind');
     assert.ok(observers.every((o) => o.disconnected), 'destroy() disconnects the ResizeObserver');
   });
   const css = fs.readFileSync(path.join(ROOT, 'css', 'styles.css'), 'utf8');

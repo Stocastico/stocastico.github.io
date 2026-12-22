@@ -18,7 +18,8 @@
    Three decisions worth keeping straight:
 
    · **Still by default, drawn in bursts.** Between bursts nothing runs: no
-     animation loop, no listeners, no observers beyond the resize one. A burst
+     animation loop, no observers beyond the resize one, and no listeners but
+     the one that waits for the TV room at the start. A burst
      is five frames at ~16 fps (a TV tear should look stepped, not smooth),
      re-rolled each frame, followed by a clean frame. Under reduced motion
      there are no bursts at all and the hero is the plain picture.
@@ -57,18 +58,11 @@ export const BURST = {
    like the bursts. On the TV it waits for the room to be on screen
    (`tv:ready`), or it would play out while nobody can see it. */
 export const DENOISE = { ms: 2800, stepMs: 50, snow: 0.7, hold: 0.2 };
-/* Changing channel: this long on pure snow, then the new picture. */
-export const CHANNEL_SNOW_MS = 250;
+/* Back on the homepage in the same visit (js/main.js marks the hero): the
+   birth is over in a moment instead of played again. */
+export const DENOISE_AGAIN_MS = 600;
 
 /* ── Pure maths (unit-tested in Node) ──────────────────────────────────── */
-
-/* The colour bars of channel 3: which of n bars column x of `cols` falls in.
-   The lowest `reverseRows` share of the rows runs the bars backwards, like the
-   castellations under a broadcast test card. */
-export function barIndex(x, cols, n = 7, mirrored = false) {
-  const i = Math.max(0, Math.min(n - 1, Math.floor((x / cols) * n)));
-  return mirrored ? n - 1 - i : i;
-}
 
 /* One cell of the denoise: the noise at t = 0, the mask (the letter's
    coverage) from t = T on, an eased mix between. Every value stays in [0, 1]
@@ -188,8 +182,9 @@ export class HeroGrid {
     this.canvas = root.querySelector('#field-canvas');
     this.ctx = this.canvas && typeof this.canvas.getContext === 'function' ? this.canvas.getContext('2d') : null;
     this._listeners = [];
-    this._timers = [];
+    this._timers = new Set();
     this._ro = null;
+    this._dnMs = root.dataset?.intro === 'seen' ? DENOISE_AGAIN_MS : DENOISE.ms;
     if (!this.ctx) return;
 
     this._random = random;
@@ -272,32 +267,6 @@ export class HeroGrid {
     for (const ms of RESTYLE_CHECK_MS) this._later(() => this._restyle(fonts), ms);
 
     if (!prefersReducedMotion() && !this._dn) this._schedule(BURST.firstAfterMs);
-
-    /* The TV's channel knob (js/tv-intro.js) asks for a channel by event, so
-       neither module imports the other. 2 is the name, 3 the colour bars. */
-    this._channel = 2;
-    const onChannel = (e) => this.setChannel(e.detail);
-    root.addEventListener('tv:channel', onChannel);
-    this._listeners.push({ target: root, type: 'tv:channel', fn: onChannel });
-  }
-
-  setChannel(ch) {
-    if (!this.ctx || ch === this._channel || (ch !== 2 && ch !== 3)) return;
-    this._channel = ch;
-    const seq = (this._chSeq = (this._chSeq || 0) + 1);
-    this._dn = null;
-    this._snowing = true;
-    for (let k = 0; k * DENOISE.stepMs < CHANNEL_SNOW_MS; k++) {
-      this._later(() => { if (seq === this._chSeq) this._draw(null); }, k * DENOISE.stepMs);
-    }
-    this._later(() => {
-      if (seq !== this._chSeq || !this.ctx) return;
-      this._snowing = false;
-      if (ch === 2) this._dn = { start: null }; // the name is born again
-      else this._paintSnow(0);
-      this.root.classList.add('is-resolved');
-      this._draw(null);
-    }, CHANNEL_SNOW_MS);
   }
 
   _typeOf(cs = getComputedStyle(this.root.querySelector('h1') || this.root)) {
@@ -319,9 +288,9 @@ export class HeroGrid {
   }
 
   _later(fn, ms) {
-    const t = setTimeout(fn, ms);
+    const t = setTimeout(() => { this._timers.delete(t); fn(); }, ms);
     if (t && typeof t.unref === 'function') t.unref(); // never keep a Node test process alive
-    this._timers.push(t);
+    this._timers.add(t);
     return t;
   }
 
@@ -331,7 +300,7 @@ export class HeroGrid {
 
   _denoiseStep() {
     if (!this.ctx || !this._dn) return;
-    if (performance.now() - this._dn.start >= DENOISE.ms) {
+    if (performance.now() - this._dn.start >= this._dnMs) {
       this._dn = null;
       this._paintSnow(0);
       this._draw(null);
@@ -348,8 +317,7 @@ export class HeroGrid {
     clearTimeout(this._next);
     this._next = this._later(() => {
       if (!this.ctx) return;
-      const busy = this._channel !== 2 || this._dn || this._snowing;
-      if (busy || (typeof document !== 'undefined' && document.hidden)) this._schedule(BURST.everyMs);
+      if (this._dn || (typeof document !== 'undefined' && document.hidden)) this._schedule(BURST.everyMs);
       else this._burst();
     }, this._between(range));
   }
@@ -357,7 +325,7 @@ export class HeroGrid {
   _burst() {
     for (let k = 0; k < BURST.frames; k++) {
       this._later(() => {
-        if (this.ctx && this._channel === 2 && !this._snowing && !this._dn) this._draw(glitchBands(this._random, this.cols, this.rows, this._colors));
+        if (this.ctx && !this._dn) this._draw(glitchBands(this._random, this.cols, this.rows, this._colors));
       }, k * BURST.stepMs);
     }
     this._later(() => {
@@ -431,19 +399,18 @@ export class HeroGrid {
 
     /* The denoise is the plain frame with every cell pulled from snow. */
     let dnT = null;
-    if (!bands && this._snowing) dnT = 0;
-    else if (!bands && this._dn) {
+    if (!bands && this._dn) {
       if (this._dn.start == null && !this._held) {
         this._dn.start = performance.now();
         this._later(() => this._denoiseStep(), DENOISE.stepMs);
       }
       dnT = this._dn.start == null ? 0 : performance.now() - this._dn.start;
     }
-    if (dnT != null) this._paintSnow(this._snowing ? 1 : snowDensity(dnT, DENOISE.ms));
+    if (dnT != null) this._paintSnow(snowDensity(dnT, this._dnMs));
     /* The grid stays pure noise while the snow over it is total, then
        settles in the time the snow takes to clear. */
-    const gT = dnT == null ? null : Math.max(0, dnT - DENOISE.hold * DENOISE.ms);
-    const gSpan = DENOISE.ms * (1 - DENOISE.hold);
+    const gT = dnT == null ? null : Math.max(0, dnT - DENOISE.hold * this._dnMs);
+    const gSpan = this._dnMs * (1 - DENOISE.hold);
 
     const byRow = new Array(rows).fill(null);
     for (const b of bands || []) for (let y = b.y; y < Math.min(rows, b.y + b.h); y++) byRow[y] = b;
@@ -453,11 +420,7 @@ export class HeroGrid {
       const b = byRow[y];
       for (let x = 0; x < cols; x++) {
         let fill = empty;
-        if (!bands && !this._snowing && this._channel === 3) {
-          const c = this._theme;
-          const bars = [c.text, c.accent, c.accent2, c.pins.lived, c.pins.holiday, c.pins.current, c.pins.worktrip];
-          fill = rgba(bars[barIndex(x, cols, 7, y > rows * 0.72)], 1);
-        } else if (dnT != null) {
+        if (dnT != null) {
           const v = denoiseCell(grid[y * cols + x], rand() * DENOISE.snow, gT, gSpan);
           fill = rgba(text, Math.max(0.07, Math.round(v * 20) / 20));
         } else if (!b) {
@@ -504,7 +467,7 @@ export class HeroGrid {
   destroy() {
     if (this.snow) { this.snow.remove(); this.snow = null; }
     for (const t of this._timers) clearTimeout(t);
-    this._timers = [];
+    this._timers.clear();
     if (this._ro) { this._ro.disconnect(); this._ro = null; }
     for (const { target, type, fn, opts } of this._listeners) {
       try { target.removeEventListener(type, fn, opts); } catch (_) { /* ignore */ }

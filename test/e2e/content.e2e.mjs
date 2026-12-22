@@ -1676,7 +1676,7 @@ describe('Career: the playhead (C1)', () => {
   });
 });
 
-describe('TV intro: lamp and clock (D3)', () => {
+describe('TV intro: clock (D3)', () => {
   const sizes = [[1440, 900], [1920, 1080], [1100, 700], [768, 1024]];
   for (const [w, h] of sizes) {
     test(`${w}×${h}: the hands turn on the dial's hub and show the local time`, async () => {
@@ -1703,98 +1703,54 @@ describe('TV intro: lamp and clock (D3)', () => {
       } finally { await page.close(); }
     });
   }
-
-  test('the lamp is a button: click darkens the room, click again restores it', async () => {
-    const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop });
-    try {
-      await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
-      const lamp = page.locator('.tv-lamp-btn');
-      assert.equal(await lamp.getAttribute('aria-pressed'), 'false');
-      assert.equal(await lamp.evaluate((e) => getComputedStyle(e).cursor), 'pointer');
-      const veil = () => page.$eval('.tv-veil', (e) => parseFloat(getComputedStyle(e).opacity));
-      assert.equal(await veil(), 0);
-      await lamp.click();
-      await page.waitForTimeout(700);
-      assert.equal(await veil(), 1);
-      assert.equal(await lamp.getAttribute('aria-pressed'), 'true');
-      await lamp.click();
-      await page.waitForTimeout(700);
-      assert.equal(await veil(), 0);
-    } finally { await page.close(); }
-  });
 });
 
-describe('TV intro: the channel knob (B3)', () => {
-  const colour = (page) => page.evaluate(() => {
-    const c = document.getElementById('field-canvas');
-    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
-    let coloured = 0, ink = 0, h = 0;
-    for (let i = 0; i < d.length; i += 12) {
-      h = (h * 31 + d[i] + d[i + 1] * 3 + d[i + 2] * 7) | 0;
-      if (d[i + 3] > 200) { ink++; if (Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]) > 60) coloured++; }
-    }
-    return { coloured, ink, h };
-  });
-  const open = async (opts = {}) => {
-    const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop, ...opts });
-    await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
-    await page.waitForSelector('#hero.is-resolved', { timeout: 8000 });
-    return page;
-  };
-
-  test('a real button named "Cambia canale" over the knob: CH 3 is the colour bars, CH 2 the name again', async () => {
-    const page = await open();
+describe('TV intro: the set is a picture, in one language, whole on every screen', () => {
+  test('no hidden controls on the set, and its print is in English', async () => {
+    const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop });
     try {
-      const btn = page.getByRole('button', { name: 'Cambia canale' });
-      assert.equal(await btn.count(), 1);
-      assert.equal(await btn.evaluate((e) => e.tagName), 'BUTTON');
-      const a = await colour(page);
-      assert.equal(a.coloured, 0);
-      await btn.click();
-      await page.waitForTimeout(100);
-      const snow = await colour(page);
-      assert.equal(snow.coloured, 0, 'the transition is snow');
-      await page.waitForTimeout(100);
-      assert.notEqual((await colour(page)).h, snow.h, 'the snow is still');
-      await page.waitForTimeout(500);
-      const bars = await colour(page);
-      assert.ok(bars.coloured > bars.ink * 0.5, `CH 3 shows no colour bars (${bars.coloured}/${bars.ink})`);
-      await page.waitForTimeout(400);
-      assert.equal((await colour(page)).h, bars.h, 'the bars keep changing');
-      await btn.click();
-      await page.waitForTimeout(2200);
-      const back = await colour(page);
-      assert.equal(back.coloured, 0, 'CH 2 is not the name again');
-      assert.equal(await page.locator('#hero h1').innerText(), 'Stefano Masneri');
+      await page.goto(server.base + '/index.html', { waitUntil: 'load' });
+      await page.waitForSelector('.tv-art');
+      assert.equal(await page.locator('.tv-pin button').count(), 0, 'a control nobody can see is still on the set');
+      assert.deepEqual(await page.locator('.tv-label').allTextContents(), ['CHANNEL', 'VOLUME']);
     } finally { await page.close(); }
   });
 
-  test('keyboard: Enter changes the channel; scrolling brings CH 2 back', async () => {
-    const page = await open();
-    try {
-      await page.getByRole('button', { name: 'Cambia canale' }).focus();
-      await page.keyboard.press('Enter');
-      await page.waitForTimeout(700);
-      assert.ok((await colour(page)).coloured > 100, 'Enter did nothing');
-      await page.evaluate(() => scrollBy({ top: innerHeight * 0.3, behavior: 'instant' }));
-      await page.waitForTimeout(2400);
-      assert.equal((await colour(page)).coloured, 0, 'scrolling left the set on CH 3');
-    } finally { await page.close(); }
-  });
+  for (const [width, height] of [[768, 1024], [820, 1180], [1024, 1366], [1024, 768], [1440, 900]]) {
+    test(`${width}×${height}: the whole television is inside the window`, async () => {
+      const page = await newPage(browser, server, { viewport: { width, height } });
+      try {
+        await page.goto(server.base + '/index.html', { waitUntil: 'load' });
+        await page.waitForSelector('.tv-stage:not(.is-loading):not(.is-arriving)', { timeout: 8000 });
+        const r = await page.evaluate(() => {
+          const b = document.querySelector('.tv-body').getBoundingClientRect();
+          const room = document.querySelector('.tv-room').getBoundingClientRect();
+          return { left: b.left, right: innerWidth - b.right, room: Math.max(room.left, room.top, innerWidth - room.right, innerHeight - room.bottom) };
+        });
+        assert.ok(r.left >= 16 && r.right >= 16, `the set runs off the window (left ${Math.round(r.left)}, right ${Math.round(r.right)})`);
+        assert.ok(r.room <= 0, `the room leaves ${Math.round(r.room)}px of the window bare`);
+      } finally { await page.close(); }
+    });
+  }
+});
 
-  test('once the TV is gone the button cannot be reached', async () => {
-    const page = await open();
+describe('TV intro: played in full once a visit', () => {
+  test('coming back to the homepage: the navbar is there at once and the name is readable in under a second', async () => {
+    const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop });
     try {
-      await page.evaluate(() => scrollTo({ top: document.querySelector('.tv-pin').offsetHeight, behavior: 'instant' }));
-      await page.waitForTimeout(300);
-      assert.equal(await page.locator('.tv-channel-btn').isVisible(), false);
-      assert.equal(await page.evaluate(() => document.querySelector('.tv-ctl').inert), true);
+      await page.goto(server.base + '/index.html', { waitUntil: 'load' });
+      await page.waitForSelector('#hero.is-resolved', { timeout: 9000 });
+      await page.goto(server.base + '/links.html', { waitUntil: 'load' });
+      await page.click('main .cv-back-link');
+      await page.waitForURL(/index\.html/);
+      await page.waitForSelector('.tv-stage', { timeout: 5000 });
+      const t0 = Date.now();
+      const nav = await page.$eval('#navbar', (el) => { const c = getComputedStyle(el); return { bottom: el.getBoundingClientRect().bottom, vis: c.visibility }; });
+      assert.ok(nav.bottom > 40 && nav.vis === 'visible', `the navbar is hidden again (${JSON.stringify(nav)})`);
+      await page.waitForSelector('#hero.is-resolved', { timeout: 9000 });
+      const ms = Date.now() - t0;
+      assert.ok(ms < 1300, `the name took ${ms} ms to come back`);
     } finally { await page.close(); }
-  });
-
-  test('reduced motion: no TV, so no knob', async () => {
-    const page = await open({ reducedMotion: 'reduce' });
-    try { assert.equal(await page.locator('.tv-channel-btn').count(), 0); } finally { await page.close(); }
   });
 });
 

@@ -10,7 +10,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { glitchBands, sampleShifted, fitFont, stretchKeyword, denoiseCell, barIndex, snowDensity, saltPepper, BURST, DENOISE } from '../js/hero-grid.js';
+import { glitchBands, sampleShifted, fitFont, stretchKeyword, denoiseCell, snowDensity, saltPepper, BURST, DENOISE } from '../js/hero-grid.js';
 
 /* A small seeded generator, so a failure names a reproducible burst. */
 const lcg = (seed) => () => {
@@ -172,16 +172,4 @@ test('saltPepper: at density 1 every pixel is salt or pepper, about half each; a
   saltPepper(buf, 0.3, rand, SALT, PEPPER);
   const lit = buf.filter((v) => v !== 0).length;
   assert.ok(lit > 2700 && lit < 3300, `${lit} noisy pixels at density 0.3`);
-});
-
-test('barIndex: seven bars left to right, mirrored in the lower strip', () => {
-  const seen = new Set();
-  let prev = -1;
-  for (let x = 0; x < 140; x++) {
-    const i = barIndex(x, 140);
-    assert.ok(i >= prev && i >= 0 && i <= 6);
-    prev = i; seen.add(i);
-    assert.equal(barIndex(x, 140, 7, true), 6 - i);
-  }
-  assert.equal(seen.size, 7);
 });

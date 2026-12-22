@@ -383,6 +383,17 @@ if (typeof document !== 'undefined') {
      motion still gets the picture — only the bursts are skipped. */
   const heroEl = document.getElementById('hero');
   const tvWanted = !!heroEl && matchMedia('(min-width: 768px) and (prefers-reduced-motion: no-preference) and (forced-colors: none)').matches;
+  /* The intro plays in full once a visit. Coming back to the homepage in the
+     same tab, the snow is short and the navbar is there from the start. */
+  if (heroEl) {
+    try {
+      if (sessionStorage.getItem('intro') === 'seen') {
+        heroEl.dataset.intro = 'seen';
+        document.documentElement.classList.add('intro-seen');
+      }
+      sessionStorage.setItem('intro', 'seen');
+    } catch (_) { /* storage blocked: the full intro every time */ }
+  }
   /* On the TV the name's snow waits for the room to be on screen. */
   if (tvWanted) heroEl.dataset.hold = 'tv';
   if (heroEl && document.getElementById('field-canvas')) {

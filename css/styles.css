@@ -955,7 +955,7 @@ body::before,
   /* The navbar too: the TV hides it, and showing it over the dark frames
      before the set arrives read as a page half loaded. Off screen as well as
      hidden, so the TV's hide does not start a slide from on screen. */
-  html:not(.tv-on):has(#hero) #navbar {
+  html:not(.tv-on, .intro-seen):has(#hero) #navbar {
     animation: tv-wait-nav 3s step-end both;
   }
 }
