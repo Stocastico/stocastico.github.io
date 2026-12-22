@@ -416,6 +416,8 @@ if (typeof document !== 'undefined') {
      where those screens are pinned; the module checks that per event. */
   if (document.querySelector('.edit-pin') && matchMedia('(min-width: 1100px) and (prefers-reduced-motion: no-preference)').matches) {
     import('./sideways-wheel.js').then(({ initSidewaysWheel }) => _pushTeardown(initSidewaysWheel()));
+    /* ...and a pan the scroll stopped inside is carried to its end. */
+    import('./pan-settle.js').then(({ initPanSettle }) => _pushTeardown(initPanSettle()));
   }
 
   /* The red playhead over the pinned timeline (js/career-playhead.js): where

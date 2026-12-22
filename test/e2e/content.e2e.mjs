@@ -1122,6 +1122,27 @@ describe('pans', () => {
     }
   }
 
+  /* A wheel that stops half-way left the page showing half of each screen. */
+  for (const p of PAIRS) {
+    test(`${p.name}: one notch of the wheel carries the pan through, forward and back`, async () => {
+      const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop });
+      try {
+        await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
+        const top = await pinTop(page, p.pin);
+        await go(page, top - 20);
+        await page.mouse.move(700, 450);
+        await page.mouse.wheel(0, 120);
+        await page.waitForTimeout(1500);
+        const a = await box(page, p.stage);
+        assert.ok(Math.abs(a.left) <= 1 && Math.abs(a.top) <= 1, `stopped mid-pan going forward (left ${Math.round(a.left)})`);
+        await page.mouse.wheel(0, -240);
+        await page.waitForTimeout(1500);
+        const b = await box(page, p.from);
+        assert.ok(Math.abs(b.left) <= 1, `stopped mid-pan going back (left ${Math.round(b.left)})`);
+      } finally { await page.close(); }
+    });
+  }
+
   /* The one step that is not a pan: scrolling down from the carousel just
      scrolls to Places — no cover, no sideways move. */
   test('carousel → places is plain scrolling', async () => {
@@ -2201,12 +2222,12 @@ describe('scroll economy (A5)', () => {
     } finally { await page.close(); }
   });
 
-  test('safety net: the whole homepage is at most 17 screens at 1440×900', async () => {
+  test('safety net: the whole homepage is at most 12.5 screens at 1440×900', async () => {
     const page = await newPage(browser, server, { viewport: vp });
     try {
       await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
       const screens = await page.evaluate(() => document.documentElement.scrollHeight / innerHeight);
-      assert.ok(screens <= 17, `the homepage is ${screens.toFixed(1)} screens tall`);
+      assert.ok(screens <= 12.5, `the homepage is ${screens.toFixed(1)} screens tall`);
     } finally { await page.close(); }
   });
 });

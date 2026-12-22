@@ -3244,7 +3244,7 @@ a.edit-clip-body:focus-visible {
 @media (min-width: 1100px) and (min-height: 600px) and (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) and (timeline-scope: --x) {
     main {
-      --pan-run: 70svh;
+      --pan-run: 50svh;
       timeline-scope: --pan-career, --pan-work, --pan-contact;
     }
 
@@ -3301,7 +3301,7 @@ a.edit-clip-body:focus-visible {
     }
 
     .pan-pin--places {
-      height: calc(150svh + var(--pan-run));
+      height: calc(130svh + var(--pan-run));
     }
 
     .slide-pin--about .slide-progress {
