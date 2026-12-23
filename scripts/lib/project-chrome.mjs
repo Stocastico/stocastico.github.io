@@ -87,7 +87,7 @@ export function projectViewerLines(project, career) {
   return [
     ...slate,
     `<figure class="project-viewer project-viewer--${project.opening}${project.kind === 'personal' ? ' is-personal' : ''}">`,
-    `  <img src="${esc(src)}" alt="" width="${width}" height="${height}" decoding="async"${style}>`,
+    `  <img src="${esc(src)}" alt="${esc(project.bgAlt || '')}" width="${width}" height="${height}" decoding="async"${style}>`,
     '</figure>',
   ];
 }

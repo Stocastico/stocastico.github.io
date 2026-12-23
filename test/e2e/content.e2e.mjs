@@ -1604,31 +1604,64 @@ describe('Travel: the route draws itself (C2)', () => {
     off: parseFloat(getComputedStyle(document.querySelector('.sea-chart-reveal')).strokeDashoffset),
     homes: [...document.querySelectorAll('.sea-chart-home')].map((h) => parseFloat(getComputedStyle(h).opacity)),
   }));
-  test('empty at the top, the line reaches each home in turn, whole after ~50svh', async () => {
-    const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop });
+  /* On its own, not with the scroll: on a phone scrolling to draw it carried
+     the chart off the screen. */
+  for (const vp of [VIEWPORTS.desktop, VIEWPORTS.mobile]) {
+    test(`${vp.width}px: with no scroll, the line reaches each home in turn and ends whole within 5 s`, async () => {
+      const page = await newPage(browser, server, { viewport: vp });
+      try {
+        await page.goto(server.base + '/travel.html', { waitUntil: 'load' });
+        const at = (ms) => page.evaluate((ms) => {
+          for (const a of document.querySelector('.sea-chart-svg').getAnimations({ subtree: true })) { a.pause(); a.currentTime = ms; }
+        }, ms);
+        await at(0);
+        const a = await read(page);
+        assert.equal(a.off, 100);
+        assert.equal(a.homes[0], 1, 'the first home is there from the start');
+        assert.equal(a.homes.at(-1), 0, 'the last home is there before the line reaches it');
+        await at(2800);
+        const mid = await read(page);
+        assert.ok(mid.off > 0 && mid.off < 100, `half-way the line is at ${mid.off}`);
+        assert.equal(mid.homes[1], 1);
+        assert.equal(mid.homes.at(-1), 0);
+        await at(5000);
+        const z = await read(page);
+        assert.equal(z.off, 0);
+        assert.deepEqual(z.homes, z.homes.map(() => 1), 'every home is there once the line is whole');
+        const seen = await page.$$eval('.sea-chart-home-dot', (ds) => ds.map((d) => d.getBoundingClientRect()).every((r) => r.top > 0 && r.bottom < innerHeight && r.left > 0 && r.right < innerWidth));
+        assert.ok(seen, 'a home is off the first screen while the line is drawn');
+      } finally { await page.close(); }
+    });
+  }
+  test('while the map is on its way the globe is dark sea, not a white disc', async () => {
+    const page = await newPage(browser, server, { viewport: VIEWPORTS.mobile });
     try {
-      await page.goto(server.base + '/travel.html', { waitUntil: 'networkidle' });
-      const a = await read(page);
-      assert.equal(a.off, 100, 'the route is drawn before any scroll');
-      assert.equal(a.homes[0], 1, 'the first home is there from the start');
-      assert.equal(a.homes.at(-1), 0, 'the last home is there before the line reaches it');
-      let prev = 100;
-      const seen = [];
-      for (const f of [0.1, 0.25, 0.4]) {
-        await page.evaluate((f) => scrollTo({ top: f * innerHeight, behavior: 'instant' }), f);
-        await page.waitForTimeout(250);
-        const r = await read(page);
-        assert.ok(r.off < prev, `the line does not advance at ${f}`);
-        prev = r.off; seen.push(r);
-      }
-      await page.evaluate(() => scrollTo({ top: innerHeight * 0.6, behavior: 'instant' }));
-      await page.waitForTimeout(250);
-      const z = await read(page);
-      assert.equal(z.off, 0);
-      assert.deepEqual(z.homes, z.homes.map(() => 1), 'every home is there once the line is whole');
+      let asked = false;
+      await page.route('**/*110m*.json', () => { asked = true; }); // never answered
+      await page.goto(server.base + '/travel.html', { waitUntil: 'load' });
+      await page.locator('#globe-canvas').scrollIntoViewIfNeeded();
+      for (let i = 0; i < 50 && !asked; i++) await page.waitForTimeout(100);
+      assert.ok(asked, 'the globe never asked for its map');
+      await page.waitForTimeout(500);
+      const png = (await page.locator('#globe-canvas').screenshot()).toString('base64');
+      const lum = await page.evaluate(async (b64) => {
+        const img = await createImageBitmap(new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))]));
+        const c = new OffscreenCanvas(1, 1).getContext('2d');
+        c.drawImage(img, img.width / 2, img.height * 0.6, 1, 1, 0, 0, 1, 1);
+        return Math.max(...c.getImageData(0, 0, 1, 1).data.slice(0, 3));
+      }, png);
+      assert.ok(lum < 90, `the globe is painted at ${lum}/255`);
     } finally { await page.close(); }
   });
-
+  test('the globe\'s key is the two kinds of home, and is not on top of the globe', async () => {
+    const page = await newPage(browser, server, { viewport: VIEWPORTS.mobile });
+    try {
+      await page.goto(server.base + '/travel.html', { waitUntil: 'load' });
+      assert.deepEqual(await page.$$eval('.gl-item', (els) => els.map((e) => e.textContent.trim())), ['Lived', 'Current']);
+      const [key, globe] = await page.evaluate(() => ['.globe-legend', '#globe-canvas'].map((q) => document.querySelector(q).getBoundingClientRect().toJSON()));
+      assert.ok(key.top >= globe.bottom - 1, 'the key covers the globe');
+    } finally { await page.close(); }
+  });
   test('reduced motion: the whole route at once', async () => {
     const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop, reducedMotion: 'reduce' });
     try {
@@ -1755,22 +1788,82 @@ describe('TV intro: the set is a picture, in one language, whole on every screen
   }
 });
 
-describe('TV intro: played in full once a visit', () => {
-  test('coming back to the homepage: the navbar is there at once and the name is readable in under a second', async () => {
+describe('The intro plays once a visit', () => {
+  const state = (page) => page.evaluate(() => {
+    const h = document.querySelector('#field-canvas').getBoundingClientRect(); // it stands in for the <h1>
+    const st = document.querySelector('.tv-stage');
+    return {
+      y: scrollY,
+      resolved: document.querySelector('#hero').classList.contains('is-resolved'),
+      snow: !!document.querySelector('.hero-snow'),
+      tv: st ? Number(getComputedStyle(st).getPropertyValue('--tv-o')) : null,
+      name: h.top >= 0 && h.bottom <= innerHeight && h.width > innerWidth * 0.5,
+      nav: document.querySelector('#navbar').getBoundingClientRect().bottom > 40,
+    };
+  });
+  const clean = (r, tv) => { assert.deepEqual({ ...r, y: 0 }, { y: 0, resolved: true, snow: false, tv, name: true, nav: true }); };
+  const visit = async (vp) => {
+    const page = await newPage(browser, server, { viewport: vp });
+    await page.goto(server.base + '/index.html', { waitUntil: 'load' });
+    assert.ok(await page.waitForSelector('.hero-snow', { state: 'attached' }), 'the first visit has its snow');
+    await page.goto(server.base + '/links.html', { waitUntil: 'load' });
+    await page.click('.nav-logo');
+    await page.waitForURL(/index\.html/);
+    await page.waitForSelector('#hero.is-drawn');
+    return page;
+  };
+
+  test('phone: Home from another page is the clean name, no snow', async () => {
+    const page = await visit(VIEWPORTS.mobile);
+    try {
+      const r = await state(page);
+      clean(r, null);
+      assert.equal(r.y, 0);
+    } finally { await page.close(); }
+  });
+
+  test('desktop: Home from another page lands on the hero, and the TV is there on scrolling up', async () => {
+    const page = await visit(VIEWPORTS.desktop);
+    try {
+      await page.waitForSelector('.tv-stage');
+      await page.waitForTimeout(300);
+      const r = await state(page);
+      clean(r, 0);
+      assert.ok(r.y > 100, 'nothing above the hero to scroll up to');
+      await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+      await page.waitForTimeout(300);
+      assert.equal((await state(page)).tv, 1);
+      await page.reload({ waitUntil: 'load' });
+      await page.waitForSelector('.tv-stage');
+      await page.waitForTimeout(600);
+      assert.equal((await state(page)).y, 0, 'a reload moved the visitor off the TV');
+    } finally { await page.close(); }
+  });
+
+  test('desktop: on the homepage, the Home icon and back-to-top go to the hero, not to the TV', async () => {
     const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop });
     try {
       await page.goto(server.base + '/index.html', { waitUntil: 'load' });
       await page.waitForSelector('#hero.is-resolved', { timeout: 9000 });
+      for (const sel of ['.nav-logo', '#back-to-top']) {
+        await page.evaluate(() => document.getElementById('career').scrollIntoView({ behavior: 'instant' }));
+        await page.waitForTimeout(400);
+        await page.click(sel);
+        await page.waitForFunction(() => { const y = scrollY; const same = y === window.__y; window.__y = y; return same && y < innerHeight * 3; }, null, { polling: 400, timeout: 9000 });
+        const r = await state(page);
+        assert.ok(r.y > 100 && r.tv === 0 && r.name, `${sel}: ${JSON.stringify(r)}`);
+      }
+    } finally { await page.close(); }
+  });
+
+  test('desktop: a link to a section of the homepage still lands on the section', async () => {
+    const page = await visit(VIEWPORTS.desktop);
+    try {
       await page.goto(server.base + '/links.html', { waitUntil: 'load' });
-      await page.click('main .cv-back-link');
-      await page.waitForURL(/index\.html/);
-      await page.waitForSelector('.tv-stage', { timeout: 5000 });
-      const t0 = Date.now();
-      const nav = await page.$eval('#navbar', (el) => { const c = getComputedStyle(el); return { bottom: el.getBoundingClientRect().bottom, vis: c.visibility }; });
-      assert.ok(nav.bottom > 40 && nav.vis === 'visible', `the navbar is hidden again (${JSON.stringify(nav)})`);
-      await page.waitForSelector('#hero.is-resolved', { timeout: 9000 });
-      const ms = Date.now() - t0;
-      assert.ok(ms < 1300, `the name took ${ms} ms to come back`);
+      await page.goto(server.base + '/index.html#contact', { waitUntil: 'load' });
+      await page.waitForTimeout(1200);
+      const top = await page.$eval('#contact .section-title', (e) => e.getBoundingClientRect().top);
+      assert.ok(top > 60 && top < 500, `the title is at ${top}`);
     } finally { await page.close(); }
   });
 });

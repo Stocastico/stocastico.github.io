@@ -78,3 +78,20 @@ describe('one title size per kind of page, one left edge per page', () => {
     });
   }
 });
+
+test('390px: the count stands clear of the cards, the end title is on one line', async () => {
+  const page = await newPage(browser, server, { viewport: VIEWPORTS.mobile });
+  try {
+    await page.goto(server.base + '/projects.html', { waitUntil: 'load' });
+    const gap = await page.evaluate(() => document.querySelector('.projects-grid').getBoundingClientRect().top
+      - document.querySelector('.projects-count').getBoundingClientRect().bottom);
+    assert.ok(gap >= 12, `${gap}px between the count and the first card`);
+    await page.goto(server.base + '/index.html', { waitUntil: 'load' });
+    const lines = await page.$$eval('.signoff-slate > *', (els) => els.map((e) => {
+      const r = document.createRange();
+      r.selectNodeContents(e);
+      return new Set([...r.getClientRects()].map((q) => Math.round(q.top))).size;
+    }));
+    assert.deepEqual(lines, lines.map(() => 1));
+  } finally { await page.close(); }
+});

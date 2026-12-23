@@ -932,7 +932,7 @@ body::before,
    the room, not the plain hero: its contents wait until the TV is built
    (html.tv-on), or 3 s if the chunk never arrives. */
 @media (min-width: 768px) and (prefers-reduced-motion: no-preference) and (forced-colors: none) and (scripting: enabled) {
-  html:not(.tv-on) #hero > * {
+  html:not(.tv-on, .intro-land) #hero > * {
     animation: tv-wait 3s step-end both;
   }
 
@@ -1305,8 +1305,7 @@ body::before,
   height: auto;
 }
 
-/* One atlas with the travel chart: its sea, its land, a thin graticule and the
-   oceans named in italic serif (C3). */
+/* One atlas with the travel chart: its sea, its land, a thin graticule. */
 .world-map-figure {
   background: var(--map-bg);
   border-radius: var(--r-md);
@@ -1317,15 +1316,6 @@ body::before,
   stroke: rgb(var(--text-rgb) / 0.08);
   stroke-width: 0.5px;
   vector-effect: non-scaling-stroke;
-}
-
-.world-map .wm-sea {
-  font-family: var(--font-prose);
-  font-style: italic;
-  font-size: 6px;
-  letter-spacing: 0.25em;
-  text-anchor: middle;
-  fill: rgb(var(--accent2-rgb) / 0.7);
 }
 
 .world-map .wm-land {
@@ -1517,7 +1507,7 @@ body::before,
   fill: var(--text);
 }
 
-/* Ports of call: the shapes and colours of the globe's legend. */
+/* Ports of call: the shapes and colours of the globe's pins. */
 .sea-chart-port--holiday {
   fill: var(--pin-holiday);
 }
@@ -1541,10 +1531,9 @@ body::before,
   stroke-linecap: round;
 }
 
-/* The route draws itself with the scroll (C2): a solid twin of the line is its
-   mask, and each home fades in when the line reaches it (--at, 0-100, written
-   by the generator). Without scroll timelines or under reduced motion the mask
-   is simply whole, as before. */
+/* The route draws itself once, when the page opens: a solid twin of the line is
+   its mask, and each home fades in when the line reaches it (--at, 0-100,
+   written by the generator). Under 5 s in all (WCAG 2.2.2). */
 .sea-chart-reveal {
   fill: none;
   stroke: var(--text);
@@ -1554,23 +1543,17 @@ body::before,
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: scroll()) {
-    .sea-chart-svg {
-      --route-run: 50svh;
-    }
+  .sea-chart-svg {
+    --route-run: 3.5s;
+  }
 
-    .sea-chart-reveal {
-      stroke-dasharray: 100;
-      animation: route-draw linear both;
-      animation-timeline: scroll(root);
-      animation-range: 0 var(--route-run);
-    }
+  .sea-chart-reveal {
+    stroke-dasharray: 100;
+    animation: route-draw var(--route-run) linear 1s both;
+  }
 
-    .sea-chart-home:not(:first-child) {
-      animation: route-draw-home linear both;
-      animation-timeline: scroll(root);
-      animation-range: calc(var(--at) * var(--route-run) / 100) calc(var(--at) * var(--route-run) / 100 + 6svh);
-    }
+  .sea-chart-home:not(:first-child) {
+    animation: route-draw-home 0.35s ease-out calc(1s + var(--at) * var(--route-run) / 100) both;
   }
 }
 
@@ -1687,7 +1670,7 @@ body::before,
 .sea-chart-cartouche {
   position: relative;
   margin: 0 auto;
-  padding: 2rem var(--gutter) 0;
+  padding: 2rem var(--gutter) 1.75rem;
   max-width: calc(var(--container) + 2 * var(--gutter));
 }
 
@@ -1729,7 +1712,7 @@ body::before,
   margin-inline: 0.15rem;
 }
 
-/* The same four words and colours as the globe's legend below it. */
+/* What each mark on the chart is. */
 .sea-chart-key-mark--current {
   background: var(--pin-current);
   box-shadow: 0 0 0 2px var(--map-bg), 0 0 0 4px var(--pin-current);
@@ -3287,7 +3270,7 @@ a.edit-clip-body:focus-visible {
 }
 
 .projects-count {
-  margin: 1rem 0 0;
+  margin: 1rem 0;
 }
 
 .projects-grid {
@@ -4938,20 +4921,9 @@ a.edit-clip-body:focus-visible {
 
 /* Legend */
 .globe-legend {
-  position: absolute;
-  bottom: 1.25rem;
-  right: 1.5rem;
   display: flex;
-  gap: 0.9rem;
-  background: rgb(var(--bg-rgb) / 0.72);
-  backdrop-filter: blur(10px);
-  border: 1px solid var(--border);
-  border-radius: var(--r-sm);
-  padding: 0.45em 1.1em;
-  z-index: 5;
-  flex-wrap: wrap;
-  max-width: calc(100% - 3rem);
-  justify-content: center;
+  gap: 1.25rem;
+  margin-top: 0.75rem;
 }
 
 .gl-item {
@@ -4972,30 +4944,10 @@ a.edit-clip-body:focus-visible {
 
 .gl-dot.gl-lived {
   background: var(--pin-lived);
-  box-shadow: 0 0 7px var(--pin-lived);
 }
 
 .gl-dot.gl-current {
   background: var(--pin-current);
-  box-shadow: 0 0 7px var(--pin-current);
-}
-
-.gl-dot.gl-worktrip {
-  background: var(--pin-worktrip);
-  box-shadow: 0 0 7px var(--pin-worktrip);
-}
-
-.gl-dot.gl-holiday {
-  background: var(--pin-holiday);
-  box-shadow: 0 0 7px var(--pin-holiday);
-}
-
-@media (max-width: 680px) {
-  .globe-legend {
-    bottom: 0.75rem;
-    right: 50%;
-    transform: translateX(50%);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -5963,6 +5915,7 @@ a.edit-clip-body:focus-visible {
   flex-direction: column;
   align-items: center;
   gap: 0.35rem;
+  width: max-content;
   margin: 0;
   padding: 0.7em 1.4em;
   background: var(--bg);
@@ -6268,6 +6221,11 @@ a.edit-clip-body:focus-visible {
 
   .field {
     aspect-ratio: auto;
+  }
+
+  .sea-chart-reveal,
+  .sea-chart-home {
+    animation: none !important;
   }
 
   #navbar,

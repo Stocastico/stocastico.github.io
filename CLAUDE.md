@@ -138,8 +138,9 @@ carousel → Places → **right** → Contact → sign-off. Everything else is d
   size is `100cqw / K`, K being the line's advance in em: another face, weight or stretch changes K,
   and the alignment test says so. Bursts are timers, none under reduced motion.
 - **TV** (≥768px). It shows the real `#hero`, moved and scaled, not a picture. `tvFrame()` is pure.
-  The room image is preloaded and the snow waits for it (`data-hold="tv"`). In a visit it plays in
-  full once: after that `sessionStorage.intro` shortens the snow and keeps the navbar.
+  The room image is preloaded and the snow waits for it (`data-hold="tv"`). It plays
+  once a visit (`sessionStorage.intro`): after that there is no snow, and Home and back-to-top go to the
+  hero, with the TV above for whoever scrolls up (`data-home-top`). A reload stays where it was.
 - **Pans.** Pure CSS. The outgoing stage is sticky; the incoming pin is pulled up over its hold, and
   one view timeline on the incoming pin drives both. The run is `--pan-run` (50svh), and
   `pan-settle.js` carries a scroll that stops inside one to its end.
@@ -176,7 +177,8 @@ carousel → Places → **right** → Contact → sign-off. Everything else is d
   is small on purpose, so the canvas is on the first screen.
 - **Travel.** The chart is a static SVG with no colours in it. `CHART_BOUNDS` (`js/utils.js`) is the
   frame both the chart and the globe use: what is inside is hidden on the globe. Places only, no
-  employers.
+  employers. The route draws itself once on opening, never with the scroll: on a phone that takes the
+  chart off the screen. The globe's key names the homes only.
 - **Now.** What changes goes in `.now-update`, which is what `archive-now` copies.
 - **Contact.** The address lives in `js/contact.js` alone. A toast says "copied" only if it was.
 - **Card thumbnails** stay in `public/img/thumbs/`: under `img/` the build renames them and the client

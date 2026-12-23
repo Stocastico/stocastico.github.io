@@ -1,6 +1,7 @@
 /* C4: the clapperboard strip, the viewer and previous/next on a project page. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { OPENINGS, ciakRows, roleFor, neighbours, projectViewerLines, projectNavLines, viewerSrc } from '../scripts/lib/project-chrome.mjs';
 import { carouselItems } from '../js/render-cards.js';
 import { PROJECTS } from '../data/projects.js';
@@ -24,6 +25,7 @@ test('roleFor: read from the CV entry whose related work links to the page', () 
 test('the opening decides the picture; it is decorative, and viewer: false has none', () => {
   const lines = (extra) => projectViewerLines(p(extra), []).join('\n');
   assert.match(lines({ opening: 'wide' }), /<figure class="project-viewer project-viewer--wide">\s*<img src="\/img\/projects\/x\.webp" alt=""/);
+  assert.match(lines({ opening: 'wide', bgAlt: 'A "globe"' }), /alt="A &quot;globe&quot;"/, 'a picture the text does not repeat says what it shows');
   assert.match(lines({ opening: 'rail' }), /<dl class="project-ciak project-ciak--rail">/);
   assert.doesNotMatch(lines({ opening: 'slate' }), /<figure/);
   assert.match(lines({ opening: 'slate' }), /<dt>Year<\/dt><dd>2024</);
@@ -62,4 +64,12 @@ test('every project page links its neighbours, with a thumbnail, and nothing els
   assert.match(lines, /rel="prev"/);
   assert.match(lines, /rel="next"/);
   assert.match(lines, /aria-label="More projects"/);
+});
+
+test('no project page shows the same picture twice', () => {
+  const dir = new URL('../projects/', import.meta.url);
+  for (const f of fs.readdirSync(dir).filter((n) => n.endsWith('.html'))) {
+    const srcs = [...fs.readFileSync(new URL(f, dir), 'utf8').matchAll(/<img[^>]*src="(?:\.\.)?(\/img\/projects\/[^"]+)"/g)].map((m) => m[1]);
+    assert.deepEqual(srcs, [...new Set(srcs)], f);
+  }
 });

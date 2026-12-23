@@ -145,9 +145,12 @@ export function initBackToTop() {
   if (!btn) return;
 
   const bag = listenerBag();
+  /* Behind the TV intro the page's top is the hero, not the room above it
+     (js/tv-intro.js writes where that is). */
+  const top = () => Number(document.documentElement?.dataset?.homeTop) || 0;
   let _lastVisible = false;
   bag.on(window, 'scroll', rafThrottle(() => {
-    const visible = window.scrollY > window.innerHeight * 0.6;
+    const visible = window.scrollY > top() + window.innerHeight * 0.6;
     if (visible !== _lastVisible) {
       _lastVisible = visible;
       btn.classList.toggle('visible', visible);
@@ -155,7 +158,7 @@ export function initBackToTop() {
   }), { passive: true });
 
   bag.on(btn, 'click', () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: top(), behavior: 'smooth' });
   });
 
   return bag.teardown;

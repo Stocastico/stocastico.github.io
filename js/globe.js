@@ -565,22 +565,24 @@ export class Globe3D {
     const CT  = CanvasTexture;
 
     const mat = new MeshBasicMaterial({
-      color: 0xffffff,
+      /* Sea until the map arrives: white here was a white disc on a slow line. */
+      color: int(THEME.globe.ocean),
     });
+    const setMap = (tex) => {
+      mat.map = tex;
+      mat.color = new Color(0xffffff); // the texture multiplies it
+      mat.needsUpdate = true;
+    };
     this.pivot.add(new Mesh(new SphereGeometry(1, 64, 64), mat));
 
     try {
       const topo  = await getTopoJSON();
       const rings = this._decodeTopoJSON(topo);
-      const tex   = this._buildGlobeTexture(rings, cvs, CT);
-      mat.map = tex;
-      mat.needsUpdate = true;
+      setMap(this._buildGlobeTexture(rings, cvs, CT));
     } catch (_) {
       /* Fallback: hand-drawn polygons (stored as [lat,lon] — swap to [lon,lat]) */
       const rings = GLOBE_CONTINENTS.map(pts => pts.map(([lat, lon]) => [lon, lat]));
-      const tex   = this._buildGlobeTexture(rings, cvs, CT);
-      mat.map = tex;
-      mat.needsUpdate = true;
+      setMap(this._buildGlobeTexture(rings, cvs, CT));
     }
   }
 
