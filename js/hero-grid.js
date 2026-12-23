@@ -51,9 +51,6 @@ export const BURST = {
    like the bursts. On the TV it waits for the room to be on screen
    (`tv:ready`), or it would play out while nobody can see it. */
 export const DENOISE = { ms: 2800, stepMs: 50, snow: 0.7, hold: 0.2 };
-/* Back on the homepage in the same visit (js/main.js marks the hero): the
-   birth is over in a moment instead of played again. */
-export const DENOISE_AGAIN_MS = 600;
 
 /* ── Pure maths (unit-tested in Node) ──────────────────────────────────── */
 
@@ -177,7 +174,6 @@ export class HeroGrid {
     this._listeners = [];
     this._timers = new Set();
     this._ro = null;
-    this._dnMs = root.dataset?.intro === 'seen' ? DENOISE_AGAIN_MS : DENOISE.ms;
     if (!this.ctx) return;
 
     this._random = random;
@@ -187,9 +183,10 @@ export class HeroGrid {
     this._onReady = typeof onReady === 'function' ? onReady : null;
     this._words = (root.querySelector('h1')?.textContent || 'Stefano Masneri').trim().split(/\s+/);
 
-    /* Born from the snow, except under reduced motion: that is the clean name
-       at once. `.is-resolved` marks the end of it either way. */
-    this._dn = prefersReducedMotion() ? null : { start: null };
+    /* Born from the snow, except under reduced motion or back in the same visit
+       (js/main.js marks the hero): that is the clean name at once.
+       `.is-resolved` marks the end of it either way. */
+    this._dn = prefersReducedMotion() || root.dataset?.intro === 'seen' ? null : { start: null };
     if (!this._dn) this.root.classList.add('is-resolved');
     else {
       /* The snow covers the whole hero, at a third of the resolution: a
@@ -293,7 +290,7 @@ export class HeroGrid {
 
   _denoiseStep() {
     if (!this.ctx || !this._dn) return;
-    if (performance.now() - this._dn.start >= this._dnMs) {
+    if (performance.now() - this._dn.start >= DENOISE.ms) {
       this._dn = null;
       this._paintSnow(0);
       this._draw(null);
@@ -399,11 +396,11 @@ export class HeroGrid {
       }
       dnT = this._dn.start == null ? 0 : performance.now() - this._dn.start;
     }
-    if (dnT != null) this._paintSnow(snowDensity(dnT, this._dnMs));
+    if (dnT != null) this._paintSnow(snowDensity(dnT, DENOISE.ms));
     /* The grid stays pure noise while the snow over it is total, then
        settles in the time the snow takes to clear. */
-    const gT = dnT == null ? null : Math.max(0, dnT - DENOISE.hold * this._dnMs);
-    const gSpan = this._dnMs * (1 - DENOISE.hold);
+    const gT = dnT == null ? null : Math.max(0, dnT - DENOISE.hold * DENOISE.ms);
+    const gSpan = DENOISE.ms * (1 - DENOISE.hold);
 
     const byRow = new Array(rows).fill(null);
     for (const b of bands || []) for (let y = b.y; y < Math.min(rows, b.y + b.h); y++) byRow[y] = b;

@@ -1788,22 +1788,82 @@ describe('TV intro: the set is a picture, in one language, whole on every screen
   }
 });
 
-describe('TV intro: played in full once a visit', () => {
-  test('coming back to the homepage: the navbar is there at once and the name is readable in under a second', async () => {
+describe('The intro plays once a visit', () => {
+  const state = (page) => page.evaluate(() => {
+    const h = document.querySelector('#field-canvas').getBoundingClientRect(); // it stands in for the <h1>
+    const st = document.querySelector('.tv-stage');
+    return {
+      y: scrollY,
+      resolved: document.querySelector('#hero').classList.contains('is-resolved'),
+      snow: !!document.querySelector('.hero-snow'),
+      tv: st ? Number(getComputedStyle(st).getPropertyValue('--tv-o')) : null,
+      name: h.top >= 0 && h.bottom <= innerHeight && h.width > innerWidth * 0.5,
+      nav: document.querySelector('#navbar').getBoundingClientRect().bottom > 40,
+    };
+  });
+  const clean = (r, tv) => { assert.deepEqual({ ...r, y: 0 }, { y: 0, resolved: true, snow: false, tv, name: true, nav: true }); };
+  const visit = async (vp) => {
+    const page = await newPage(browser, server, { viewport: vp });
+    await page.goto(server.base + '/index.html', { waitUntil: 'load' });
+    assert.ok(await page.waitForSelector('.hero-snow', { state: 'attached' }), 'the first visit has its snow');
+    await page.goto(server.base + '/links.html', { waitUntil: 'load' });
+    await page.click('.nav-logo');
+    await page.waitForURL(/index\.html/);
+    await page.waitForSelector('#hero.is-drawn');
+    return page;
+  };
+
+  test('phone: Home from another page is the clean name, no snow', async () => {
+    const page = await visit(VIEWPORTS.mobile);
+    try {
+      const r = await state(page);
+      clean(r, null);
+      assert.equal(r.y, 0);
+    } finally { await page.close(); }
+  });
+
+  test('desktop: Home from another page lands on the hero, and the TV is there on scrolling up', async () => {
+    const page = await visit(VIEWPORTS.desktop);
+    try {
+      await page.waitForSelector('.tv-stage');
+      await page.waitForTimeout(300);
+      const r = await state(page);
+      clean(r, 0);
+      assert.ok(r.y > 100, 'nothing above the hero to scroll up to');
+      await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+      await page.waitForTimeout(300);
+      assert.equal((await state(page)).tv, 1);
+      await page.reload({ waitUntil: 'load' });
+      await page.waitForSelector('.tv-stage');
+      await page.waitForTimeout(600);
+      assert.equal((await state(page)).y, 0, 'a reload moved the visitor off the TV');
+    } finally { await page.close(); }
+  });
+
+  test('desktop: on the homepage, the Home icon and back-to-top go to the hero, not to the TV', async () => {
     const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop });
     try {
       await page.goto(server.base + '/index.html', { waitUntil: 'load' });
       await page.waitForSelector('#hero.is-resolved', { timeout: 9000 });
+      for (const sel of ['.nav-logo', '#back-to-top']) {
+        await page.evaluate(() => document.getElementById('career').scrollIntoView({ behavior: 'instant' }));
+        await page.waitForTimeout(400);
+        await page.click(sel);
+        await page.waitForFunction(() => { const y = scrollY; const same = y === window.__y; window.__y = y; return same && y < innerHeight * 3; }, null, { polling: 400, timeout: 9000 });
+        const r = await state(page);
+        assert.ok(r.y > 100 && r.tv === 0 && r.name, `${sel}: ${JSON.stringify(r)}`);
+      }
+    } finally { await page.close(); }
+  });
+
+  test('desktop: a link to a section of the homepage still lands on the section', async () => {
+    const page = await visit(VIEWPORTS.desktop);
+    try {
       await page.goto(server.base + '/links.html', { waitUntil: 'load' });
-      await page.click('main .cv-back-link');
-      await page.waitForURL(/index\.html/);
-      await page.waitForSelector('.tv-stage', { timeout: 5000 });
-      const t0 = Date.now();
-      const nav = await page.$eval('#navbar', (el) => { const c = getComputedStyle(el); return { bottom: el.getBoundingClientRect().bottom, vis: c.visibility }; });
-      assert.ok(nav.bottom > 40 && nav.vis === 'visible', `the navbar is hidden again (${JSON.stringify(nav)})`);
-      await page.waitForSelector('#hero.is-resolved', { timeout: 9000 });
-      const ms = Date.now() - t0;
-      assert.ok(ms < 1300, `the name took ${ms} ms to come back`);
+      await page.goto(server.base + '/index.html#contact', { waitUntil: 'load' });
+      await page.waitForTimeout(1200);
+      const top = await page.$eval('#contact .section-title', (e) => e.getBoundingClientRect().top);
+      assert.ok(top > 60 && top < 500, `the title is at ${top}`);
     } finally { await page.close(); }
   });
 });

@@ -72,8 +72,25 @@ export class TvIntro {
     this._onScroll = () => this._queue();
     this._onResize = () => { this._measure(); this._paint(); this._measureSnow(); };
     this._raf = 0;
+    /* Home, from the homepage itself: to the hero, not up to the TV. The hero
+       is inside a sticky stage, so the browser's own jump to it stops anywhere. */
+    this._onHome = (e) => {
+      const a = e.target.closest?.('a[href$="#hero"]');
+      if (!a || !this.pin || a.pathname !== location.pathname || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      e.preventDefault();
+      scrollTo({ top: this._heroTop(), behavior: 'smooth' });
+    };
+    document.addEventListener('click', this._onHome);
+    /* Back in the same visit through a link (js/main.js): start on the hero,
+       with the room above for whoever scrolls up to it. */
+    this.land = document.documentElement.classList.contains('intro-land') && scrollY === 0;
     if (this.mq.matches) this._build();
+    if (this.land && this.pin) scrollTo({ top: this._heroTop(), behavior: 'instant' });
+    this.land = false;
   }
+
+  /* Where the zoom is done (tvFrame, p = 0.85) and the hero fills the window. */
+  _heroTop() { return Math.ceil(this.top + this.run * 0.85 + 1); }
 
   /* Building or removing the pin adds or takes away a screen and more above
      everything else. Landed on /#contact, or reloaded halfway down, the page
@@ -123,11 +140,10 @@ export class TvIntro {
     this.channel = art.querySelector('.tv-knob--channel .tv-knob-turn');
     addEventListener('scroll', this._onScroll, { passive: true });
     addEventListener('resize', this._onResize);
-    /* A click on the "Scroll" plate goes straight to the clean hero: the
-       zoom is done at p = 0.85 (tvFrame). A mouse shortcut for a decoration
+    /* A click on the "Scroll" plate goes straight to the clean hero. A mouse shortcut for a decoration
        that is aria-hidden; the keyboard scrolls as it always did. */
     if (this.hint) {
-      this._onHint = () => scrollTo({ top: this.top + this.run * 0.85 + 1, behavior: 'smooth' });
+      this._onHint = () => scrollTo({ top: this._heroTop(), behavior: 'smooth' });
       this.hint.addEventListener('click', this._onHint);
     }
     this._measure();
@@ -139,7 +155,7 @@ export class TvIntro {
        starts its snow on `tv:ready`). It used to show the TV floating on the
        page ground while the room painted in strips behind it. */
     document.documentElement.classList.add('tv-on');
-    stage.classList.add('is-loading');
+    if (!this.land) stage.classList.add('is-loading');
     const room = art.querySelector('.tv-room');
     let done = false;
     const ready = () => {
@@ -173,6 +189,7 @@ export class TvIntro {
     this.pin = this.stage = null;
     clearTimeout(this._readyT);
     clearTimeout(this._arriveT);
+    delete document.documentElement.dataset.homeTop;
     document.documentElement.classList.remove('tv-hide-nav', 'tv-on');
   }
 
@@ -205,6 +222,7 @@ export class TvIntro {
   _measure() {
     this.top = this.pin.getBoundingClientRect().top + scrollY;
     this.run = Math.max(1, this.pin.offsetHeight - innerHeight);
+    document.documentElement.dataset.homeTop = this._heroTop();
     this.pin.style.setProperty('--tv-hint-y', `${tvFrame(0, innerWidth, innerHeight).hintY}px`);
   }
 
@@ -239,6 +257,7 @@ export class TvIntro {
 
   destroy() {
     this._unbuild();
+    document.removeEventListener('click', this._onHome);
     this.mq.removeEventListener('change', this._onMq);
   }
 }

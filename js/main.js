@@ -220,13 +220,16 @@ if (typeof document !== 'undefined') {
      the plain <h1> stands in its place. */
   const heroEl = document.getElementById('hero');
   const tvWanted = !!heroEl && matchMedia('(min-width: 768px) and (prefers-reduced-motion: no-preference) and (forced-colors: none)').matches;
-  /* The intro plays in full once a visit. Coming back to the homepage in the
-     same tab, the snow is short and the navbar is there from the start. */
+  /* The intro plays once a visit. Coming back to the homepage in the same tab,
+     the name is there at once and so is the navbar; a link home lands on the
+     hero with the TV above it, while a reload or Back stays where it was. */
   if (heroEl) {
     try {
       if (sessionStorage.getItem('intro') === 'seen') {
         heroEl.dataset.intro = 'seen';
         document.documentElement.classList.add('intro-seen');
+        const nav = performance.getEntriesByType('navigation')[0]?.type;
+        if (nav === 'navigate' && /^(#hero)?$/.test(location.hash)) document.documentElement.classList.add('intro-land');
       }
       sessionStorage.setItem('intro', 'seen');
     } catch (_) { /* storage blocked: the full intro every time */ }

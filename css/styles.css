@@ -932,7 +932,7 @@ body::before,
    the room, not the plain hero: its contents wait until the TV is built
    (html.tv-on), or 3 s if the chunk never arrives. */
 @media (min-width: 768px) and (prefers-reduced-motion: no-preference) and (forced-colors: none) and (scripting: enabled) {
-  html:not(.tv-on) #hero > * {
+  html:not(.tv-on, .intro-land) #hero > * {
     animation: tv-wait 3s step-end both;
   }
 
