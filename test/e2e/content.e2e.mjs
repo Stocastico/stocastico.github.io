@@ -1604,31 +1604,44 @@ describe('Travel: the route draws itself (C2)', () => {
     off: parseFloat(getComputedStyle(document.querySelector('.sea-chart-reveal')).strokeDashoffset),
     homes: [...document.querySelectorAll('.sea-chart-home')].map((h) => parseFloat(getComputedStyle(h).opacity)),
   }));
-  test('empty at the top, the line reaches each home in turn, whole after ~50svh', async () => {
-    const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop });
+  /* On its own, not with the scroll: on a phone scrolling to draw it carried
+     the chart off the screen. */
+  for (const vp of [VIEWPORTS.desktop, VIEWPORTS.mobile]) {
+    test(`${vp.width}px: with no scroll, the line reaches each home in turn and ends whole within 5 s`, async () => {
+      const page = await newPage(browser, server, { viewport: vp });
+      try {
+        await page.goto(server.base + '/travel.html', { waitUntil: 'load' });
+        const at = (ms) => page.evaluate((ms) => {
+          for (const a of document.querySelector('.sea-chart-svg').getAnimations({ subtree: true })) { a.pause(); a.currentTime = ms; }
+        }, ms);
+        await at(0);
+        const a = await read(page);
+        assert.equal(a.off, 100);
+        assert.equal(a.homes[0], 1, 'the first home is there from the start');
+        assert.equal(a.homes.at(-1), 0, 'the last home is there before the line reaches it');
+        await at(2800);
+        const mid = await read(page);
+        assert.ok(mid.off > 0 && mid.off < 100, `half-way the line is at ${mid.off}`);
+        assert.equal(mid.homes[1], 1);
+        assert.equal(mid.homes.at(-1), 0);
+        await at(5000);
+        const z = await read(page);
+        assert.equal(z.off, 0);
+        assert.deepEqual(z.homes, z.homes.map(() => 1), 'every home is there once the line is whole');
+        const seen = await page.$$eval('.sea-chart-home-dot', (ds) => ds.map((d) => d.getBoundingClientRect()).every((r) => r.top > 0 && r.bottom < innerHeight && r.left > 0 && r.right < innerWidth));
+        assert.ok(seen, 'a home is off the first screen while the line is drawn');
+      } finally { await page.close(); }
+    });
+  }
+  test('the globe\'s key is the two kinds of home, and is not on top of the globe', async () => {
+    const page = await newPage(browser, server, { viewport: VIEWPORTS.mobile });
     try {
-      await page.goto(server.base + '/travel.html', { waitUntil: 'networkidle' });
-      const a = await read(page);
-      assert.equal(a.off, 100, 'the route is drawn before any scroll');
-      assert.equal(a.homes[0], 1, 'the first home is there from the start');
-      assert.equal(a.homes.at(-1), 0, 'the last home is there before the line reaches it');
-      let prev = 100;
-      const seen = [];
-      for (const f of [0.1, 0.25, 0.4]) {
-        await page.evaluate((f) => scrollTo({ top: f * innerHeight, behavior: 'instant' }), f);
-        await page.waitForTimeout(250);
-        const r = await read(page);
-        assert.ok(r.off < prev, `the line does not advance at ${f}`);
-        prev = r.off; seen.push(r);
-      }
-      await page.evaluate(() => scrollTo({ top: innerHeight * 0.6, behavior: 'instant' }));
-      await page.waitForTimeout(250);
-      const z = await read(page);
-      assert.equal(z.off, 0);
-      assert.deepEqual(z.homes, z.homes.map(() => 1), 'every home is there once the line is whole');
+      await page.goto(server.base + '/travel.html', { waitUntil: 'load' });
+      assert.deepEqual(await page.$$eval('.gl-item', (els) => els.map((e) => e.textContent.trim())), ['Lived', 'Current']);
+      const [key, globe] = await page.evaluate(() => ['.globe-legend', '#globe-canvas'].map((q) => document.querySelector(q).getBoundingClientRect().toJSON()));
+      assert.ok(key.top >= globe.bottom - 1, 'the key covers the globe');
     } finally { await page.close(); }
   });
-
   test('reduced motion: the whole route at once', async () => {
     const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop, reducedMotion: 'reduce' });
     try {

@@ -176,7 +176,8 @@ carousel → Places → **right** → Contact → sign-off. Everything else is d
   is small on purpose, so the canvas is on the first screen.
 - **Travel.** The chart is a static SVG with no colours in it. `CHART_BOUNDS` (`js/utils.js`) is the
   frame both the chart and the globe use: what is inside is hidden on the globe. Places only, no
-  employers.
+  employers. The route draws itself once on opening, never with the scroll: on a phone that takes the
+  chart off the screen. The globe's key names the homes only.
 - **Now.** What changes goes in `.now-update`, which is what `archive-now` copies.
 - **Contact.** The address lives in `js/contact.js` alone. A toast says "copied" only if it was.
 - **Card thumbnails** stay in `public/img/thumbs/`: under `img/` the build renames them and the client

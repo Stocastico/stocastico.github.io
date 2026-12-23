@@ -43,7 +43,7 @@ test('buildWorldMapSvg emits silhouette + one path per highlighted country', () 
   // 1 graticule + 1 silhouette + 3 highlighted countries.
   assert.equal(pathCount, 5);
   assert.match(svg, /<path class="wm-grid"/);
-  assert.match(svg, /<text class="wm-sea"[^>]*>Atlantic Ocean<\/text>/);
+  assert.doesNotMatch(svg, /<text/, 'the map carries no lettering');
 });
 
 test('buildWorldMapSvg with no highlights still renders the silhouette', () => {

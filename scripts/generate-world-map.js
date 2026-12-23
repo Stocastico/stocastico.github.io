@@ -353,12 +353,10 @@ function buildWorldMapSvg(topo, countries) {
   const h = round(latBounds.max - latBounds.min + padY * 2);
 
   /* The chart's furniture, so the two maps read as one atlas (C3): a thin
-     graticule every 30°, and the oceans named in italic serif (CSS). */
+     graticule every 30°. */
   const grid = [];
   for (let x = -150; x <= 150; x += 30) grid.push(`M${x} ${minY}V${round(minY + h)}`);
   for (let y = Math.ceil(minY / 30) * 30; y < minY + h; y += 30) grid.push(`M${minX} ${y}H${minX + w}`);
-  const SEAS = [['Pacific Ocean', -140, 10], ['Atlantic Ocean', -32, 8], ['Indian Ocean', 80, -15], ['Pacific Ocean', 150, 14]];
-  const seaNames = SEAS.map(([n, lon, lat]) => `<text class="wm-sea" x="${lon}" y="${-lat}">${n}</text>`).join('');
 
   return (
     `<svg class="world-map" viewBox="${minX} ${minY} ${w} ${h}" ` +
@@ -366,7 +364,6 @@ function buildWorldMapSvg(topo, countries) {
     'xmlns="http://www.w3.org/2000/svg">' +
     '<title id="world-map-title">World map highlighting countries Stefano has lived in or visited</title>' +
     `<path class="wm-grid" d="${grid.join('')}"/>` +
-    seaNames +
     `<path class="wm-land" d="${landPath}"/>` +
     highlights.join('') +
     '</svg>'
