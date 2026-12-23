@@ -2,7 +2,7 @@
    UI BEHAVIOURS — navigation, command palette, scroll chrome.
 
    Pure DOM API — no Three.js, no WebGL. Covers the navbar,
-   back-to-top, mobile menu, stat counters, hero tagline
+   back-to-top, mobile menu, hero tagline
    reveal, the ⌘K command palette, and the toast it pops.
    (The reading-progress bar is a CSS scroll timeline now —
    see .reading-progress in the stylesheet.)
@@ -38,56 +38,6 @@ function listenerBag() {
     add(fn) { if (typeof fn === 'function') cleanups.push(fn); },
     teardown() { while (cleanups.length) { const c = cleanups.pop(); try { c(); } catch (_) { /* page going away */ } } },
   };
-}
-
-/* ═══════════════════════════════════════════════════════════
-   ANIMATED STAT COUNTERS
-   ═══════════════════════════════════════════════════════════ */
-export function initCounters() {
-  const counters = document.querySelectorAll('.stat-number[data-count]');
-  if (!counters.length) return;
-  if (typeof IntersectionObserver === 'undefined') return;
-
-  /* The HTML ships with the real value already in textContent so search
-     crawlers see it. The value must NOT be zeroed before the observer fires:
-     printing scrolls nothing, so a page-load reset would print "0 Countries"
-     for anyone hitting Ctrl+P before scrolling to the stats — the same
-     "content mutated behind an observer with no fallback" trap the scroll
-     reveal already guards against. So the reset-to-0 happens inside the
-     callback, immediately before the count-up that restores it. */
-  const observer = new IntersectionObserver((entries) => {
-    entries.forEach(entry => {
-      if (!entry.isIntersecting) return;
-      const el = entry.target;
-      observer.unobserve(el);
-      const end = parseInt(el.dataset.count, 10);
-      if (prefersReducedMotion()) {
-        el.textContent = String(end);
-        return;
-      }
-      el.textContent = '0';
-      animateCounter(el, end);
-    });
-  }, { threshold: 0.6 });
-
-  counters.forEach(el => observer.observe(el));
-
-  return () => observer.disconnect();
-}
-
-export function animateCounter(el, target) {
-  const duration = 1800;
-  const start = performance.now();
-
-  function step(now) {
-    const progress = Math.min((now - start) / duration, 1);
-    /* Ease-out cubic */
-    const eased = 1 - Math.pow(1 - progress, 3);
-    el.textContent = Math.round(eased * target);
-    if (progress < 1) requestAnimationFrame(step);
-  }
-
-  requestAnimationFrame(step);
 }
 
 /* The light/dark toggle and the palette picker lived here (initTheme,

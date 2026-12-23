@@ -33,10 +33,10 @@ export function nowDate(html) {
 
 export const archiveName = (iso) => `now-${iso}.md`;
 
-/** Everything between the fixed lead and </main> — the part the author writes. */
+/** What .now-update holds: the part the author writes. */
 export function extractNowBody(html) {
-  const m = /<div class="post-lead">[\s\S]*?<\/div>([\s\S]*?)<\/main>/.exec(html);
-  if (!m) throw new Error('now.html: could not find .post-lead followed by </main>');
+  const m = /<div class="now-update">([\s\S]*?)<\/div>\s*<\/main>/.exec(html);
+  if (!m) throw new Error('now.html: could not find .now-update at the end of <main>');
   return m[1].replace(/<!--[\s\S]*?-->/g, '').trim();
 }
 

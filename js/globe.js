@@ -35,7 +35,7 @@ let WebGLRenderer, Scene, PerspectiveCamera,
   CanvasTexture,
   Vector2, Vector3, QuadraticBezierCurve3,
   Raycaster, Color,
-  AdditiveBlending, NormalBlending, BackSide, DoubleSide,
+  AdditiveBlending, BackSide, DoubleSide,
   SRGBColorSpace;
 
 onChange((t) => {
@@ -50,7 +50,7 @@ onChange((t) => {
     CanvasTexture,
     Vector2, Vector3, QuadraticBezierCurve3,
     Raycaster, Color,
-    AdditiveBlending, NormalBlending, BackSide, DoubleSide,
+    AdditiveBlending, BackSide, DoubleSide,
     SRGBColorSpace,
   } = t);
 });
@@ -75,9 +75,7 @@ onChange((t) => {
    at runtime is now asserted where it belongs — test/main.node.test.mjs fails
    if any entry in data/locations.js is missing coordinates — and the renderers
    below skip an entry without them rather than projecting NaN. The predicate
-   itself is hasCoords() in js/utils.js — shared with the Europe map, and kept
-   out of this file because globe.js already imports from europe-map.js and the
-   reverse import would be a cycle carrying Three.js with it.
+   is hasCoords() in js/utils.js.
    ═══════════════════════════════════════════════════════════ */
 
 /* ── Fallback continent polygon data (used only when data/world-110m.json
@@ -212,9 +210,7 @@ export class Globe3D {
     this.raycaster.params.Mesh = { threshold: 0.012 };   /* generous hitbox for small pins */
     this.mouse = new Vector2(-9, -9);
     this._mpos = { x: 0, y: 0 };
-    this.pulseRings = [];
     this.markerMeshes = [];
-    this.tripAnimations = [];
     this.isDragging = false;
     this.prevMouse = { x: 0, y: 0 };
     this.rotX = 0.25;
@@ -466,9 +462,9 @@ export class Globe3D {
           ctx.lineTo(x, y);
         }
         if (!polar) ctx.closePath();
-        /* outer glow halo */ ctx.lineWidth = 5;   ctx.strokeStyle = rgba(THEME.globe.coast, 0.25);       ctx.stroke();
-        /* mid glow        */ ctx.lineWidth = 2.5; ctx.strokeStyle = rgba(THEME.globe.coast, 0.60);       ctx.stroke();
-        /* bright core     */ ctx.lineWidth = 1.2; ctx.strokeStyle = rgba(THEME.globe.coastBright, 1.00); ctx.stroke();
+        /* One thin coastline, like the chart's land edge: no glow passes
+           and no depth rings (C3). */
+        ctx.lineWidth = 1.4; ctx.strokeStyle = rgba(THEME.globe.coast, 0.85); ctx.stroke();
       };
 
       drawAt(0);
@@ -588,23 +584,8 @@ export class Globe3D {
     }
   }
 
-  _buildAtmosphere() {
-    /* Inner surface glow — accent2 tint */
-    this.pivot.add(new Mesh(
-      new SphereGeometry(1.007, 32, 32),
-      new MeshBasicMaterial({ color: int(THEME.globe.atmInner), transparent: true, opacity: 0.07, depthWrite: false }),
-    ));
-    /* Atmosphere shell — deeper tone */
-    this.pivot.add(new Mesh(
-      new SphereGeometry(1.14, 32, 32),
-      new MeshBasicMaterial({ color: int(THEME.globe.atmShell), transparent: true, opacity: 0.13, side: BackSide, depthWrite: false }),
-    ));
-    /* Wide outer halo — accent, additive */
-    this.scene.add(new Mesh(
-      new SphereGeometry(1.24, 32, 32),
-      new MeshBasicMaterial({ color: int(THEME.globe.atmHalo), transparent: true, opacity: 0.055, side: BackSide, depthWrite: false, blending: AdditiveBlending }),
-    ));
-  }
+  /* No atmosphere: the chart has no glow, so neither does the globe (C3). */
+  _buildAtmosphere() {}
 
   _buildStars() {
     /* Distribute stars on a large sphere around the scene */
@@ -625,31 +606,11 @@ export class Globe3D {
     ));
   }
 
-  /* Is the resolved palette a light one? Decided by measuring the background's
-     luminance rather than by reading data-theme, so a palette added later gets
-     the right answer without touching this code — the same test js/mnist-lab.js
-     uses to pick its ink shade. */
-  _isLightTheme() {
-    const n = parseInt(String(THEME.bg).replace('#', ''), 16);
-    if (!Number.isFinite(n)) return false;
-    const ch = (c) => { const s = c / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; };
-    const lum = 0.2126 * ch((n >> 16) & 255) + 0.7152 * ch((n >> 8) & 255) + 0.0722 * ch(n & 255);
-    return lum > 0.4;
-  }
-
   _buildGrid() {
-    /* Additive blending is what makes the graticule read as a glow on a dark
-       sphere — but additive means "add source to destination", so on a light
-       one every line comes out *lighter* than the surface under it and clips
-       toward white. The light palettes define perfectly good grid colours
-       (apricot light: grid #caa285, gridBright #a05a30) and additive threw all
-       of them away: #dcc1a6 land + 0.20·#caa285 = (255,225,193), i.e. a white
-       line on cream. Normal blending in light mode paints the authored colour. */
-    const glow = !this._isLightTheme();
     const mat = (op, bright) => new LineBasicMaterial({
       color: bright ? int(THEME.globe.gridBright) : int(THEME.globe.grid),
       transparent: true, opacity: op,
-      blending: glow ? AdditiveBlending : NormalBlending, depthWrite: false,
+      blending: AdditiveBlending, depthWrite: false,
     });
     const R = 1.002;
     for (let lat = -80; lat <= 80; lat += 20) {
@@ -692,22 +653,26 @@ export class Globe3D {
       const hex = this.PIN_COLORS[loc.type] || 0xffffff;
       const color = new Color(hex);
       const pos = this._ll(loc.lat, loc.lon, 1.008);
-      const surf = this._ll(loc.lat, loc.lon, 1.001);
       const isHome = (loc.type === 'lived' || loc.type === 'current');   /* bigger, pulsing — "I live/lived here" */
 
-      /* Spike — thin line from globe surface up to the dot */
-      this.pivot.add(new Line(
-        new BufferGeometry().setFromPoints([surf, pos]),
-        new LineBasicMaterial({ color, transparent: true, opacity: isHome ? 0.55 : 0.30 }),
-      ));
-
-      /* Dot — small, similar to trip city-stop dots */
-      const dot = new Mesh(
-        new SphereGeometry(isHome ? 0.006 : 0.005, 10, 10),
-        new MeshBasicMaterial({ color }),
-      );
-      dot.position.copy(pos);
-      this.pivot.add(dot);
+      /* The chart's symbols, flat on the surface and with no halo (C3): a ring
+         with a dot for where I lived, a diamond for a worktrip, a dot for a
+         holiday. */
+      const mat = () => new MeshBasicMaterial({ color, side: DoubleSide });
+      const marks = [];
+      if (isHome) {
+        marks.push(new Mesh(new RingGeometry(0.0085, 0.0105, 32), mat()));
+        marks.push(new Mesh(new SphereGeometry(0.0045, 10, 10), mat()));
+      } else if (loc.type === 'worktrip') {
+        marks.push(new Mesh(new RingGeometry(0.0001, 0.0075, 4), mat()));
+      } else {
+        marks.push(new Mesh(new SphereGeometry(0.0045, 10, 10), mat()));
+      }
+      for (const m of marks) {
+        m.position.copy(pos);
+        if (m.geometry.type === 'RingGeometry' || m.geometry.parameters?.innerRadius !== undefined) this._faceOut(m, pos);
+        this.pivot.add(m);
+      }
 
       /* Invisible hit-test sphere — much larger for reliable hover detection.
          Raycaster threshold is ignored for Mesh objects, so we need actual
@@ -720,31 +685,6 @@ export class Globe3D {
       hitArea.userData = { name: loc.name, info: loc.info, type: loc.type };
       this.pivot.add(hitArea);
       this.markerMeshes.push(hitArea);
-
-      /* Subtle halo ring — just enough to make the dot readable */
-      const [rIn, rOut, op] = isHome ? [0.006, 0.008, 0.30] : [0.005, 0.0065, 0.18];
-      const halo = new Mesh(
-        new RingGeometry(rIn, rOut, 32),
-        new MeshBasicMaterial({ color, transparent: true, opacity: op, side: DoubleSide, depthWrite: false }),
-      );
-      halo.position.copy(pos);
-      this._faceOut(halo, pos);
-      this.pivot.add(halo);
-
-      /* Single subtle pulse ring — only for lived/home pins */
-      if (isHome) {
-        [0, Math.PI].forEach(phaseOffset => {
-          const pulse = new Mesh(
-            new RingGeometry(0.004, 0.006, 32),
-            new MeshBasicMaterial({ color, transparent: true, opacity: 0, side: DoubleSide, depthWrite: false, blending: AdditiveBlending }),
-          );
-          pulse.position.copy(pos);
-          this._faceOut(pulse, pos);
-          pulse.userData = { phase: phaseOffset, speed: 0.42 };
-          this.pivot.add(pulse);
-          this.pulseRings.push(pulse);
-        });
-      }
     });
   }
 
@@ -754,10 +694,6 @@ export class Globe3D {
       const color = new Color(trip.color || THEME.pins.holiday);
       const cities = (trip.cities || []).filter(hasCoords);
       if (cities.length < 2) return;
-
-      const curves = [];
-      const segLens = [];
-      let total = 0;
 
       for (let i = 0; i < cities.length - 1; i++) {
         const s = this._ll(cities[i].lat, cities[i].lon, 1.006);
@@ -775,21 +711,12 @@ export class Globe3D {
         const mid = sum.multiplyScalar(lift);
 
         const curve = new QuadraticBezierCurve3(s, mid, e);
-        curves.push(curve);
-        const len = curve.getLength();
-        segLens.push(len);
-        total += len;
 
         const pts = curve.getPoints(this._tripCurvePoints);
-        /* Soft outer glow */
+        /* One thin line, like the chart's tours: no glow, no additive blend. */
         this.pivot.add(new Line(
           new BufferGeometry().setFromPoints(pts),
-          new LineBasicMaterial({ color, transparent: true, opacity: 0.08, blending: AdditiveBlending, depthWrite: false }),
-        ));
-        /* Bright core */
-        this.pivot.add(new Line(
-          new BufferGeometry().setFromPoints(pts),
-          new LineBasicMaterial({ color, transparent: true, opacity: 0.38, blending: AdditiveBlending, depthWrite: false }),
+          new LineBasicMaterial({ color, transparent: true, opacity: 0.6, depthWrite: false }),
         ));
       }
 
@@ -818,47 +745,7 @@ export class Globe3D {
         this.markerMeshes.push(cHit);
       });
 
-      /* Traveller dot — explicit opacity:0 to avoid a 1-frame opaque flash */
-      const traveller = new Mesh(
-        new SphereGeometry(0.009, 12, 12),
-        new MeshBasicMaterial({ color, transparent: true, opacity: 0, blending: AdditiveBlending }),
-      );
-      this.pivot.add(traveller);
-
-      /* Comet trail — 6 progressively smaller/dimmer dots trailing behind */
-      const TRAIL = 6;
-      const trail = [];
-      for (let ti = 0; ti < TRAIL; ti++) {
-        const frac = 1 - ti / TRAIL;
-        const td = new Mesh(
-          new SphereGeometry(Math.max(0.002, 0.008 * frac * 0.8), 8, 8),
-          new MeshBasicMaterial({ color, transparent: true, opacity: 0, blending: AdditiveBlending }),
-        );
-        this.pivot.add(td);
-        trail.push(td);
-      }
-
-      this.tripAnimations.push({
-        curves, segLens, total,
-        particle: traveller,
-        trail,
-        cycleSec: trip.cycleSec || 28,
-        offset: Math.random(),
-      });
     });
-  }
-
-  /* Return the 3-D position on trip anim at fractional time gT ∈ [0,1) */
-  _tripPos(anim, gT) {
-    const norm = ((gT % 1) + 1) % 1;
-    let rem = norm * anim.total;
-    for (let i = 0; i < anim.segLens.length; i++) {
-      if (rem <= anim.segLens[i] + 1e-6) {
-        return anim.curves[i].getPoint(Math.min(rem / Math.max(anim.segLens[i], 1e-6), 1));
-      }
-      rem -= anim.segLens[i];
-    }
-    return anim.curves[anim.curves.length - 1].getPoint(1);
   }
 
   /* ── Events ─────────────────────────────────────────────── */
@@ -954,27 +841,6 @@ export class Globe3D {
     }
     this.pivot.rotation.x = this.rotX;
     this.pivot.rotation.y = this.rotY;
-
-    /* Pulse rings — two per lived pin, staggered by π */
-    this.pulseRings.forEach(ring => {
-      const norm = ((t * ring.userData.speed + ring.userData.phase) % (Math.PI * 2)) / (Math.PI * 2);
-      ring.scale.set(1 + norm * 2.2, 1 + norm * 2.2, 1);
-      ring.material.opacity = (1 - norm) * 0.45;
-    });
-
-    /* Trip travellers + comet trails */
-    this.tripAnimations.forEach(anim => {
-      const globalT = ((t / anim.cycleSec) + anim.offset) % 1;
-      const TRAIL_GAP = 0.022;   /* fractional time gap between each trail dot */
-
-      anim.particle.position.copy(this._tripPos(anim, globalT));
-      anim.particle.material.opacity = 0.92;
-
-      anim.trail.forEach((dot, ti) => {
-        dot.position.copy(this._tripPos(anim, globalT - (ti + 1) * TRAIL_GAP));
-        dot.material.opacity = (1 - (ti + 1) / (anim.trail.length + 1)) * 0.75;
-      });
-    });
 
     /* Hover raycasting — only when the cursor is over the canvas.
        This eliminates all raycasting cost during normal page browsing
@@ -1074,8 +940,6 @@ export class Globe3D {
     this.scene = null;
     this.renderer = null;
     this.markerMeshes = [];
-    this.pulseRings = [];
-    this.tripAnimations = [];
     if (this.canvas) delete this.canvas._globe;
   }
 }
@@ -1344,12 +1208,23 @@ export class GlobeFallback2D {
       const p = this._project(pt.lat, pt.lon);
       if (p.z <= 0.02) return;
       const col = this.PIN_COLORS[pt.type] || THEME.text;
-      const rr = (pt.type === 'lived' || pt.type === 'current') ? 2.9 : 2.2;
+      /* The chart's symbols (C3): ring and dot for a home, a diamond for a
+         worktrip, a dot for a holiday. */
+      const home = pt.type === 'lived' || pt.type === 'current';
       ctx.fillStyle = col;
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 1.4;
       ctx.globalAlpha = Math.max(0.22, p.z);
       ctx.beginPath();
-      ctx.arc(p.x, p.y, rr, 0, Math.PI * 2);
-      ctx.fill();
+      if (pt.type === 'worktrip') {
+        ctx.moveTo(p.x, p.y - 3.4); ctx.lineTo(p.x + 3.4, p.y); ctx.lineTo(p.x, p.y + 3.4); ctx.lineTo(p.x - 3.4, p.y);
+        ctx.closePath();
+        ctx.fill();
+      } else {
+        ctx.arc(p.x, p.y, home ? 1.7 : 2.2, 0, Math.PI * 2);
+        ctx.fill();
+        if (home) { ctx.beginPath(); ctx.arc(p.x, p.y, 4.2, 0, Math.PI * 2); ctx.stroke(); }
+      }
       ctx.globalAlpha = 1;
     });
 

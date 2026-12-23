@@ -152,7 +152,7 @@ export function papersWave(publications, { start, span, now }) {
 
 /* One half of the waveform as a closed path: from the zero line, one relative
    step per sample, back down to the line. The other half is a <use> of it. */
-function halfPath(amps) {
+export function halfPath(amps) {
   let d = 'M0 50';
   let prev = 0;
   for (const a of amps) {

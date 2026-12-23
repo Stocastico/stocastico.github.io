@@ -129,7 +129,6 @@
      signal that says "this is data". */
   --tracking-display: -0.01em;
   --tracking-normal: 0.02em;
-  --tracking-wide: 0.04em;
   --tracking-wider: 0.08em;
 
   /* Radius */
@@ -215,21 +214,6 @@
 @layer base {
 
 /* ─── 1b. Entrance for research cards ───────────────────── */
-/* Cards slide in from the right when they enter the viewport. Every
-   publication item carries .research-card, so this is the rule that hides the
-   whole of publications.html until JS reveals it — gated on `scripting` for
-   the same reason as the generic [data-animate] rule in section 16. */
-@media (scripting: enabled) {
-  .research-card[data-animate]:not(.visible) {
-    opacity: 0;
-    transform: translateX(40px);
-  }
-}
-
-.research-card[data-animate].visible {
-  opacity: 1;
-  transform: translateX(0);
-}
 
 /* ─── 2. Reset & Base ────────────────────────────────────── */
 *,
@@ -944,6 +928,48 @@ body::before,
   }
 }
 
+/* Where the TV intro will run (the query in js/main.js), the first screen is
+   the room, not the plain hero: its contents wait until the TV is built
+   (html.tv-on), or 3 s if the chunk never arrives. */
+@media (min-width: 768px) and (prefers-reduced-motion: no-preference) and (forced-colors: none) and (scripting: enabled) {
+  html:not(.tv-on) #hero > * {
+    animation: tv-wait 3s step-end both;
+  }
+
+  /* The navbar too: the TV hides it, and showing it over the dark frames
+     before the set arrives read as a page half loaded. Off screen as well as
+     hidden, so the TV's hide does not start a slide from on screen. */
+  html:not(.tv-on, .intro-seen):has(#hero) #navbar {
+    animation: tv-wait-nav 3s step-end both;
+  }
+}
+
+@keyframes tv-wait {
+  from { visibility: hidden; }
+}
+
+@keyframes tv-wait-nav {
+  from { visibility: hidden; translate: 0 -110%; }
+}
+
+/* The salt-and-pepper the name is born from (js/hero-grid.js): over the
+   whole hero, a third of the resolution, scaled up as square grains. */
+#hero > .hero-snow {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  margin: 0;
+  pointer-events: none;
+  image-rendering: pixelated;
+}
+
+.hero-snow[hidden] {
+  display: none;
+}
+
 #field-canvas {
   position: absolute;
   inset: 0 0 auto 0;
@@ -976,6 +1002,42 @@ body::before,
 @media (prefers-reduced-motion: no-preference) {
   #field-canvas {
     transition: opacity 400ms var(--ease);
+  }
+}
+
+/* A6 — no flash of the plain name before the grid.
+   With scripting on, the <h1> is invisible (colour only: it stays in the DOM
+   for screen readers, find-in-page, copy and crawlers) from the first frame
+   until the grid has painted, and in its box the grid is already there
+   "switched off": the empty cells, same cell size as the canvas's. So the
+   hero is never an empty box and the hand-over to the canvas is continuous.
+   Safety net: if the grid never arrives, the name returns on its own after
+   2.5 s. Screen only, and not under forced colours — print and High Contrast
+   keep the text as before. */
+@media screen and (scripting: enabled) and (not (forced-colors: active)) {
+  #hero:not(.is-drawn) .hero-name {
+    --cell: 5px;
+    color: transparent;
+    background:
+      linear-gradient(to right, transparent calc(100% - 1px), var(--bg) 0) 0 0 / var(--cell) var(--cell),
+      linear-gradient(to bottom, transparent calc(100% - 1px), var(--bg) 0) 0 0 / var(--cell) var(--cell),
+      rgb(var(--text-rgb) / 0.07);
+    animation: hero-name-failsafe 0s 2.5s forwards;
+  }
+
+  @container (min-width: 600px) {
+    #hero:not(.is-drawn) .hero-name { --cell: 6px; }
+  }
+
+  @container (min-width: 900px) {
+    #hero:not(.is-drawn) .hero-name { --cell: 7px; }
+  }
+}
+
+@keyframes hero-name-failsafe {
+  to {
+    color: var(--text);
+    background: none;
   }
 }
 
@@ -1243,6 +1305,29 @@ body::before,
   height: auto;
 }
 
+/* One atlas with the travel chart: its sea, its land, a thin graticule and the
+   oceans named in italic serif (C3). */
+.world-map-figure {
+  background: var(--map-bg);
+  border-radius: var(--r-md);
+}
+
+.world-map .wm-grid {
+  fill: none;
+  stroke: rgb(var(--text-rgb) / 0.08);
+  stroke-width: 0.5px;
+  vector-effect: non-scaling-stroke;
+}
+
+.world-map .wm-sea {
+  font-family: var(--font-prose);
+  font-style: italic;
+  font-size: 6px;
+  letter-spacing: 0.25em;
+  text-anchor: middle;
+  fill: rgb(var(--accent2-rgb) / 0.7);
+}
+
 .world-map .wm-land {
   /* Its own token, not a card hover state. The land used to borrow
      --bg-card-hov, which tied the map's legibility to an unrelated component
@@ -1280,21 +1365,6 @@ body::before,
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-}
-
-.wm-legend-swatch {
-  width: 0.9rem;
-  height: 0.9rem;
-  border-radius: var(--r-sm);
-  display: inline-block;
-}
-
-.wm-legend-lived {
-  background: var(--pin-lived);
-}
-
-.wm-legend-visited {
-  background: var(--pin-holiday);
 }
 
 .places-more {
@@ -1469,6 +1539,48 @@ body::before,
   stroke-dasharray: 12 7;
   stroke-linejoin: round;
   stroke-linecap: round;
+}
+
+/* The route draws itself with the scroll (C2): a solid twin of the line is its
+   mask, and each home fades in when the line reaches it (--at, 0-100, written
+   by the generator). Without scroll timelines or under reduced motion the mask
+   is simply whole, as before. */
+.sea-chart-reveal {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    .sea-chart-svg {
+      --route-run: 50svh;
+    }
+
+    .sea-chart-reveal {
+      stroke-dasharray: 100;
+      animation: route-draw linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 var(--route-run);
+    }
+
+    .sea-chart-home:not(:first-child) {
+      animation: route-draw-home linear both;
+      animation-timeline: scroll(root);
+      animation-range: calc(var(--at) * var(--route-run) / 100) calc(var(--at) * var(--route-run) / 100 + 6svh);
+    }
+  }
+}
+
+@keyframes route-draw {
+  from { stroke-dashoffset: 100; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes route-draw-home {
+  from { opacity: 0; }
 }
 
 /* Every mark names itself in a tooltip (its <title>). The hit ring is
@@ -1952,133 +2064,10 @@ body::before,
   font-size: 0.82rem;
 }
 
-.links-list {
-  list-style: none;
-  margin: 1.5rem 0 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 1rem;
-}
-
-/* Card footer: category badges above the hostname. */
-.link-card-foot {
-  margin-top: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 0.55rem;
-  padding-top: 0.35rem;
-}
-
-.link-card-cats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-}
-
-.link-card-cat {
-  font-family: var(--font-ui);
-  font-size: 0.7rem;
-  letter-spacing: var(--tracking-normal);
-  padding: 0.15rem 0.5rem;
-  border-radius: var(--r-sm);
-  color: var(--text-muted);
-  background: var(--bg);
-  border: 1px solid var(--border);
-}
-
-.link-card {
-  display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
-  height: 100%;
-  padding: 1.1rem 1.2rem;
-  border: 1px solid var(--border);
-  border-radius: var(--r-md);
-  background: var(--bg-card);
-  text-decoration: none;
-  color: var(--text);
-  transition: border-color var(--t-fast) var(--ease),
-              background var(--t-fast) var(--ease),
-              transform var(--t-fast) var(--ease);
-}
-
-.link-card:hover,
-.link-card:focus-visible {
-  border-color: var(--border-hov);
-  background: var(--bg-card-hov);
-  transform: translateY(-3px);
-}
-
-.link-card:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.link-card-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-}
-
-.link-card-name {
-  /* An <h2> — links.html repeats this card forty-eight times, and jumping
-     heading to heading is how a screen-reader user skims that list instead of
-     tabbing through forty-eight links. Same reasoning, and the same visual
-     contract, as .project-card__title: the rank carries meaning for assistive
-     tech and must carry none visually, so the UA heading margin goes and the
-     line-height stays whatever the card was already giving the span. */
-  margin: 0;
-  line-height: inherit;
-  font-family: var(--font-display);
-  font-size: 1.05rem;
-  font-weight: 700;
-}
-
-.link-card-arrow {
-  flex: none;
-  width: 1.05rem;
-  height: 1.05rem;
-  color: var(--text-faint);
-  transform: translate(-2px, 2px);
-  opacity: 0;
-  transition: opacity var(--t-fast) var(--ease),
-              transform var(--t-fast) var(--ease),
-              color var(--t-fast) var(--ease);
-}
-
-.link-card:hover .link-card-arrow,
-.link-card:focus-visible .link-card-arrow {
-  opacity: 1;
-  transform: translate(0, 0);
-  color: var(--accent);
-}
-
-.link-card-desc {
-  margin: 0;
-  color: var(--text-muted);
-  font-size: 0.9rem;
-  line-height: 1.5;
-}
-
-.link-card-host {
-  font-family: var(--font-ui);
-  color: var(--text-faint);
-  font-size: 0.74rem;
-  letter-spacing: var(--tracking-normal);
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .link-card,
-  .link-card-arrow,
   .link-chip,
   .project-chip {
     transition: none;
-  }
-  .link-card:hover,
-  .link-card:focus-visible {
-    transform: none;
   }
 }
 
@@ -2146,20 +2135,7 @@ body::before,
   background: var(--bg-card-hov);
 }
 
-/* inline-block, not block. `.stat-suffix` is the inline "+" that follows this
-   element in the markup, so a block here pushed it onto a line of its own and
-   the About stats read
-
-       30            15
-        +             +
-       PUBLICATIONS  YEARS EXP.
-
-   with the plus centred on an otherwise empty row. "Countries" carries no
-   suffix, so one of the three cards looked right and the other two looked like
-   a stray character rather than a style. inline-block puts number and suffix
-   back on one baseline ("30+") and drops 23px of phantom line height out of
-   every stat card. `.stat-label` is still display:block, so it keeps its own
-   line underneath. */
+/* `.stat-label` is display:block, so it keeps its own line under the number. */
 .stat-number {
   display: inline-block;
   font-family: var(--font-display);
@@ -2169,14 +2145,6 @@ body::before,
   letter-spacing: var(--tracking-display);
   line-height: 1;
   color: var(--accent);
-}
-
-.stat-suffix {
-  font-family: var(--font-display);
-  font-stretch: 62%;
-  font-weight: 800;
-  font-size: calc(var(--stat-size) * 0.64);
-  color: var(--accent2-text);
 }
 
 .stat-label {
@@ -2203,135 +2171,6 @@ body::before,
   margin-bottom: 1.5rem;
 }
 
-.research-card {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--r-md);
-  cursor: pointer;
-  transition: border-color var(--t-med),
-    background var(--t-med),
-    box-shadow var(--t-med);
-  position: relative;
-  min-height: 260px;
-}
-
-.research-card::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: radial-gradient(circle at 50% 0%, rgb(var(--accent-rgb) / 0.10) 0%, transparent 60%);
-  opacity: 0;
-  transition: opacity var(--t-med);
-  pointer-events: none;
-  z-index: 0;
-}
-
-.research-card:hover {
-  border-color: var(--border-hov);
-  background: var(--bg-card-hov);
-  box-shadow: var(--elev-3);
-}
-
-.research-card:hover::before {
-  opacity: 1;
-}
-
-/* ─── 11. Publications Section ──────────────────────────── */
-.publications-list {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--gap);
-  margin-bottom: 3rem;
-}
-
-.pub-item {
-  padding: 1.45rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.8rem;
-  align-items: start;
-  text-decoration: none;
-  color: inherit;
-  cursor: pointer;
-}
-
-/* Papers without a canonical link render as a non-interactive card. */
-.pub-item--nolink {
-  cursor: default;
-}
-
-.pub-year {
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: var(--accent-text);
-  padding-top: 0;
-}
-
-.pub-title {
-  /* An <h3>, so the UA's own margins and 1.17em size have to go — the rank is
-     there for screen-reader navigation, not to change how the card looks. */
-  margin: 0 0 0.45rem;
-  font-size: 0.98rem;
-  font-weight: 600;
-  color: var(--text);
-  line-height: 1.45;
-}
-
-.pub-meta {
-  font-size: 0.82rem;
-  color: var(--text-muted);
-  margin-bottom: 0.8rem;
-  line-height: 1.5;
-}
-
-.pub-venue {
-  font-style: italic;
-  color: var(--accent2-text);
-}
-
-.publications-cta {
-  text-align: center;
-}
-
-/* Full publications.html list — papers grouped under per-year headings.
-   The container stacks (heading, grid, heading, grid…); each year's papers
-   keep the same multi-column grid as the homepage set. */
-.publications-grouped {
-  display: block;
-}
-
-.pub-year-heading {
-  font-family: var(--font-display);
-  font-size: 1.35rem;
-  font-weight: 700;
-  color: var(--text-muted);
-  letter-spacing: var(--tracking-wide);
-  margin: 2.75rem 0 1.25rem;
-  padding-bottom: 0.55rem;
-  border-bottom: 1px solid var(--border);
-}
-
-.pub-year-heading:first-child {
-  margin-top: 0;
-}
-
-.pub-year-group {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--gap);
-}
-
-@media (max-width: 1080px) {
-  .publications-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .pub-year-group {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
 
 /* ─── Career timeline: the CV as an edit (#191) ─────────────
    Markup from scripts/lib/career-edit.mjs, baked into index.html. Every
@@ -2706,10 +2545,30 @@ a.edit-clip-body:focus-visible {
   color: var(--text-faint);
 }
 
-@media (max-width: 760px) {
+/* Narrower than the desktop, the edit is swiped sideways, so its length costs
+   nothing: long enough that a one-year clip has room for its name, on two
+   lines. At 900px most clips on a phone were a coloured stub. */
+@media (max-width: 1099.98px) {
   .edit {
     --label-w: 5.5rem;
-    min-width: 900px;
+    --clip-h: 3.4rem;
+    min-width: 2400px;
+  }
+
+  .edit-clip-title {
+    white-space: normal;
+    text-overflow: clip;
+    font-size: 0.7rem;
+    line-height: 1.15;
+  }
+
+  .edit-clip-meta {
+    white-space: normal;
+    line-height: 1.15;
+  }
+
+  .edit-clip-body {
+    padding-inline: 0.35rem;
   }
 
   .edit-hint {
@@ -2784,8 +2643,10 @@ a.edit-clip-body:focus-visible {
 @media (min-width: 1100px) and (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
     /* Full bleed: out of the container to the viewport's edges. */
+    /* 250vh of scrub plus a 35vh pause on the present before the page lets
+       go (the scrub ends 35vh before the pin does, below). */
     .edit-pin {
-      height: 300vh;
+      height: 285vh;
       margin-inline: calc(50% - 50vw);
       view-timeline: --edit-pin block;
     }
@@ -2863,19 +2724,20 @@ a.edit-clip-body:focus-visible {
       animation-timeline: --edit-pin;
       /* `contain` is exactly the stretch where the pin covers the viewport,
          i.e. while the stage is stuck: the scrub starts as it pins and ends
-         as it lets go. */
-      animation-range: contain 0% contain 100%;
+         as it lets go, less the pause on the present. */
+      animation-range: contain 0% contain calc(100% - 35vh);
     }
 
     /* A clip is ~100px tall here, so a name may take two lines instead of
-       ending in "…" — "Gaussian Splatting" in a one-year clip. */
+       ending in "…" — "Gaussian Splatting" in a one-year clip — and three
+       in the narrowest window, for "AI Production Studio". */
     .edit-clip-title {
       font-size: clamp(0.95rem, 1.15vw, 1.25rem);
       white-space: normal;
       text-overflow: clip;
       display: -webkit-box;
       -webkit-box-orient: vertical;
-      -webkit-line-clamp: 2;
+      -webkit-line-clamp: 3;
       line-height: 1.15;
     }
 
@@ -2885,9 +2747,12 @@ a.edit-clip-body:focus-visible {
       font-size: clamp(1rem, 1.3vw, 1.4rem);
     }
 
+    /* "Research Associate" in a one-year clip takes two lines, not "…". */
     .edit-clip-meta {
       margin-top: 0.2rem;
       font-size: clamp(0.85rem, 1vw, 1rem);
+      line-height: 1.15;
+      white-space: normal;
     }
 
     .edit-lane:is([data-lane='work'], [data-lane='study']) .edit-clip-years {
@@ -2945,12 +2810,12 @@ a.edit-clip-body:focus-visible {
 @media (min-width: 1100px) and (min-height: 600px) and (prefers-reduced-motion: no-preference) {
   .slide-pin--title {
     height: 150svh;
-    view-timeline: --slide block;
+    view-timeline: --slide block 0;
   }
 
   .slide-pin--about {
     height: 130svh;
-    view-timeline: --slide block;
+    view-timeline: --slide block 0;
   }
 
   .slide-stage {
@@ -3117,7 +2982,7 @@ a.edit-clip-body:focus-visible {
    --pan-run, the move itself. The incoming pin is pulled up by R + one
    screen (margin-top), so it starts exactly when the outgoing hold ends,
    and it is R + 1.5 screens tall: the move over its first R (R / (R + 50svh)
-   = 66.667% of its contain range at R = 100svh), then a half-screen hold.
+   = R of its contain range), then a short hold.
    One view timeline on the incoming pin drives both sides — shared across
    sections by timeline-scope on <main> — so they cannot drift apart. Each
    incoming stage is full bleed and opaque, so it covers the outgoing one's
@@ -3135,7 +3000,7 @@ a.edit-clip-body:focus-visible {
 @media (min-width: 1100px) and (min-height: 600px) and (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) and (timeline-scope: --x) {
     main {
-      --pan-run: 100svh;
+      --pan-run: 50svh;
       timeline-scope: --pan-career, --pan-work, --pan-contact;
     }
 
@@ -3150,6 +3015,17 @@ a.edit-clip-body:focus-visible {
       padding-bottom: 0;
     }
 
+    /* A5: nothing between the end of the timeline and the "Selected work"
+       card. The section padding (112px each side) read as a grey band and then
+       a dead stretch of scroll. */
+    #career {
+      padding-bottom: 0;
+    }
+
+    #projects {
+      padding-top: 0;
+    }
+
     /* Sections a pin is pulled up into: no top padding, and their own block
        formatting context, so the negative margin moves the pin rather than
        collapsing through to the section. */
@@ -3161,6 +3037,11 @@ a.edit-clip-body:focus-visible {
       scroll-margin-top: calc(75svh - var(--nav-h));
     }
 
+    /* Half-way into its 20svh hold: move end + 10svh. */
+    #career {
+      scroll-margin-top: calc(90svh - var(--nav-h));
+    }
+
     #places {
       padding-top: 0;
       scroll-margin-top: calc(-10svh - var(--nav-h));
@@ -3168,20 +3049,23 @@ a.edit-clip-body:focus-visible {
 
     /* ── The outgoing sides: a hold, then the move. */
     .slide-pin--about {
+      height: calc(115svh + var(--pan-run));
+    }
+
+    #projects .slide-pin--title {
+      height: calc(120svh + var(--pan-run));
+    }
+
+    .pan-pin--places {
       height: calc(130svh + var(--pan-run));
     }
 
-    #projects .slide-pin--title,
-    .pan-pin--places {
-      height: calc(150svh + var(--pan-run));
-    }
-
     .slide-pin--about .slide-progress {
-      animation-range: contain 0% contain 30svh;
+      animation-range: contain 0% contain 15svh;
     }
 
     #projects .slide-pin--title .slide-progress {
-      animation-range: contain 0% contain 50svh;
+      animation-range: contain 0% contain 20svh;
     }
 
     /* z-index 1: the incoming section is later in the tree and positioned,
@@ -3194,7 +3078,7 @@ a.edit-clip-body:focus-visible {
     .pan-pin--places .pan-stage {
       z-index: 1;
       animation: pan-out linear both;
-      animation-range: contain 0% contain 66.667%;
+      animation-range: contain 0% contain var(--pan-run);
     }
 
     .slide-pin--about .slide-stage {
@@ -3215,6 +3099,11 @@ a.edit-clip-body:focus-visible {
     .pan-pin--contact {
       height: calc(var(--pan-run) + 150svh);
       margin-top: calc(-1 * (var(--pan-run) + 100svh));
+    }
+
+    /* The title card holds for 20svh once it has arrived (A5), not 50. */
+    #career .slide-pin--title {
+      height: calc(var(--pan-run) + 120svh);
     }
 
     /* Inset 0, not the html scroll-padding (the navbar): 0% is the pin's top
@@ -3243,7 +3132,7 @@ a.edit-clip-body:focus-visible {
     .pan-pin--contact .pan-stage {
       z-index: 2;
       animation: pan-in linear both;
-      animation-range: contain 0% contain 66.667%;
+      animation-range: contain 0% contain var(--pan-run);
     }
 
     /* Full bleed out of the container, content still on the page's one left
@@ -3269,9 +3158,16 @@ a.edit-clip-body:focus-visible {
       animation-timeline: --pan-work;
     }
 
+    /* The sign-off follows straight on: the section's own bottom padding
+       and the empty half under the centred cards made a tall dead band. */
+    #contact {
+      padding-bottom: 2rem;
+    }
+
     .pan-pin--contact .pan-stage {
       background: var(--bg-alt);
       justify-content: center;
+      padding-top: calc(var(--nav-h) + 8svh);
       animation-timeline: --pan-contact;
     }
 
@@ -3397,13 +3293,7 @@ a.edit-clip-body:focus-visible {
 .projects-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  /* Cards size to their own content instead of stretching to the tallest in
-     the row. A grid row is as tall as its tallest item, and the descriptions
-     vary a lot: on projects.html the Gaussian-splatting card runs to eleven
-     lines and left the MNIST card beside it with ~170px of empty card below
-     its text. Clamping the descriptions was the alternative, but truncating
-     the one thing that explains a project to save a gap is the wrong trade —
-     let the cards differ in height instead. */
+  /* Each card is as tall as its text; js/masonry.js closes the gaps. */
   align-items: start;
   gap: var(--gap);
   margin-bottom: 2rem;
@@ -3649,13 +3539,9 @@ a.edit-clip-body:focus-visible {
   margin: 0;
   /* The card shows the project's `summary` (one to three sentences, of
      deliberately different lengths so projects.html's masonry has heights to
-     stagger); the full description is the detail page's. The clamp is only a
-     safety net for a summary that runs long; the full text stays in the DOM. */
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 5;
-  line-clamp: 5;
-  overflow: hidden;
+     stagger); the full description is the detail page's. Never clamped: a
+     sentence cut off reads as a fault. A long summary is shortened in the
+     data (test/e2e/content.e2e.mjs holds five lines on a desktop). */
 }
 
 .projects-coming-soon {
@@ -3671,59 +3557,46 @@ a.edit-clip-body:focus-visible {
   padding-top: calc(var(--nav-h) + 2rem);
 }
 
-/* Hero banner at the top of each project detail page.
-   The image URL is set inline on the element via --project-hero-img. */
+/* The title block at the top of each project detail page: back link, year,
+   title and tags. The picture is the viewer under it (css/project.css). */
 .project-hero {
   position: relative;
-  min-height: 320px;
-  padding: calc(var(--nav-h) + 3rem) var(--gap) 3rem;
-  background-image: var(--project-hero-img);
-  background-size: cover;
-  /* A page whose photo's subject is off centre sets its own (the MPI hero:
-     the dragon's head is at the left end). */
-  background-position: var(--project-hero-pos, center);
-  isolation: isolate;
-  overflow: hidden;
+  /* No side padding: the inner column brings the article's own. */
+  padding: calc(var(--nav-h) + 2.5rem) 0 0;
 }
 
-/* Eleven project heroes are photographs. Two were architecture diagrams used as
-   wallpaper, and a diagram does not survive that treatment: behind the 65–95%
-   scrim below, the RAG hero came out as grey wash with cyan label text bleeding
-   through and colliding with the nav — legible enough to read as a mistake,
-   not legible enough to be information.
-
-   So they are used as a *stencil* instead of as pixels. Their opaque
-   background rect is gone, the artwork is painted with var(--accent) through
-   mask-image, and what is left is a faint accent-toned texture that follows the
-   palette and the light/dark toggle for free. The real diagram lives inline in
-   the article, at full size, where it can actually be read. */
-.project-hero--diagram {
-  background-image: none;
+.project-hero--compact {
+  /* A title strip, not a poster: the MNIST page wants its drawing canvas on
+     the first screen of a 1280x720 window (A4). */
+  min-height: 0;
+  padding: calc(var(--nav-h) + 0.75rem) 0 1rem;
 }
 
-.project-hero--diagram::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -2;
-  background: var(--accent);
-  opacity: 0.14;
-  mask-image: var(--project-hero-img);
-  mask-size: cover;
-  mask-position: center;
-  mask-repeat: no-repeat;
-  pointer-events: none;
+.project-hero.project-hero--compact .project-hero__inner {
+  gap: 0.25rem;
 }
 
-.project-hero__overlay {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(to bottom,
-      rgb(var(--bg-rgb) / 0.65) 0%,
-      rgb(var(--bg-rgb) / 0.85) 70%,
-      rgb(var(--bg-rgb) / 0.95) 100%);
-  z-index: -1;
-  pointer-events: none;
+.project-hero.project-hero--compact .post-back-row {
+  margin: 0;
+}
+
+.project-hero.project-hero--compact .project-detail__title {
+  font-size: clamp(1.5rem, 3.2vw, 2.25rem);
+  line-height: 1.1;
+}
+
+/* The article under a compact hero starts close to it, and the lab sits right
+   under the lead: tighter than prose, because the widget is the point. */
+.project-hero.project-hero--compact + .post {
+  padding-top: 1.25rem;
+}
+
+.project-hero.project-hero--compact + .post .post-lead {
+  margin-bottom: 0;
+}
+
+.project-hero.project-hero--compact + .post .mnist-lab {
+  margin-top: 1rem;
 }
 
 .project-hero__inner {
@@ -3930,13 +3803,29 @@ a.edit-clip-body:focus-visible {
 .cyl-caption {
   display: grid;
   min-width: min(14rem, 50vw);
+  max-width: min(44rem, 100%);
   text-align: center;
 }
 
 .cyl-title {
-  font-weight: 600;
-  font-size: 1.05rem;
+  font-family: var(--font-display);
+  font-stretch: 62%;
+  font-weight: 800;
+  font-size: clamp(1.6rem, 3.2vw, 2.4rem);
+  line-height: 1.05;
   text-wrap: balance;
+}
+
+/* The summary's first sentence, whole. The lines it may need are reserved, so
+   the card above does not change size from one project to the next. */
+.cyl-sum {
+  margin-top: 0.25rem;
+  line-height: 1.5;
+  min-height: 2lh;
+  text-wrap: balance;
+  color: var(--text-muted);
+  font-family: var(--font-prose);
+  font-size: 0.95rem;
 }
 
 .cyl-meta {
@@ -4020,6 +3909,34 @@ a.edit-clip-body:focus-visible {
   border-color: var(--text-muted);
 }
 
+/* On a phone the arrows stand beside the count, not beside the text: between
+   them the summary had half the screen. */
+@media (max-width: 700px) {
+  .cyl-bar {
+    position: relative;
+    display: block;
+  }
+
+  .cyl-caption {
+    margin-inline: auto;
+  }
+
+  .cyl-sum {
+    min-height: 4lh;
+  }
+
+  .cyl-btn {
+    position: absolute;
+    top: 0;
+    left: var(--gutter);
+  }
+
+  .cyl-btn:last-child {
+    left: auto;
+    right: var(--gutter);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .project-card,
   .project-card__thumb img,
@@ -4029,14 +3946,7 @@ a.edit-clip-body:focus-visible {
 }
 
 /* ─── 14. Contact Section ───────────────────────────────── */
-/* On the section's left edge, like every other section: it used to be a
-   centred 760px column under a left-aligned "Let's talk", the one place on
-   the page where the text changed axis. Size comes from the body, like every
-   other section intro — see the note on .section-subtitle. */
-.contact-wrap {
-  max-width: 880px;
-}
-
+/* On the section's left edge and as wide as every other section. */
 .contact-lead {
   color: var(--text-muted);
   margin-bottom: 2.5rem;
@@ -4794,23 +4704,9 @@ a.edit-clip-body:focus-visible {
 }
 
 /* ─── Navbar: burger below 1024px ─────────────────────────────────────────
-   1024, not the 680 the rest of the phone layout uses, and the two are
-   deliberately different numbers now: this one is set by how wide the navbar's
-   own content is, and nothing else on the page shares that constraint.
-
-   The bar holds a logo, three palette dots, a theme toggle, EIGHT links and
-   the ⌘K chip. That content cannot shrink — .nav-inner is a
-   `justify-content: space-between` flex row with no wrap, so below its content
-   width the items simply overflow to the right.
-
-   This number is measured, not chosen, and it moved once already. At seven
-   links the last width that still fit was ~835px and the burger arrived at
-   900. Adding "Publications" — the eighth link, and the longest word in the
-   bar — pushed the limit to 990px: at 940 the ⌘K chip hung past the right
-   edge, and at 901 "Contact" went with it. Same failure as the one described
-   below, re-created by adding one <li>, which is exactly why the threshold is
-   written down here rather than left as a round number someone trusts.
-   1024 leaves ~35px of headroom over the measured 990.
+   Not the 680 of the phone layout: this one is the width of the bar's own
+   content (logo, eight links, the ⌘K chip), which cannot shrink. Measured:
+   it needs 990px, and below that "Contact" and the chip leave the viewport.
 
    If you add a ninth link, re-measure. The check is a Playwright sweep asking
    each navbar element whether its own right edge is past the viewport — see
@@ -4871,16 +4767,6 @@ a.edit-clip-body:focus-visible {
 }
 
 @media (max-width: 680px) {
-  .pub-item {
-    padding: 1.2rem;
-  }
-
-  .pub-year {
-    font-size: 0.8rem;
-  }
-}
-
-@media (max-width: 680px) {
 
   .about-photo-col .photo-card {
     max-width: 260px;
@@ -4888,11 +4774,6 @@ a.edit-clip-body:focus-visible {
 }
 
 @media (max-width: 480px) {
-  .publications-list,
-  .pub-year-group {
-    grid-template-columns: 1fr;
-  }
-
   .btn {
     width: 100%;
     justify-content: center;
@@ -5172,6 +5053,34 @@ a.edit-clip-body:focus-visible {
    in the same serif they read as one text, so the lead becomes a note —
    UI face, smaller, muted, on an accent rule — and the update takes the
    prose at full colour and a size up. */
+#now-content {
+  max-width: none;
+  width: min(100% - 2 * var(--gutter), var(--container));
+  padding-inline: 0;
+}
+
+#now-content .post-title {
+  font-size: clamp(2.75rem, 7.5vw, 7rem);
+  line-height: 0.95;
+  margin-bottom: 1.5rem;
+}
+
+/* On a desktop the title, the date and the standing note stay on the left
+   while the update is read on the right. */
+@media (min-width: 1000px) {
+  #now-content {
+    display: grid;
+    grid-template-columns: minmax(0, 20rem) minmax(0, 44rem);
+    column-gap: clamp(3rem, 7vw, 7rem);
+    align-items: start;
+  }
+
+  #now-content .now-side {
+    position: sticky;
+    top: calc(var(--nav-h) + 2rem);
+  }
+}
+
 #now-content .post-lead {
   font-family: var(--font-ui);
   font-size: 0.95rem;
@@ -5182,7 +5091,7 @@ a.edit-clip-body:focus-visible {
   margin-bottom: 2.25rem;
 }
 
-#now-content .post-lead ~ p {
+#now-content .now-update p {
   color: var(--text);
   font-size: 1.1rem;
   line-height: 1.7;
@@ -5223,7 +5132,7 @@ a.edit-clip-body:focus-visible {
   margin-bottom: 0.35rem;
 }
 
-.post a {
+.post a:not(.cv-back-link) {
   color: var(--accent2-text);
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -5423,7 +5332,7 @@ a.edit-clip-body:focus-visible {
    it is a picture, not a paragraph. 96vw rather than 100vw so a classic
    scrollbar cannot push it past the viewport. */
 .post figure.figure-plate {
-  width: min(96vw, 1020px);
+  width: min(100vw - 2 * clamp(1.25rem, 5vw, 2rem), 1020px);
   margin: 2rem 50%;
   transform: translateX(-50%);
 }
@@ -5476,23 +5385,8 @@ a.edit-clip-body:focus-visible {
 }
 
 /* ─── Inline architecture diagrams ──────────────────────────
-   These are authored SVGs, and they used to ship as <img src="…svg">. An
-   external SVG is its own document: it cannot see this page's custom
-   properties, so its colours had to be baked in — and they were, three times
-   over, in three different palettes that had all since been replaced. The RAG
-   pair carried an indigo/cyan scheme on #080c14, brand-stadium a crimson one.
-   In light mode they were near-black rectangles dropped into a cream page; in
-   dark mode they were *cold* blue-black on a warm brown one, in accents the
-   site's ramp never uses. Either way they read as screenshots pasted in from
-   somewhere else.
-
-   Inlined into the page, `fill="var(--accent)"` resolves like any other
-   declaration, so the artwork follows the palette AND the light/dark toggle
-   with no regeneration step — the same reason the homepage world map is inline
-   rather than a file. That is also why there is no generator here: once the
-   colours are variables there is nothing left to generate.
-
-   They also asked for Inter and Segoe UI, neither of which this site loads. */
+   Inline so that var(--accent) and the page's fonts reach them: an <img> is
+   its own document and sees neither. */
 .post figure .diagram {
   max-width: 100%;
   height: auto;
@@ -5507,7 +5401,8 @@ a.edit-clip-body:focus-visible {
    canvases are painted by js/mnist-lab.js; everything here is layout and the
    one thing CSS must own, the stroke colour of the drawing surface. */
 .mnist-lab {
-  width: min(96vw, 1020px);
+  /* The column's gutter on a phone, wider than the column on a desktop. */
+  width: min(100vw - 2 * clamp(1.25rem, 5vw, 2rem), 1020px);
   margin: 2.5rem 50% 2.5rem;
   transform: translateX(-50%);
 }
@@ -5764,6 +5659,18 @@ a.edit-clip-body:focus-visible {
   }
 }
 
+/* A short desktop window (a laptop with browser chrome): shrink the drawing
+   surface so it is still fully on the first screen (A4). */
+@media (min-width: 761px) and (max-height: 800px) {
+  .mnist-lab__stage {
+    grid-template-columns: 250px minmax(0, 520px);
+  }
+
+  .project-hero.project-hero--compact + .post .mnist-lab__heading {
+    margin-bottom: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
 
   .mnist-bar__fill,
@@ -6002,15 +5909,98 @@ a.edit-clip-body:focus-visible {
     border: 1px solid var(--border);
     border-radius: var(--r-sm);
     padding: 0.1em 0.45em;
-    margin-left: 0.5rem;
+    margin-left: 1.25rem;
+    position: relative;
     cursor: pointer;
     transition: border-color var(--t-fast), color var(--t-fast);
+  }
+
+  /* Hairline divider: the chip is a tool, not a ninth link. */
+  .cmd-trigger-hint::before {
+    content: '';
+    position: absolute;
+    left: -0.75rem;
+    top: 50%;
+    height: 1.25rem;
+    border-left: 1px solid var(--border);
+    transform: translateY(-50%);
   }
 
   .cmd-trigger-hint:hover {
     border-color: var(--accent);
     color: var(--text-muted);
   }
+}
+
+/* ─── End of transmission (D4) ────────────────────────────
+   After Contact, a short full-bleed band: the test card. Where motion is
+   allowed and scroll timelines exist it switches on as it rises into view —
+   a bright line that opens into the bars — and that is all: no pin, no extra
+   screen (the first version held 1.9 screens and was judged long and ugly).
+   Seven palette tokens, no hex; the footer follows. */
+.signoff-stage {
+  position: relative;
+  height: clamp(240px, 40svh, 420px);
+  overflow: hidden;
+  background: var(--bg);
+  transform-origin: 50% 50%;
+}
+
+.signoff-pattern {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, var(--text) 0 14.286%, var(--accent) 0 28.571%, var(--accent2) 0 42.857%, var(--pin-lived) 0 57.143%, var(--pin-holiday) 0 71.429%, var(--pin-current) 0 85.714%, var(--pin-worktrip) 0) 0 0 / 100% 72% no-repeat,
+    linear-gradient(90deg, var(--pin-worktrip) 0 14.286%, var(--bg) 0 28.571%, var(--pin-holiday) 0 42.857%, var(--bg) 0 57.143%, var(--accent2) 0 71.429%, var(--bg) 0 85.714%, var(--text) 0) 0 80% / 100% 9% no-repeat;
+}
+
+.signoff-slate {
+  position: absolute;
+  left: 50%;
+  top: 36%;
+  translate: -50% -50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0.7em 1.4em;
+  background: var(--bg);
+  border-radius: var(--r-sm);
+  text-align: center;
+}
+
+.signoff-title {
+  font-family: var(--font-display);
+  font-stretch: 62%;
+  font-weight: 800;
+  font-size: clamp(1.75rem, 4vw, 3rem);
+  line-height: 1;
+  color: var(--text);
+}
+
+.signoff-sub {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .signoff-stage {
+      animation: signoff-on linear both;
+      animation-timeline: view();
+      animation-range: entry 10% entry 100%;
+    }
+  }
+}
+
+/* A CRT switching on: a bright line, then the picture opens out of it. */
+@keyframes signoff-on {
+  0% { scale: 1 0.01; filter: brightness(3); }
+  45% { scale: 1 0.04; filter: brightness(2.2); }
+  80% { scale: 1 1; filter: brightness(1.3); }
+  100% { scale: 1 1; filter: none; }
 }
 
 /* ─── Back to Top Button ─────────────────────────────────── */
@@ -6136,6 +6126,10 @@ a.edit-clip-body:focus-visible {
    lived/visited distinction is the clearest case — two fills that become one
    colour — so it falls back to a stroke pattern rather than pretending. */
 @media (forced-colors: active) {
+  .hero-snow {
+    display: none;
+  }
+
   /* Focus rings are drawn in an accent that no longer exists here. */
   a:focus-visible,
   button:focus-visible,
@@ -6161,11 +6155,11 @@ a.edit-clip-body:focus-visible {
     stroke-width: 0.6px;
   }
 
-  .wm-legend-lived {
+  .world-map-legend .sea-chart-key-mark--home {
     background: Highlight;
   }
 
-  .wm-legend-visited {
+  .world-map-legend .sea-chart-key-mark--holiday {
     background: Canvas;
     border: 1px solid CanvasText;
   }
@@ -6187,6 +6181,10 @@ a.edit-clip-body:focus-visible {
 }
 
 @media print {
+  .hero-snow {
+    display: none !important;
+  }
+
   .scroll-hint { display: none; }
   /* Repoint the palette itself rather than chasing individual selectors: every
      rule already reads var(--text) / var(--bg-card) / …, so one override sheet

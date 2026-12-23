@@ -40,13 +40,15 @@ test('buildWorldMapSvg draws a base silhouette plus tagged highlight paths', () 
 test('buildWorldMapSvg emits silhouette + one path per highlighted country', () => {
   const svg = buildWorldMapSvg(topo, { lived: ['Germany'], visited: ['France', 'Spain'] });
   const pathCount = (svg.match(/<path /g) || []).length;
-  // 1 silhouette + 3 highlighted countries.
-  assert.equal(pathCount, 4);
+  // 1 graticule + 1 silhouette + 3 highlighted countries.
+  assert.equal(pathCount, 5);
+  assert.match(svg, /<path class="wm-grid"/);
+  assert.match(svg, /<text class="wm-sea"[^>]*>Atlantic Ocean<\/text>/);
 });
 
 test('buildWorldMapSvg with no highlights still renders the silhouette', () => {
   const svg = buildWorldMapSvg(topo, { lived: [], visited: [] });
-  assert.equal((svg.match(/<path /g) || []).length, 1);
+  assert.equal((svg.match(/<path /g) || []).length, 2); // graticule + silhouette
   assert.match(svg, /class="wm-land"/);
 });
 

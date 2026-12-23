@@ -227,9 +227,13 @@ Edited directly; the shape and its rules are documented in the file's own header
   least two projects.
 - `summary` (1–3 sentences, the card's text — vary the lengths) and `description` (the fuller
   paragraph: meta description, feed, `llms.txt`) are both required.
-- `bg` feeds the detail-page hero and `og:image`; the card picture is a generated thumbnail
+- `bg` feeds the detail page's picture and `og:image`; the card picture is a generated thumbnail
   (`generate-thumbs` → `public/img/thumbs/`). `thumbCrop` anchors the crop, `thumb` supplies an
   image for entries with no `bg`, `short` is the timeline clip name.
+- `opening`: how the detail page starts. `wide` (a photograph, edge to edge), `rail` (a picture with
+  the slate beside the text), `sheet` (a drawing, whole) or `slate` (no picture).
+  Required unless `viewer: false`.
+- `client`, `role`, `team`, `stack`, `outcome`: optional lines of the slate, at most 140 characters.
 - An off-site entry (`url` outside `projects/`, `lang: 'es'`) omits `bg`.
 - Newest first. Add a page with `npm run new-project -- file.md` (see [`project-template.md`](project-template.md)).
 

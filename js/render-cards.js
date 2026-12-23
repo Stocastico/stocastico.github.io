@@ -19,7 +19,7 @@ import { tagSlugsFor } from './project-tags.js';
    and projects.html. Only the exception is marked — a personal project carries
    a badge, a work project none, since thirteen "work" labels would say nothing.
    (The homepage used to be work only, three cards at random. It is every
-   project now, newest first, so nothing is filtered by kind any more.)
+   project now, so nothing is filtered by kind any more.)
 
    The field is REQUIRED and deliberately has no default: the badge is how a
    reader tells the two apart, and a default would make a forgotten `kind`
@@ -27,8 +27,18 @@ import { tagSlugsFor } from './project-tags.js';
    error instead. */
 export const PROJECT_KINDS = ['work', 'personal'];
 
-/* What the homepage carousel draws, one item per project, in the data order
-   (newest first). Pure and shared with the build-time test so the carousel and
+/* The project the homepage opens on: what the owner does now, with a picture
+   that says so without words. The rest follow in the data order (newest
+   first), as they do on projects.html, where nothing leads. */
+export const LEAD_PROJECT = 'gaussian-nerf';
+
+export function carouselOrder(projects) {
+  const all = projects || [];
+  return [...all.filter((p) => p && p.id === LEAD_PROJECT), ...all.filter((p) => !p || p.id !== LEAD_PROJECT)];
+}
+
+/* What the homepage carousel draws, one item per project, in carouselOrder().
+   Pure and shared with the build-time test so the carousel and
    its no-JS fallback cannot disagree about which projects exist.
 
    `url` is made root-absolute: the carousel's link is built in JS on a page
@@ -37,13 +47,14 @@ export const PROJECT_KINDS = ['work', 'personal'];
    is left out here; the build refuses such an entry elsewhere (every project
    has a thumbnail, test/project-thumbs.test.mjs). */
 export function carouselItems(projects) {
-  return (projects || [])
+  return carouselOrder(projects)
     .filter((p) => p && thumbUrl(p))
     .map((p) => ({
       id: p.id,
       title: p.title,
       year: String(p.year || ''),
       kind: p.kind,
+      summary: String(p.summary || ''),
       url: '/' + String(p.url).replace(/^\//, ''),
       img: thumbUrl(p),
     }));
@@ -167,11 +178,11 @@ export function publicationItemHtml(pub, i = 0, { hideYear = false } = {}) {
       '<span class="pub-venue">' + escapeHtml(pub.venue) + '</span>' +
     '</div>';
   if (pub.url) {
-    return '<a href="' + escapeHtml(pub.url) + '" target="_blank" rel="noopener" class="pub-item research-card" role="listitem" data-animate data-delay="' + (i * 70) + '" aria-label="Open paper: ' + escapeHtml(pub.title) + '">' +
+    return '<a href="' + escapeHtml(pub.url) + '" target="_blank" rel="noopener" class="pub-item" role="listitem" data-animate data-delay="' + (i * 70) + '" aria-label="Open paper: ' + escapeHtml(pub.title) + '">' +
       inner +
     '</a>';
   }
-  return '<div class="pub-item pub-item--nolink research-card" role="listitem" data-animate data-delay="' + (i * 70) + '">' +
+  return '<div class="pub-item pub-item--nolink" role="listitem" data-animate data-delay="' + (i * 70) + '">' +
     inner +
   '</div>';
 }
@@ -190,14 +201,15 @@ export function publicationsListLines(publications, { grouped = false } = {}) {
   let i = 0;
   for (const pub of publications) {
     if (pub.year !== year) {
-      if (year !== null) lines.push('</div>');
+      if (year !== null) lines.push('</div>', '</section>');
       year = pub.year;
-      lines.push('<h2 class="pub-year-heading">' + escapeHtml(year) + '</h2>');
+      lines.push('<section class="pub-year-block">');
+      lines.push('<h2 class="pub-year-heading" id="papers-' + escapeHtml(year) + '">' + escapeHtml(year) + '</h2>');
       lines.push('<div class="pub-year-group" role="list" aria-label="Publications from ' + escapeHtml(year) + '">');
     }
     lines.push(publicationItemHtml(pub, i, { hideYear: true }));
     i += 1;
   }
-  if (year !== null) lines.push('</div>');
+  if (year !== null) lines.push('</div>', '</section>');
   return lines;
 }

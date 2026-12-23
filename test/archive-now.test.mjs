@@ -46,7 +46,7 @@ test('extractNowBody drops chrome and the lead, keeps the prose', () => {
   const page = '<main id="now-content" class="post">'
     + '<p class="post-back-row"><a href="index.html" class="cv-back-link">&larr; Back to home</a></p>'
     + '<p class="post-meta">Last updated 17 August 2026 &middot; X</p><h1 class="post-title">Now</h1>'
-    + '<div class="post-lead">A snapshot.</div>\n    <p>\n      First paragraph.\n    </p>\n  </main>';
+    + '<div class="post-lead">A snapshot.</div>\n    <div class="now-update">\n    <p>\n      First paragraph.\n    </p>\n    </div>\n  </main>';
   const body = extractNowBody(page);
   assert.match(body, /<p>\s*First paragraph/);
   assert.doesNotMatch(body, /post-lead|Back to home|post-title|snapshot/i);

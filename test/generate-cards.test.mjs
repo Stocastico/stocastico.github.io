@@ -37,8 +37,8 @@ const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
    overstates" check would have happily passed the hand-typed "15+" this
    replaced, which was three years light. One year is the largest gap that can
    open without anyone touching the repository. */
-const YEARS_STAT = /(<span class="stat-number" data-count=")\d+(">)\d+(<\/span><span class="stat-suffix">\+<\/span><span class="stat-label">Years Exp\.)/;
-const blankYears = (html) => html.replace(YEARS_STAT, '$1N$2N$3');
+const YEARS_STAT = /(<span class="stat-number">)\d+(<\/span><span class="stat-label">Years Exp\.)/;
+const blankYears = (html) => html.replace(YEARS_STAT, '$1N$2');
 
 test('generate-cards: committed HTML is in sync with the data (no drift)', () => {
   const rendered = renderAll();
@@ -51,7 +51,7 @@ test('generate-cards: committed HTML is in sync with the data (no drift)', () =>
 test('generate-cards: the About stats match the data they are drawn from', () => {
   const html = read('index.html');
   const num = (label) => {
-    const m = new RegExp(`data-count="(\\d+)"[^<]*>\\d+</span>(?:<span class="stat-suffix">[^<]*</span>)?<span class="stat-label">${label}`).exec(html);
+    const m = new RegExp(`<span class="stat-number">(\\d+)</span><span class="stat-label">${label}`).exec(html);
     assert.ok(m, `index.html has no "${label}" stat — run \`npm run generate-cards\``);
     return Number(m[1]);
   };
@@ -258,7 +258,7 @@ test('travel.html ships every UNESCO site statically', () => {
    it; it renders at ~139 chars and always will. Lowering the global floor to
    fit it would have quietly halved the protection on the six list blocks,
    which is the opposite of what this test is for. */
-const MIN_BLOCK_CHARS = { 'generated:unesco-total': 60 };
+const MIN_BLOCK_CHARS = { 'generated:unesco-total': 60, 'generated:project-viewer': 150 /* a slate alone */ };
 
 test('no page ships an empty generated block', () => {
   for (const [rel, blocks] of Object.entries(TARGETS)) {

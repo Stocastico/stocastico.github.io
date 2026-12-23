@@ -88,6 +88,7 @@
   }
 </script>
 <!-- /generated:project-jsonld -->
+  <link rel="stylesheet" href="../css/project.css" />
 </head>
 <body>
   <div class="reading-progress" id="reading-progress" aria-hidden="true"></div>
@@ -126,20 +127,18 @@
     </div>
   </nav>
 
-  <!-- Project hero banner (semi-transparent image + title overlay) -->
+  <!-- Project title block -->
   <!-- .webp, like every other project hero. This one was the odd page out: a
        133 KB PNG behind the title where the identical 41 KB WebP sat beside it
        in img/projects/. A CSS background has no <picture> fallback logic, so
        every visitor paid the difference. The .png stays in the repo because
        og:image still points at it — social scrapers are the one audience that
        genuinely still prefers PNG. -->
-  <header class="project-hero" style="--project-hero-img: url('../img/projects/ARound_the_world_2.webp');" aria-label="ARoundTheWorld: Collaborative AR for Education">
-    <div class="project-hero__overlay" aria-hidden="true"></div>
+  <header class="project-hero" aria-label="ARoundTheWorld: Collaborative AR for Education">
     <div class="project-hero__inner">
       <p class="post-back-row">
         <a href="../projects.html" class="cv-back-link">&larr; All projects</a>
       </p>
-      <p class="project-detail__year">2024</p>
       <h1 class="project-detail__title">ARoundTheWorld: Collaborative AR for Education</h1>
       <div class="project-detail__tags">
         <span class="project-tag">AR &amp; 3D</span>
@@ -149,6 +148,16 @@
   </header>
 
   <main id="project-content" class="post">
+    <!-- generated:project-viewer -->
+    <dl class="project-ciak project-ciak--sheet">
+      <div><dt>Role</dt><dd>Researcher, Vicomtech</dd></div>
+      <div><dt>Year</dt><dd>2024</dd></div>
+    </dl>
+    <figure class="project-viewer project-viewer--sheet">
+      <img src="/img/projects/ARound_the_world_2.webp" alt="" width="685" height="412" decoding="async">
+    </figure>
+    <!-- /generated:project-viewer -->
+
     <div class="post-lead">ARoundTheWorld is a multiplatform collaborative AR geography application built on the cleAR architecture. It was evaluated with 44 students across three schools and represents the final paper of my PhD, validating that the architecture can produce applications that integrate seamlessly into existing school curricula.</div>
 
     <p>
@@ -235,6 +244,19 @@ If there is one thing I took from this work, it is that the bottleneck for AR in
       <div class="project-links">
         <a href="https://link.springer.com/article/10.1007/s10055-024-00952-x" target="_blank" rel="noopener">Paper</a>
       </div>
+
+    <!-- generated:project-nav -->
+    <nav class="project-nav" aria-label="More projects">
+      <a class="project-nav__link project-nav__link--prev" href="/projects/brand-stadium.html" rel="prev">
+        <img src="/img/thumbs/brand-stadium.webp" alt="" width="160" height="90" loading="lazy" decoding="async">
+        <span class="project-nav__text"><span class="project-nav__dir">&larr; Previous</span><span class="project-nav__title">Brand recognition in football matches</span></span>
+      </a>
+      <a class="project-nav__link project-nav__link--next" href="/projects/clear-architecture.html" rel="next">
+        <img src="/img/thumbs/clear-architecture.webp" alt="" width="160" height="90" loading="lazy" decoding="async">
+        <span class="project-nav__text"><span class="project-nav__dir">Next &rarr;</span><span class="project-nav__title">cleAR: Interoperable Architecture for Multi-User AR</span></span>
+      </a>
+    </nav>
+    <!-- /generated:project-nav -->
   </main>
 
   <footer class="site-footer">

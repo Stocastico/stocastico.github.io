@@ -31,6 +31,7 @@ const RUNTIME_VARS = new Set([
   '--track-rows',
   '--edit-rows',
   '--now-at',           //   and where the present is on it
+  '--at', '--route-run', // the travel chart: a home's place on the route (generator) and the scroll that draws it
   '--years', '--cyl-h', '--cyl-hint-y', '--project-hero-pos',            //   the ruler's span in years: one gridline each
 ]);
 
@@ -148,7 +149,6 @@ test('css: the [data-animate] hidden state is gated on scripting being enabled',
      including the server-rendered cards that exist precisely for them. */
   const hidingRules = [
     /\[data-animate\]\s*{[^}]*opacity:\s*0/,
-    /\.research-card\[data-animate\]:not\(\.visible\)\s*{[^}]*opacity:\s*0/,
   ];
 
   /* Collect the @media (scripting: enabled) blocks and check each hiding rule
@@ -247,7 +247,7 @@ test('every page with an inline diagram actually inlines it', () => {
   assert.ok(names.length >= 7, `only ${names.length} diagram source(s) found`);
 
   const alt = names.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
-  const asImg = new RegExp(`<img[^>]+src="[^"]*\\/(${alt})\\.(svg|webp|png)"`, 'g');
+  const asImg = new RegExp(`<img[^>]+src="(?!\\/img\\/thumbs\\/)[^"]*\\/(${alt})\\.(svg|webp|png)"`, 'g');
 
   const dir = path.join(ROOT, 'projects');
   for (const file of fs.readdirSync(dir).filter((f) => f.endsWith('.html'))) {
@@ -364,13 +364,15 @@ test('assets: project hero images are large enough to be stretched across a hero
 
   for (const file of fs.readdirSync(pagesDir).filter((f) => f.endsWith('.html'))) {
     const html = fs.readFileSync(path.join(pagesDir, file), 'utf8');
-    const m = /--project-hero-img:\s*url\('\.\.\/(img\/[^']+)'\)/.exec(html);
+    /* The picture is the viewer's <img> now (C4); the card thumbnails
+       under /img/thumbs/ are generated at a fixed size and checked elsewhere. */
+    const m = /<figure class="project-viewer[^"]*">\s*<img src="\/(img\/[^"]+)"/.exec(html);
     if (!m) continue;
     const rel = m[1];
     /* An SVG hero has no intrinsic pixel size to be too small — it is drawn at
        whatever scale it is painted, and on these pages it is a stencil painted
        through mask-image. */
-    if (rel.endsWith('.svg')) continue;
+    if (rel.endsWith('.svg') || rel.startsWith('img/thumbs/')) continue;
 
     const abs = path.join(ROOT, rel);
     assert.ok(fs.existsSync(abs), `projects/${file} names a hero image that does not exist: ${rel}`);
@@ -398,7 +400,7 @@ test('every card surface shares one radius (--r-md)', () => {
      contact, CV and skill cards kept the old --r-lg, so one page set two
      shapes of card side by side (#194). */
   const css = fs.readFileSync(path.join(ROOT, 'css', 'styles.css'), 'utf8');
-  for (const sel of ['.project-card', '.link-card', '.research-card', '.contact-card', '.photo-card']) {
+  for (const sel of ['.project-card', '.contact-card', '.photo-card']) {
     const m = css.match(new RegExp(`^\\${sel} \\{([^}]*)\\}`, 'm'));
     assert.ok(m, `${sel} has no top-level rule`);
     assert.match(m[1], /border-radius:\s*var\(--r-md\)/, `${sel} does not use --r-md`);
@@ -462,7 +464,8 @@ test('css: every hand-written custom property is read somewhere', () => {
   const css = raw.replace(/\/\* @theme-generated-start[\s\S]*?@theme-generated-end \*\//, '')
     .replace(/\/\*[\s\S]*?\*\//g, '');
   const defined = new Set([...css.matchAll(/(?:^|[{;])\s*(--[\w-]+)\s*:/gm)].map((m) => m[1]));
-  const others = ['css/tv-intro.css', 'css/fonts.css'].map((f) => fs.readFileSync(path.join(ROOT, f), 'utf8'));
+  const others = fs.readdirSync(path.join(ROOT, 'css')).filter((f) => f.endsWith('.css') && f !== 'styles.css')
+    .map((f) => fs.readFileSync(path.join(ROOT, 'css', f), 'utf8'));
   const scripts = fs.readdirSync(path.join(ROOT, 'js')).filter((f) => f.endsWith('.js'))
     .map((f) => fs.readFileSync(path.join(ROOT, 'js', f), 'utf8'));
   const lib = fs.readdirSync(path.join(ROOT, 'scripts/lib')).filter((f) => f.endsWith('.mjs'))
@@ -498,4 +501,27 @@ test('fonts: the display face blocks, chrome swaps, and both are the one Archivo
   const css = fs.readFileSync(path.join(ROOT, 'css/styles.css'), 'utf8');
   assert.match(css, /--font-display:\s*'Archivo Display',\s*'Archivo'/, "--font-display must ask for 'Archivo Display' first");
   assert.match(css, /--font-ui:\s*'Archivo',/, "--font-ui must stay on the swapping 'Archivo'");
+});
+
+/* BrandIA's footer put two `.sub` lines on the same baseline, one anchored
+   left and one right; together they are wider than the box and overlapped in
+   the middle. Each footer line now sits on its own baseline. */
+test('brand-stadium diagram footer: one .sub line per baseline', () => {
+  for (const rel of ['projects/brand-stadium.html', 'drafts/diagrams/brand-stadium-pipeline.svg']) {
+    const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+    const footer = src.split('production / validation footer')[1].split('</svg>')[0];
+    const ys = [...footer.matchAll(/<text [^>]*y="(\d+)"[^>]*class="sub"/g)].map((m) => m[1]);
+    assert.ok(ys.length >= 2, `${rel}: footer lost its .sub lines`);
+    assert.equal(new Set(ys).size, ys.length, `${rel}: two .sub lines share a baseline (${ys})`);
+  }
+});
+
+/* The ⌘K chip sat 0.5rem from "Contact" and read as part of the link list.
+   It keeps real air (>= 1.25rem) and a hairline divider in --border. */
+test('⌘K chip is separated from the nav links', () => {
+  const css = fs.readFileSync(path.join(ROOT, 'css', 'styles.css'), 'utf8');
+  const rule = css.match(/\.cmd-trigger-hint \{\s*display: inline-flex;[\s\S]*?\n  \}/)[0];
+  const ml = parseFloat(rule.match(/margin-left:\s*([\d.]+)rem/)[1]);
+  assert.ok(ml >= 1.25, `chip margin-left is ${ml}rem, want >= 1.25rem`);
+  assert.match(css, /\.cmd-trigger-hint::before\s*\{[^}]*var\(--border\)/, 'divider missing');
 });

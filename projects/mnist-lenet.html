@@ -88,6 +88,7 @@
   }
 </script>
 <!-- /generated:project-jsonld -->
+  <link rel="stylesheet" href="../css/project.css" />
 </head>
 <body>
   <div class="reading-progress" id="reading-progress" aria-hidden="true"></div>
@@ -126,9 +127,8 @@
     </div>
   </nav>
 
-  <!-- Project hero banner (semi-transparent image + title overlay) -->
-  <header class="project-hero project-hero--diagram" style="--project-hero-img: url('../img/projects/mnist-lenet.svg');" aria-label="Draw a digit, watch a LeNet-5 read it">
-    <div class="project-hero__overlay" aria-hidden="true"></div>
+  <!-- Project title block -->
+  <header class="project-hero project-hero--compact" aria-label="Draw a digit, watch a LeNet-5 read it">
     <div class="project-hero__inner">
       <p class="post-back-row">
         <a href="../projects.html" class="cv-back-link">&larr; All projects</a>
@@ -144,15 +144,6 @@
   <main id="project-content" class="post">
     <div class="post-lead">A LeNet-5 trained on MNIST, running live in the browser. Draw a digit with the mouse and watch every layer's activations light up as the signal propagates to a verdict.</div>
 
-    <p>
-LeNet-5 on MNIST is the hello world of convolutional networks. I wanted something on the homepage that was actually about deep learning rather than a generic abstract background, and that turned into writing the network myself in JavaScript: first the training, then the visualisation.
-</p>
-<p>
-This page is the interactive version. Draw a digit in the box, and the same trained network classifies it live: no server, no ML runtime, just the weights and a forward pass. Every layer's activations are shown as they fire, along with the confidence for all ten classes, so you can see where the network hesitates rather than only what it decided.
-</p>
-<p>
-Drawing something ambiguous is the interesting part.
-</p>
 
 <!-- The interactive lab. Hand-written rather than emitted by
      scripts/new-project.js, which only converts Markdown prose. The layer
@@ -200,6 +191,17 @@ Drawing something ambiguous is the interesting part.
   <p class="visually-hidden" data-mnist="status" role="status" aria-live="polite"></p>
 </section>
 
+<p>
+This page is the interactive version. Draw a digit in the box, and the same trained network classifies it live: no server, no ML runtime, just the weights and a forward pass. Every layer's activations are shown as they fire, along with the confidence for all ten classes, so you can see where the network hesitates rather than only what it decided.
+</p>
+<p>
+LeNet-5 on MNIST is the hello world of convolutional networks. I wanted something on the homepage that was actually about deep learning rather than a generic abstract background, and that turned into writing the network myself in JavaScript: first the training, then the visualisation.
+</p>
+<p>
+Drawing something ambiguous is the interesting part.
+</p>
+
+
 <h2>How it works</h2>
 <p>
 The network is trained offline by <code>scripts/train-cnn.mjs</code> (plain JavaScript, no dependencies, no framework), reaching 98.27% on the MNIST test split. The weights are quantised to int8 and shipped as a 44 KB module that only this page loads.
@@ -223,6 +225,19 @@ The captures then go into training themselves, at 7% of the mix. The check that 
 </p>
 
 
+
+    <!-- generated:project-nav -->
+    <nav class="project-nav" aria-label="More projects">
+      <a class="project-nav__link project-nav__link--prev" href="/donostia-dataviz/" rel="prev">
+        <img src="/img/thumbs/donostia-dataviz.webp" alt="" width="160" height="90" loading="lazy" decoding="async">
+        <span class="project-nav__text"><span class="project-nav__dir">&larr; Previous</span><span class="project-nav__title">Is tourism raising the rent? Donostia, in open data</span></span>
+      </a>
+      <a class="project-nav__link project-nav__link--next" href="/projects/brand-stadium.html" rel="next">
+        <img src="/img/thumbs/brand-stadium.webp" alt="" width="160" height="90" loading="lazy" decoding="async">
+        <span class="project-nav__text"><span class="project-nav__dir">Next &rarr;</span><span class="project-nav__title">Brand recognition in football matches</span></span>
+      </a>
+    </nav>
+    <!-- /generated:project-nav -->
   </main>
 
   <footer class="site-footer">

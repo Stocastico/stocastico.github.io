@@ -255,7 +255,7 @@ test('contrast: the small-text CSS uses the accent *text* tokens, not the brand 
   /* The tokens above are only worth anything if the rules that failed the audit
      actually consume them. Guards against a new small-text rule reaching for
      var(--accent) — which passes the palette tests and fails on the page. */
-  const css = fs.readFileSync(path.join(ROOT, 'css/styles.css'), 'utf8');
+  const css = ['styles', 'publications'].map((f) => fs.readFileSync(path.join(ROOT, `css/${f}.css`), 'utf8')).join('\n');
   const SMALL_TEXT_RULES = [
     ['.project-tag', '--accent-text'],
     ['.cv-tag', '--accent-text'],
@@ -266,9 +266,7 @@ test('contrast: the small-text CSS uses the accent *text* tokens, not the brand 
     ['.project-card__year', '--accent-text'],
     ['.unesco-site', '--accent-text'],
     ['.cv-back-link', '--accent-text'],
-    ['.pub-year', '--accent-text'],
     ['.pub-venue', '--accent2-text'],
-    ['.stat-suffix', '--accent2-text'],
     ['.inline-link', '--accent2-text'],
     ['.lang-prof', '--accent2-text'],
   ];
@@ -279,7 +277,7 @@ test('contrast: the small-text CSS uses the accent *text* tokens, not the brand 
        rule (which is exactly what happened while writing this). */
     const re = new RegExp(`^\\${selector}(?=[\\s,{])[^{]*\\{([^}]*)\\}`, 'm');
     const m = css.match(re);
-    assert.ok(m, `expected a ${selector} rule in css/styles.css`);
+    assert.ok(m, `expected a ${selector} rule in css/`);
     assert.match(m[1], new RegExp(`color:\\s*var\\(${token}\\)`),
       `${selector} must take its colour from var(${token}) — small text on a card ` +
       'cannot use the brand accent, which is only held to the 3:1 non-text floor');

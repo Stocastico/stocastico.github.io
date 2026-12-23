@@ -1,0 +1,47 @@
+/* The playhead over the pinned career timeline (js/career-playhead.js): a red
+   line fixed in the window, a year chip on top, and a step of brightness on the
+   clips it is over. Rides with that chunk, desktop only. */
+.edit-playhead {
+  position: absolute;
+  top: var(--nav-h);
+  bottom: 0;
+  left: var(--head-x, 50%);
+  width: 0;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.edit-playhead.is-live { opacity: 1; }
+.edit-playhead::before {
+  content: '';
+  position: absolute;
+  top: 2.6rem;
+  bottom: 0;
+  left: -1px;
+  width: 2px;
+  background: var(--pin-current);
+}
+.edit-playhead-year {
+  position: absolute;
+  top: 0.9rem;
+  left: 0;
+  translate: -50% 0;
+  padding: 0.1rem 0.5rem;
+  border-radius: var(--r-sm);
+  background: var(--pin-current);
+  color: var(--on-accent);
+  font: 700 0.95rem/1.4 var(--font-mono);
+}
+
+/* One step up on the clips under the head: the hover treatment of a link. */
+.edit-clip.is-under-head .edit-clip-body {
+  border-color: var(--lane);
+  background:
+    linear-gradient(var(--lane), var(--lane)) top / 100% 3px no-repeat,
+    linear-gradient(180deg, color-mix(in oklab, var(--lane) 42%, var(--bg)), color-mix(in oklab, var(--lane) 26%, var(--bg)));
+}
+.edit-clip.is-personal.is-under-head .edit-clip-body {
+  border-style: solid;
+}
+@media (prefers-reduced-motion: reduce) { .edit-playhead { transition: none; } }

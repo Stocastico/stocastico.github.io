@@ -7,7 +7,7 @@
    page is set in them, and the TV is gone before any section starts. */
 
 .tv-pin {
-  --tv-run: 180svh;
+  --tv-run: 120svh;
   position: relative;
   height: calc(100svh + var(--tv-run));
   --tv-wood1: #a65b1e;
@@ -18,6 +18,55 @@
   --tv-brass: #c9a15f;
   --tv-plate: #d9c9a3;
   --tv-print: #e8dcc0;
+}
+
+/* A5: About starts rising over the last fifth of the zoom, once the TV has
+   faded (tvFrame: gone by p 0.75), instead of waiting for a whole extra screen
+   of still hero. It needs a ground of its own to slide over the hero. */
+/* The TV pin is its own stacking context at 0 and About, later in the tree,
+   paints over it. About must NOT carry a z-index of its own: that made it a
+   stacking context at 3, and the career title card panning in over it (z 2,
+   css/styles.css "Pans") was painted under it — held, and invisible. */
+.tv-pin {
+  position: relative;
+  z-index: 0;
+}
+
+.tv-pin + #about {
+  position: relative;
+  margin-top: calc(-0.2 * var(--tv-run, 120svh));
+  background: var(--bg);
+}
+
+/* On the TV the snow fills the whole screen, not just the hero's box inside
+   it (contain leaves bands): js/tv-intro.js measures the screen in the
+   hero's own units. */
+.tv-stage > #hero > .hero-snow {
+  left: calc(-1 * var(--snow-x, 0px));
+  top: calc(-1 * var(--snow-y, 0px));
+  width: calc(100% + 2 * var(--snow-x, 0px));
+  height: calc(100% + 2 * var(--snow-y, 0px));
+  border-radius: var(--snow-r, 0);
+}
+
+/* Dark until the room photograph is decoded, then the set fades in — by an
+   animation, not a transition, so the scroll-driven opacity (--tv-o) is
+   never smoothed behind the scroll. */
+.tv-stage.is-arriving > :is(.tv-zoom, #hero) {
+  animation: tv-arrive 0.6s ease both;
+}
+
+@keyframes tv-arrive {
+  from { opacity: 0; }
+}
+
+.tv-stage.is-loading > :is(.tv-zoom, #hero) {
+  opacity: 0;
+}
+
+/* The hint has a scroll animation of its own on opacity; hide it otherwise. */
+.tv-pin:has(.is-loading) .scroll-hint {
+  visibility: hidden;
 }
 
 .tv-stage {
@@ -55,6 +104,14 @@
 .tv-art { opacity: var(--tv-o, 1); }
 .tv-glass { z-index: 2; opacity: var(--tv-scan, 1); }
 .tv-art > *, .tv-glass > * { position: absolute; }
+
+/* The clock's hands, in the set's own dark ink; the shadow is flat and offset. */
+.tv-hands { width: 240px; height: 240px; overflow: visible; }
+.tv-hands line { stroke: #1c1a17; stroke-linecap: round; }
+.tv-hands .tv-hour { stroke-width: 7; }
+.tv-hands .tv-minute { stroke-width: 4.5; }
+.tv-hand-shadow line { stroke: rgb(0 0 0 / 0.22); }
+.tv-pivot { fill: #1c1a17; }
 
 .tv-room {
   left: -1235px;
@@ -99,7 +156,13 @@
 }
 .tv-screen-ground { background: var(--bg); }
 .tv-screen > * { position: absolute; inset: 0; }
-.tv-scan { background: repeating-linear-gradient(transparent 0 2px, rgb(0 0 0 / 0.18) 2px 3px); }
+.tv-scan {
+  /* Scanlines over a vertical RGB phosphor mask. Opacity only: the glass layer
+     fades with the zoom (--tv-scan), so there is nothing else to animate. */
+  background:
+    repeating-linear-gradient(transparent 0 2px, rgb(0 0 0 / 0.18) 2px 3px),
+    repeating-linear-gradient(90deg, rgb(255 0 0 / 0.06) 0 1px, rgb(0 255 0 / 0.05) 1px 2px, rgb(0 0 255 / 0.06) 2px 3px);
+}
 .tv-vignette { box-shadow: inset 0 0 90px 30px rgb(0 0 0 / 0.65); }
 .tv-glare { background: radial-gradient(ellipse 60% 30% at 30% 12%, rgb(255 255 255 / 0.16), transparent 70%); }
 
@@ -161,6 +224,9 @@
   box-shadow: 0 0 0 2px var(--tv-edge), 0 6px 18px rgb(0 0 0 / 0.35);
   color: #14100c;
   font-weight: 600;
+  /* Clickable: goes straight to the clean hero (js/tv-intro.js). */
+  pointer-events: auto;
+  cursor: pointer;
 }
 
 /* The navbar stays out of the room until the hero is reached (the class is

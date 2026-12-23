@@ -17,8 +17,6 @@ import {
   initNavbar,
   initMobileMenu,
   initScrollReveal,
-  initCounters,
-  animateCounter,
   copyContactEmail,
   initContactCopy,
   initBackToTop,
@@ -478,76 +476,6 @@ test('initScrollReveal: reduced motion reveals everything immediately', () => {
     global.IntersectionObserver = prev.IO;
     global.matchMedia = prevMatch;
   }
-});
-
-test('initCounters triggers animateCounter when counter intersects', () => {
-  const counter = { dataset: { count: '42' }, textContent: '0' };
-  const prevDocument = global.document;
-  const prevObserver = global.IntersectionObserver;
-  const prevRAF = global.requestAnimationFrame;
-  const prevPerf = global.performance;
-  let observeCb;
-  global.document = {
-    querySelectorAll(sel) {
-      if (sel === '.stat-number[data-count]') return [counter];
-      return [];
-    },
-  };
-  global.IntersectionObserver = class {
-    constructor(cb) { observeCb = cb; }
-    observe() {}
-    unobserve() {}
-  };
-  global.performance = { now: () => 0 };
-  global.requestAnimationFrame = (fn) => { fn(1800); return 1; };
-  try {
-    initCounters();
-    observeCb([{ isIntersecting: true, target: counter }]);
-    assert.equal(counter.textContent, 42);
-  } finally {
-    global.document = prevDocument;
-    global.IntersectionObserver = prevObserver;
-    global.requestAnimationFrame = prevRAF;
-    global.performance = prevPerf;
-  }
-});
-
-test('animateCounter reaches target value', () => {
-  const prevRAF = global.requestAnimationFrame;
-  const prevPerf = global.performance;
-  const el = { textContent: 0 };
-  let frames = 0;
-  global.performance = { now: () => 0 };
-  global.requestAnimationFrame = (fn) => {
-    frames += 1;
-    fn(frames === 1 ? 1000 : 2000);
-    return frames;
-  };
-  try {
-    animateCounter(el, 100);
-    assert.equal(el.textContent, 100);
-  } finally {
-    global.requestAnimationFrame = prevRAF;
-    global.performance = prevPerf;
-  }
-});
-
-test('Globe3D._tripPos chooses the expected segment based on length', () => {
-  const c1 = { getPoint: (t) => ({ seg: 1, t }) };
-  const c2 = { getPoint: (t) => ({ seg: 2, t }) };
-  const anim = {
-    curves: [c1, c2],
-    segLens: [10, 30],
-    total: 40,
-  };
-
-  const pA = Globe3D.prototype._tripPos(anim, 0.125); // rem=5 -> segment 1
-  assert.equal(pA.seg, 1);
-  assert.ok(pA.t > 0 && pA.t < 1);
-
-  const pB = Globe3D.prototype._tripPos(anim, 0.75); // rem=30 -> segment 2
-  assert.equal(pB.seg, 2);
-  assert.ok(pB.t > 0 && pB.t <= 1);
 });
 
 function createMinimalThree() {
@@ -1203,10 +1131,14 @@ function fieldEnv(fn, { reduced = true } = {}) {
     fillRect() { drawn.fillRect++; },
   };
   const offscreen = () => {
-    const c = { width: 0, height: 0 };
+    /* Also stands in for the hero's snow canvas: an element with a 2D
+       context that can put pixels. */
+    const c = { width: 0, height: 0, hidden: false, className: '', setAttribute() {}, remove() {} };
     c.getContext = () => ({
       font: '', fillStyle: '', textBaseline: '',
       fillText() {},
+      createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }),
+      putImageData() {},
       /* Every layout makes a fresh probe canvas, so every stub context can measure. */
       measureText(t) { return { width: t.length * 0.6 * (parseFloat((this.font.match(/(\d+)px/) || [])[1]) || 1) }; },
       getImageData: (x, y, w, h) => {
@@ -1219,7 +1151,7 @@ function fieldEnv(fn, { reduced = true } = {}) {
   };
   /* measureText needs the font the renderer set; give the probe a real one. */
   const probe = () => {
-    const p = { font: '' };
+    const p = { font: '', createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }), putImageData() {} };
     p.measureText = (t) => ({ width: t.length * 0.6 * (parseFloat((p.font.match(/(\d+)px/) || [])[1]) || 1) });
     return p;
   };
@@ -1232,8 +1164,8 @@ function fieldEnv(fn, { reduced = true } = {}) {
   const parts = {
     '#field-canvas': canvas, h1: el({ textContent: 'Stefano Masneri' }),
   };
-  const root = { clientWidth: 1200, querySelector: (s) => parts[s] || null,
-    querySelectorAll: () => [], classList: { add() {} } };
+  const root = { clientWidth: 1200, clientHeight: 500, dataset: {}, append() {}, querySelector: (s) => parts[s] || null,
+    querySelectorAll: () => [], classList: { add() {} }, ...track('root') };
 
   global.document = { createElement: () => (created++ === 0 ? Object.assign(offscreen(), { getContext: () => probe() }) : offscreen()), ...track('document') };
   global.window = { devicePixelRatio: 2,
@@ -1338,14 +1270,14 @@ test('HeroGrid: bursts are scheduled when motion is allowed, never under reduced
   fieldEnv(({ root }) => {
     const calm = new HeroGrid(root);
     // The only timers are the two re-reads of the <h1>'s style (_restyle).
-    assert.equal(calm._timers.length, RESTYLE_CHECK_MS.length, 'reduced motion must not schedule a burst');
+    assert.equal(calm._timers.size, RESTYLE_CHECK_MS.length, 'reduced motion must not schedule a burst');
     calm.destroy();
   }, { reduced: true });
   fieldEnv(({ root }) => {
     const hg = new HeroGrid(root, null, { random: () => 0 });
-    assert.equal(hg._timers.length, RESTYLE_CHECK_MS.length + 1, 'one burst is scheduled, not a loop');
+    assert.equal(hg._timers.size, RESTYLE_CHECK_MS.length + 1, 'one burst is scheduled, not a loop');
     hg.destroy();
-    assert.equal(hg._timers.length, 0, 'destroy() leaves a timer behind');
+    assert.equal(hg._timers.size, 0, 'destroy() leaves a timer behind');
     assert.equal(hg.ctx, null);
   }, { reduced: false });
 });
@@ -1353,8 +1285,9 @@ test('HeroGrid: bursts are scheduled when motion is allowed, never under reduced
 test('HeroGrid: nothing to drag, nothing listening, and destroy() releases everything (bfcache)', () => {
   fieldEnv(({ root, listeners, observers }) => {
     const hg = new HeroGrid(root);
-    assert.equal(listeners.length, 0, `the hero is decoration, yet it listens: ${listeners.map((l) => l.type).join(', ')}`);
+    assert.deepEqual(listeners.map((l) => l.type), [], `the hero is decoration, yet it listens: ${listeners.map((l) => l.type).join(', ')}`);
     hg.destroy();
+    assert.equal(listeners.length, 0, 'destroy() leaves a listener behind');
     assert.ok(observers.every((o) => o.disconnected), 'destroy() disconnects the ResizeObserver');
   });
   const css = fs.readFileSync(path.join(ROOT, 'css', 'styles.css'), 'utf8');
@@ -1482,7 +1415,7 @@ test('GlobeFallback2D skips pins the build left without coordinates', () => {
   };
   try {
     const globe = new GlobeFallback2D(canvas);
-    assert.equal(globe._points.length, 1, 'Should skip _skip pins');
+    assert.equal(globe._points.length, 1, 'a pin without a latitude is skipped');
     assert.equal(globe._points[0].type, 'lived');
   } finally {
     global.document = prevDoc;

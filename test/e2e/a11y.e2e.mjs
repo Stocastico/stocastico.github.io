@@ -185,6 +185,10 @@ const PROBE = () => {
   const found = [];
   for (const el of document.querySelectorAll('*')) {
     if (!el.textContent.trim()) continue;
+    /* The hero name is deliberately invisible until its pixel grid has drawn
+       (A6; screen only, not under forced colours, and a CSS failsafe brings it
+       back after 2.5 s — test/e2e/content.e2e.mjs). */
+    if (el.closest('#hero:not(.is-drawn)')) continue;
     if (!/^rgba\(.*,\s*0\)$/.test(getComputedStyle(el).webkitTextFillColor)) continue;
     el.setAttribute('data-fc-probe', '');
     found.push(el.className || el.tagName.toLowerCase());
@@ -193,6 +197,7 @@ const PROBE = () => {
 };
 
 const RECHECK = () => [...document.querySelectorAll('[data-fc-probe]')]
+  .filter((el) => !el.closest('#hero:not(.is-drawn)'))
   .filter((el) => /^rgba\(.*,\s*0\)$/.test(getComputedStyle(el).webkitTextFillColor))
   .map((el) => `${el.className || el.tagName.toLowerCase()}: "${el.textContent.trim().slice(0, 40)}"`);
 

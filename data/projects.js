@@ -5,6 +5,7 @@
    Each entry shape:
    {
      id:          'my-project',               // kebab-case, used as HTML anchor
+     opening:     'rail',                     // detail pages: 'wide' | 'rail' | 'sheet' | 'slate' (scripts/lib/project-chrome.mjs)
      kind:        'work',                     // REQUIRED — 'work' | 'personal'
      title:       'My Project Title',         // short title (one line)
      short:       'Project',                  // optional — the name on the homepage timeline
@@ -23,6 +24,12 @@
      lang:        'es',                       // OPTIONAL — only for a url that
                                               // leaves the English site; becomes
                                               // hreflang on the card anchor
+     client:      'A Spanish media group',    // OPTIONAL — the clapperboard strip on the
+     role:        'Tech lead',                // detail page (C4): any of client, role,
+     team:        '4 engineers',              // team, stack, outcome. A missing one is
+     stack:       'Python, GCP, Vertex AI',   // not shown. `role` defaults to the CV
+     outcome:     'In production since 2024', // entry that links to the page.
+     viewer:      false,                      // OPTIONAL — no 16:9 picture (MNIST: the lab is it)
      updated:     '2026-03-14',               // OPTIONAL — YYYY-MM-DD, the Atom
                                               // feed's <updated>; defaults to
                                               // Jan 1 of `year`
@@ -114,9 +121,11 @@ export const PROJECTS = [
             summary: "Draw a digit and watch a LeNet-5 read it, layer by layer, live in your browser.",
             description: "A LeNet-5 trained on MNIST, running live in the browser. Draw a digit with the mouse and watch every layer's activations light up as the signal propagates to a verdict.",
             url: "projects/mnist-lenet.html",
+            viewer: false, // the lab itself is the picture
         },
     {
             id: "gaussian-nerf",
+            opening: "rail",
             kind: "work",
             title: "3D reconstruction using Gaussian Splatting and NeRF",
             short: "Gaussian Splatting",
@@ -129,6 +138,7 @@ export const PROJECTS = [
         },
     {
             id: "brand-stadium",
+            opening: "rail",
             kind: "work",
             title: "Brand recognition in football matches",
             short: "BrandIA",
@@ -141,6 +151,7 @@ export const PROJECTS = [
         },
     {
             id: "aroundtheworld",
+            opening: "sheet",
             kind: "work",
             title: "ARoundTheWorld: Collaborative AR for Education",
             short: "AR Geography",
@@ -153,6 +164,7 @@ export const PROJECTS = [
         },
     {
             id: "clear-architecture",
+            opening: "slate",
             kind: "work",
             title: "cleAR: Interoperable Architecture for Multi-User AR",
             year: "2023",
@@ -164,6 +176,7 @@ export const PROJECTS = [
         },
     {
             id: "rag-document-qa",
+            opening: "slate",
             kind: "work",
             title: "RAG Document Assistant for Financial Services",
             short: "RAG for banking",
@@ -176,6 +189,7 @@ export const PROJECTS = [
         },
     {
             id: "mlops-vertex-media",
+            opening: "slate",
             kind: "work",
             title: "MLOps Platform on GCP for a Spanish Media Group",
             short: "MLOps on GCP",
@@ -188,6 +202,7 @@ export const PROJECTS = [
         },
     {
             id: "traction",
+            opening: "rail",
             kind: "work",
             title: "TRACTION: Opera Co-creation for Social Transformation",
             year: "2020 – 2022",
@@ -199,6 +214,7 @@ export const PROJECTS = [
         },
     {
             id: "audience-engagement",
+            opening: "wide",
             kind: "work",
             title: "Multi-modal Audience Engagement Measurement System",
             short: "Audience engagement",
@@ -211,6 +227,7 @@ export const PROJECTS = [
         },
     {
             id: "ufc-fighter-tracking",
+            opening: "wide",
             kind: "work",
             title: "UFC Fighter Tracking: Multi-Modal Sensing in the Octagon",
             short: "UFC fighter tracking",
@@ -223,6 +240,7 @@ export const PROJECTS = [
         },
     {
             id: "mpi-brain-research",
+            opening: "wide",
             kind: "work",
             title: "MPI for Brain Research: Software for Reptilian Neuroscience",
             short: "Software for neuroscience",
@@ -238,6 +256,7 @@ export const PROJECTS = [
         },
     {
             id: "inevent",
+            opening: "sheet",
             kind: "work",
             title: "inEvent: Structuring and Linking Multimedia Archives of Lectures and Meetings",
             year: "2011 – 2014",
@@ -249,6 +268,7 @@ export const PROJECTS = [
         },
     {
             id: "avatech",
+            opening: "rail",
             kind: "work",
             title: "AVATecH: Automated Annotation of Audio/Video Corpora for Humanities Research",
             year: "2009 – 2013",

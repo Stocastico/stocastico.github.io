@@ -14,7 +14,8 @@
      <title>                                        → headline
      <meta name="description">                      → description
      <meta property="og:image">                     → image
-     <p class="project-detail__year">YYYY[ – YYYY]</p>  → datePublished
+     the slate's <dt>Year</dt><dd>YYYY[ – YYYY]</dd>    → datePublished
+       (or <p class="project-detail__year"> on the MNIST page, which has none)
 
    The block is wrapped in HTML comment markers so a re-run finds
    and replaces it rather than appending duplicates:
@@ -64,7 +65,7 @@ function parsePage(html) {
   const ogImage = attrLookup(html,
     /<meta\s+property=["']og:image["']\s+content=["']([^"']+)["']/i);
   const yearText = attrLookup(html,
-    /<p\s+class=["']project-detail__year["']>\s*([^<]+?)\s*<\/p>/i);
+    /(?:<p\s+class=[\"']project-detail__year[\"']>|<dt>Year<\/dt><dd>)\s*([^<]+?)\s*<\//i);
 
   /* Year may be "2020", "2024", or a range like "2015 – 2017" / "2009 – 2014".
      For Article.datePublished use the first 4-digit segment, normalised to a

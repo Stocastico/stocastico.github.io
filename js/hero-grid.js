@@ -8,17 +8,11 @@
    the edges split into two colours taken from the palette's colour bars.
    Then the picture settles back to the plain name.
 
-   It replaced the receptive-field hero (a 5×5 convolution window dragged over
-   the name, with filters including a learned LeNet kernel). That was a fine
-   idea for a reader who already knew what a convolution is, and a puzzle for
-   everyone else; this one needs no explanation, and it says "video" rather
-   than "machine learning", which is the half of the site's two-line pitch the
-   old hero never touched.
-
    Three decisions worth keeping straight:
 
    · **Still by default, drawn in bursts.** Between bursts nothing runs: no
-     animation loop, no listeners, no observers beyond the resize one. A burst
+     animation loop, no observers beyond the resize one, and no listeners but
+     the one that waits for the TV room at the start. A burst
      is five frames at ~16 fps (a TV tear should look stepped, not smooth),
      re-rolled each frame, followed by a clean frame. Under reduced motion
      there are no bursts at all and the hero is the plain picture.
@@ -50,7 +44,50 @@ export const BURST = {
   everyMs: [5000, 10000],
 };
 
+/* The name is born from the snow: for DENOISE.ms the whole hero is
+   salt-and-pepper noise (a canvas over all of it, not just the name's box)
+   that holds for the first `hold` share, then thins out while the grid
+   underneath settles onto the letters — once per visit, in stepped frames
+   like the bursts. On the TV it waits for the room to be on screen
+   (`tv:ready`), or it would play out while nobody can see it. */
+export const DENOISE = { ms: 2800, stepMs: 50, snow: 0.7, hold: 0.2 };
+/* Back on the homepage in the same visit (js/main.js marks the hero): the
+   birth is over in a moment instead of played again. */
+export const DENOISE_AGAIN_MS = 600;
+
 /* ── Pure maths (unit-tested in Node) ──────────────────────────────────── */
+
+/* One cell of the denoise: the noise at t = 0, the mask (the letter's
+   coverage) from t = T on, an eased mix between. Every value stays in [0, 1]
+   and only ever moves toward the mask. */
+export function denoiseCell(mask, noise, t, T) {
+  if (!(T > 0) || t >= T) return mask;
+  if (t <= 0) return noise;
+  const p = t / T;
+  const k = p * p * (3 - 2 * p);
+  return noise * (1 - k) + mask * k;
+}
+
+/* Share of the screen that is salt-and-pepper at time t of T: all of it for
+   the first DENOISE.hold, then an eased fall to none at T. Never rises. */
+export function snowDensity(t, T, hold = DENOISE.hold) {
+  if (!(T > 0) || t >= T) return 0;
+  const p = t / T;
+  if (p <= hold) return 1;
+  const q = (p - hold) / (1 - hold);
+  return 1 - q * q * (3 - 2 * q);
+}
+
+/* One frame of salt-and-pepper into a 32-bit pixel buffer: each pixel is,
+   with probability `density`, salt or pepper (even odds), else transparent. */
+export function saltPepper(buf, density, rand, salt, pepper) {
+  const half = density / 2;
+  for (let i = 0; i < buf.length; i++) {
+    const r = rand();
+    buf[i] = r < half ? salt : r < density ? pepper : 0;
+  }
+  return buf;
+}
 
 /* The bands of one frame of a burst: where each is, how far it slips, and —
    for one or two of them — the pair of colours its edges split into.
@@ -138,8 +175,9 @@ export class HeroGrid {
     this.canvas = root.querySelector('#field-canvas');
     this.ctx = this.canvas && typeof this.canvas.getContext === 'function' ? this.canvas.getContext('2d') : null;
     this._listeners = [];
-    this._timers = [];
+    this._timers = new Set();
     this._ro = null;
+    this._dnMs = root.dataset?.intro === 'seen' ? DENOISE_AGAIN_MS : DENOISE.ms;
     if (!this.ctx) return;
 
     this._random = random;
@@ -148,6 +186,34 @@ export class HeroGrid {
     this._colors = [accent, accent2, pins.lived, pins.holiday, pins.current, pins.worktrip];
     this._onReady = typeof onReady === 'function' ? onReady : null;
     this._words = (root.querySelector('h1')?.textContent || 'Stefano Masneri').trim().split(/\s+/);
+
+    /* Born from the snow, except under reduced motion: that is the clean name
+       at once. `.is-resolved` marks the end of it either way. */
+    this._dn = prefersReducedMotion() ? null : { start: null };
+    if (!this._dn) this.root.classList.add('is-resolved');
+    else {
+      /* The snow covers the whole hero, at a third of the resolution: a
+         grain of about 3 CSS px, like a set's own noise. */
+      this.snow = document.createElement('canvas');
+      this.snow.className = 'hero-snow';
+      this.snow.setAttribute('aria-hidden', 'true');
+      root.append(this.snow);
+      this._sctx = this.snow.getContext('2d');
+      const pack = (hex) => {
+        const n = parseInt(hex.slice(1), 16);
+        return ((255 << 24) | ((n & 0xff) << 16) | (n & 0xff00) | ((n >> 16) & 0xff)) >>> 0;
+      };
+      this._salt = pack(this._theme.text);
+      this._pepper = pack('#000000');
+      /* On the TV, hold on pure noise until the room is on screen. */
+      this._held = root.dataset.hold === 'tv' && !root.dataset.tvReady;
+      if (this._held) {
+        const release = () => { if (!this._held || !this.ctx) return; this._held = false; this._draw(null); };
+        root.addEventListener('tv:ready', release);
+        this._listeners.push({ target: root, type: 'tv:ready', fn: release });
+        this._later(release, 4500); // never stuck on snow if the room never loads
+      }
+    }
 
     this._layout();
     /* The display face is a web font, and the canvas only uses a face the
@@ -193,7 +259,7 @@ export class HeroGrid {
        has settled, and redraw if it was not what it is now. */
     for (const ms of RESTYLE_CHECK_MS) this._later(() => this._restyle(fonts), ms);
 
-    if (!prefersReducedMotion()) this._schedule(BURST.firstAfterMs);
+    if (!prefersReducedMotion() && !this._dn) this._schedule(BURST.firstAfterMs);
   }
 
   _typeOf(cs = getComputedStyle(this.root.querySelector('h1') || this.root)) {
@@ -215,9 +281,9 @@ export class HeroGrid {
   }
 
   _later(fn, ms) {
-    const t = setTimeout(fn, ms);
+    const t = setTimeout(() => { this._timers.delete(t); fn(); }, ms);
     if (t && typeof t.unref === 'function') t.unref(); // never keep a Node test process alive
-    this._timers.push(t);
+    this._timers.add(t);
     return t;
   }
 
@@ -225,11 +291,26 @@ export class HeroGrid {
     return lo + this._random() * (hi - lo);
   }
 
+  _denoiseStep() {
+    if (!this.ctx || !this._dn) return;
+    if (performance.now() - this._dn.start >= this._dnMs) {
+      this._dn = null;
+      this._paintSnow(0);
+      this._draw(null);
+      this.root.classList.add('is-resolved');
+      this._schedule(BURST.firstAfterMs);
+    } else {
+      this._draw(null);
+      this._later(() => this._denoiseStep(), DENOISE.stepMs);
+    }
+  }
+
   /* Wait, then tear — and only when the page is on screen to see it. */
   _schedule(range) {
-    this._later(() => {
+    clearTimeout(this._next);
+    this._next = this._later(() => {
       if (!this.ctx) return;
-      if (typeof document !== 'undefined' && document.hidden) this._schedule(BURST.everyMs);
+      if (this._dn || (typeof document !== 'undefined' && document.hidden)) this._schedule(BURST.everyMs);
       else this._burst();
     }, this._between(range));
   }
@@ -237,7 +318,7 @@ export class HeroGrid {
   _burst() {
     for (let k = 0; k < BURST.frames; k++) {
       this._later(() => {
-        if (this.ctx) this._draw(glitchBands(this._random, this.cols, this.rows, this._colors));
+        if (this.ctx && !this._dn) this._draw(glitchBands(this._random, this.cols, this.rows, this._colors));
       }, k * BURST.stepMs);
     }
     this._later(() => {
@@ -309,6 +390,21 @@ export class HeroGrid {
     const empty = rgba(text, 0.07);
     const rand = this._random;
 
+    /* The denoise is the plain frame with every cell pulled from snow. */
+    let dnT = null;
+    if (!bands && this._dn) {
+      if (this._dn.start == null && !this._held) {
+        this._dn.start = performance.now();
+        this._later(() => this._denoiseStep(), DENOISE.stepMs);
+      }
+      dnT = this._dn.start == null ? 0 : performance.now() - this._dn.start;
+    }
+    if (dnT != null) this._paintSnow(snowDensity(dnT, this._dnMs));
+    /* The grid stays pure noise while the snow over it is total, then
+       settles in the time the snow takes to clear. */
+    const gT = dnT == null ? null : Math.max(0, dnT - DENOISE.hold * this._dnMs);
+    const gSpan = this._dnMs * (1 - DENOISE.hold);
+
     const byRow = new Array(rows).fill(null);
     for (const b of bands || []) for (let y = b.y; y < Math.min(rows, b.y + b.h); y++) byRow[y] = b;
 
@@ -317,7 +413,10 @@ export class HeroGrid {
       const b = byRow[y];
       for (let x = 0; x < cols; x++) {
         let fill = empty;
-        if (!b) {
+        if (dnT != null) {
+          const v = denoiseCell(grid[y * cols + x], rand() * DENOISE.snow, gT, gSpan);
+          fill = rgba(text, Math.max(0.07, Math.round(v * 20) / 20));
+        } else if (!b) {
           const v = grid[y * cols + x];
           if (v > INK) fill = rgba(text, v);
         } else if (b.tint) {
@@ -341,9 +440,27 @@ export class HeroGrid {
     if (this._onReady) { const cb = this._onReady; this._onReady = null; cb(); }
   }
 
+  /* The whole-hero salt-and-pepper at one density; 0 clears and hides it. */
+  _paintSnow(density) {
+    const c = this.snow;
+    if (!c || !this._sctx) return;
+    if (!(density > 0)) {
+      c.hidden = true;
+      return;
+    }
+    c.hidden = false;
+    const w = Math.max(1, Math.ceil(this.root.clientWidth / 3));
+    const h = Math.max(1, Math.ceil(this.root.clientHeight / 3));
+    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; this._simg = null; }
+    if (!this._simg) this._simg = this._sctx.createImageData(w, h);
+    saltPepper(new Uint32Array(this._simg.data.buffer), density, this._random, this._salt, this._pepper);
+    this._sctx.putImageData(this._simg, 0, 0);
+  }
+
   destroy() {
+    if (this.snow) { this.snow.remove(); this.snow = null; }
     for (const t of this._timers) clearTimeout(t);
-    this._timers = [];
+    this._timers.clear();
     if (this._ro) { this._ro.disconnect(); this._ro = null; }
     for (const { target, type, fn, opts } of this._listeners) {
       try { target.removeEventListener(type, fn, opts); } catch (_) { /* ignore */ }

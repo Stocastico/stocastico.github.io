@@ -33,7 +33,7 @@ import {
   momentumTarget,
 } from './cylinder.js';
 
-const STEP = 4; // px of the card per strip
+const STEP = 2; // px of the card per strip (4 left visible stairs along the curved edges at 1×)
 const GAP = 27; // px between cards, flat (the reference's)
 const CARD_RADIUS = 16;
 const DRAG_SLOP = 6;
@@ -43,7 +43,7 @@ let uid = 0; // one id per carousel, for the link's keyboard description
 const HINT_BAND = 48; // px under the centre card the browse hint needs to sit in the picture
 const AUTOPLAY_MS = 7000; // the reference advances every 7 s
 const CURVE_ROOM = 250; // px of curved width at which the full edgeScale is reached
-const DEFAULTS = { edgeScale: 1.35, edgeAngle: 0.55, dim: 0.6, cardFrac: 0.67, wall: false, autoplay: false };
+const DEFAULTS = { edgeScale: 1.35, edgeAngle: 0.55, dim: 0.68, cardFrac: 0.67, wall: false, autoplay: false };
 
 const mod = (a, n) => ((a % n) + n) % n;
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -54,7 +54,7 @@ export class CylinderCarousel {
                      (a true cylinder, curved everywhere; kept for comparison)
      opts.edgeScale: height multiplier at the screen edge in 'bend' (1.35). 1 = flat
      opts.edgeAngle: radians from the axis to the screen edge in 'cylinder' (0.55)
-     opts.dim:       0..1, how much the cards beside the centre are darkened (0.6)
+     opts.dim:       0..1, how much the cards beside the centre are darkened (0.68)
      opts.cardFrac:  the centre card's share of the width (0.67): how much of its
                      neighbours shows. Wider card, less neighbour
      opts.wall:      draw a faint band behind the cards that follows the curve (false)
@@ -190,7 +190,7 @@ export class CylinderCarousel {
       <a class="cyl-open" draggable="false" aria-describedby="${keys}"></a>
       <div class="cyl-bar">
         <button class="cyl-btn" type="button" aria-label="Previous project" title="Previous project">←</button>
-        <div class="cyl-caption" aria-live="polite"><span class="cyl-count"><span class="visually-hidden"></span><span aria-hidden="true"></span></span><strong class="cyl-title"></strong><span class="cyl-meta"></span></div>
+        <div class="cyl-caption" aria-live="polite"><span class="cyl-count"><span class="visually-hidden"></span><span aria-hidden="true"></span></span><strong class="cyl-title"></strong><span class="cyl-meta"></span><span class="cyl-sum"></span></div>
         <button class="cyl-btn" type="button" aria-label="Next project" title="Next project">→</button>
       </div>
       <p class="cyl-hint" aria-hidden="true"><span class="cyl-hint-fine">Drag, or use ← → to browse</span><span class="cyl-hint-coarse">Swipe to browse</span></p>
@@ -203,6 +203,7 @@ export class CylinderCarousel {
     this.next = r.querySelectorAll('.cyl-btn')[1];
     this.title = r.querySelector('.cyl-title');
     this.meta = r.querySelector('.cyl-meta');
+    this.sum = r.querySelector('.cyl-sum');
     this.hint = r.querySelector('.cyl-hint');
     const [countSr, countShown] = r.querySelector('.cyl-count').children;
     this.countSr = countSr;
@@ -479,6 +480,8 @@ export class CylinderCarousel {
       this.link.href = it.url;
       this.link.setAttribute('aria-label', `Open ${it.title}`);
       this.title.textContent = it.title;
+      /* One line: the summary's first sentence, cut by CSS where the caption ends. */
+      this.sum.textContent = (it.summary.match(/^.*?[.!?](?=\s|$)/) || [it.summary])[0];
       this.meta.textContent = `${it.kind === 'personal' ? 'Personal' : 'Work'} · ${it.year}`;
       /* "04 / 15" for the eye, "Project 4 of 15" for the ear: read out as
          digits and a slash it would be "zero four slash fifteen". */

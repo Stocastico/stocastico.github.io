@@ -397,6 +397,14 @@ export function buildSeaChart(topo = JSON.parse(fs.readFileSync(LAND, 'utf8'))) 
     + `. ${ports.length} other places visited for work or on holiday are marked along the way, `
     + `and ${tours.length} tours are drawn as routes: ${tours.map((t) => t.name).join(', ')}.`;
 
+  /* Where each home sits along the route, 0–100 by length: the route draws
+     itself with the scroll (a solid twin masks the dashed line) and each home
+     appears when the line reaches it. */
+  const segLen = homes.slice(1).map((h, i) => Math.hypot(h.x - homes[i].x, h.y - homes[i].y));
+  const total = segLen.reduce((a, b) => a + b, 0);
+  let run = 0;
+  const at = homes.map((_, i) => { if (i > 0) run += segLen[i - 1]; return i === homes.length - 1 ? 100 : Math.round((run / total) * 1000) / 10; });
+
   const route = `M${homes.map((h) => `${fmt(h.x)} ${fmt(h.y)}`).join('L')}`;
 
   const portLines = ports.map((p) => {
@@ -419,8 +427,8 @@ export function buildSeaChart(topo = JSON.parse(fs.readFileSync(LAND, 'utf8'))) 
     '  </g>',
   ].join('\n'));
 
-  const homeLines = homes.map((h) => [
-    `  <g class="sea-chart-home${h.current ? ' sea-chart-home--current' : ''}" data-city="${esc(h.city)}" data-tip="${esc(h.city)} — home, ${esc(h.years)}">`,
+  const homeLines = homes.map((h, i) => [
+    `  <g class="sea-chart-home${h.current ? ' sea-chart-home--current' : ''}" style="--at: ${at[i]}" data-city="${esc(h.city)}" data-tip="${esc(h.city)} — home, ${esc(h.years)}">`,
     `    <circle class="sea-chart-home-ring" cx="${fmt(h.x)}" cy="${fmt(h.y)}" r="11"/>`,
     `    <circle class="sea-chart-home-dot" cx="${fmt(h.x)}" cy="${fmt(h.y)}" r="5"/>`,
     `    ${homeLabel(h)}`,
@@ -446,7 +454,8 @@ export function buildSeaChart(topo = JSON.parse(fs.readFileSync(LAND, 'utf8'))) 
     `<svg class="sea-chart-svg" viewBox="0 0 ${VIEW.width} ${VIEW.height}" preserveAspectRatio="xMidYMid slice" role="img" aria-labelledby="sea-chart-title sea-chart-desc">`,
     `<title id="sea-chart-title">Chart of Europe: from Brescia to San Sebastián</title>`,
     `<desc id="sea-chart-desc">${esc(desc)}</desc>`,
-    `<defs><path id="sea-chart-land" d="${landPath(topo)}"/></defs>`,
+    `<defs><path id="sea-chart-land" d="${landPath(topo)}"/>`
+      + `<mask id="sea-chart-reveal"><path class="sea-chart-reveal" pathLength="100" d="${route}"/></mask></defs>`,
     `<rect class="sea-chart-sea-fill" width="${VIEW.width}" height="${VIEW.height}"/>`,
     '<g class="sea-chart-depths" aria-hidden="true">',
     ...depthLines,
@@ -464,7 +473,7 @@ export function buildSeaChart(topo = JSON.parse(fs.readFileSync(LAND, 'utf8'))) 
     ...portLines,
     '</g>',
     '<g class="sea-chart-route">',
-    `  <path class="sea-chart-route-line" d="${route}"/>`,
+    `  <path class="sea-chart-route-line" mask="url(#sea-chart-reveal)" d="${route}"/>`,
     '</g>',
     '<g class="sea-chart-homes">',
     ...homeLines,

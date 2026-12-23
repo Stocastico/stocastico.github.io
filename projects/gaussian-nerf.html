@@ -88,6 +88,7 @@
   }
 </script>
 <!-- /generated:project-jsonld -->
+  <link rel="stylesheet" href="../css/project.css" />
 </head>
 <body>
   <div class="reading-progress" id="reading-progress" aria-hidden="true"></div>
@@ -126,14 +127,12 @@
     </div>
   </nav>
 
-  <!-- Project hero banner (semi-transparent image + title overlay) -->
-  <header class="project-hero" style="--project-hero-img: url('../img/projects/gaussian-splat.webp');" aria-label="3D reconstruction using Gaussian Splatting and NeRF">
-    <div class="project-hero__overlay" aria-hidden="true"></div>
+  <!-- Project title block -->
+  <header class="project-hero" aria-label="3D reconstruction using Gaussian Splatting and NeRF">
     <div class="project-hero__inner">
       <p class="post-back-row">
         <a href="../projects.html" class="cv-back-link">&larr; All projects</a>
       </p>
-      <p class="project-detail__year">2025</p>
       <h1 class="project-detail__title">3D reconstruction using Gaussian Splatting and NeRF</h1>
       <div class="project-detail__tags">
         <span class="project-tag">Computer Vision</span>
@@ -143,6 +142,16 @@
   </header>
 
   <main id="project-content" class="post">
+    <!-- generated:project-viewer -->
+    <dl class="project-ciak project-ciak--rail">
+      <div><dt>Role</dt><dd>Senior AI Engineer, Mediapro</dd></div>
+      <div><dt>Year</dt><dd>2025</dd></div>
+    </dl>
+    <figure class="project-viewer project-viewer--rail">
+      <img src="/img/projects/gaussian-splat.webp" alt="" width="1600" height="900" decoding="async">
+    </figure>
+    <!-- /generated:project-viewer -->
+
     <div class="post-lead">Capturing real locations as photorealistic assets for LED-volume virtual production. Benchmarked nerfacto, splatfacto and MCMC against RealityCapture and Postshot, and shipped a desktop app that runs COLMAP pose estimation and reconstructs either locally or on Azure.</div>
 
 <p>
@@ -201,6 +210,19 @@ This is still an open problem. The goal is to keep the gap between what state-of
 </p>
 
 
+
+    <!-- generated:project-nav -->
+    <nav class="project-nav" aria-label="More projects">
+      <a class="project-nav__link project-nav__link--prev" href="/projects/avatech.html" rel="prev">
+        <img src="/img/thumbs/avatech.webp" alt="" width="160" height="90" loading="lazy" decoding="async">
+        <span class="project-nav__text"><span class="project-nav__dir">&larr; Previous</span><span class="project-nav__title">AVATecH: Automated Annotation of Audio/Video Corpora for Humanities Research</span></span>
+      </a>
+      <a class="project-nav__link project-nav__link--next" href="/brescia-dataviz/" rel="next">
+        <img src="/img/thumbs/brescia-dataviz.webp" alt="" width="160" height="90" loading="lazy" decoding="async">
+        <span class="project-nav__text"><span class="project-nav__dir">Next &rarr;</span><span class="project-nav__title">How Brescia is changing, one comune at a time</span></span>
+      </a>
+    </nav>
+    <!-- /generated:project-nav -->
   </main>
 
   <footer class="site-footer">
