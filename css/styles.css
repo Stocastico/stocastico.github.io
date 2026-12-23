@@ -3270,7 +3270,7 @@ a.edit-clip-body:focus-visible {
 }
 
 .projects-count {
-  margin: 1rem 0 0;
+  margin: 1rem 0;
 }
 
 .projects-grid {
@@ -5915,6 +5915,7 @@ a.edit-clip-body:focus-visible {
   flex-direction: column;
   align-items: center;
   gap: 0.35rem;
+  width: max-content;
   margin: 0;
   padding: 0.7em 1.4em;
   background: var(--bg);

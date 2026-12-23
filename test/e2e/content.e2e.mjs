@@ -1633,6 +1633,26 @@ describe('Travel: the route draws itself (C2)', () => {
       } finally { await page.close(); }
     });
   }
+  test('while the map is on its way the globe is dark sea, not a white disc', async () => {
+    const page = await newPage(browser, server, { viewport: VIEWPORTS.mobile });
+    try {
+      let asked = false;
+      await page.route('**/*110m*.json', () => { asked = true; }); // never answered
+      await page.goto(server.base + '/travel.html', { waitUntil: 'load' });
+      await page.locator('#globe-canvas').scrollIntoViewIfNeeded();
+      for (let i = 0; i < 50 && !asked; i++) await page.waitForTimeout(100);
+      assert.ok(asked, 'the globe never asked for its map');
+      await page.waitForTimeout(500);
+      const png = (await page.locator('#globe-canvas').screenshot()).toString('base64');
+      const lum = await page.evaluate(async (b64) => {
+        const img = await createImageBitmap(new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))]));
+        const c = new OffscreenCanvas(1, 1).getContext('2d');
+        c.drawImage(img, img.width / 2, img.height * 0.6, 1, 1, 0, 0, 1, 1);
+        return Math.max(...c.getImageData(0, 0, 1, 1).data.slice(0, 3));
+      }, png);
+      assert.ok(lum < 90, `the globe is painted at ${lum}/255`);
+    } finally { await page.close(); }
+  });
   test('the globe\'s key is the two kinds of home, and is not on top of the globe', async () => {
     const page = await newPage(browser, server, { viewport: VIEWPORTS.mobile });
     try {
