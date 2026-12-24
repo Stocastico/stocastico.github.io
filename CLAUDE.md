@@ -150,7 +150,8 @@ carousel → Places → **right** → Contact → sign-off. Everything else is d
     `.tv-pin` is 0 and `#about` has none: a z-index there buries the next title card.
   - Focus inside a stage stops its translate, never its pin.
   - `#career` and `#contact` have no top padding and are `flow-root`.
-  - A held screen must fit: re-measure if About's text grows.
+  - The holds are `--tv-hold` (hero), `--about-hold` and `--story-hold`: shorter and a quick scroll goes
+    past, longer and the page reads as stuck. A held screen must fit from 600px of height up.
 - **Timeline** (`scripts/lib/career-edit.mjs`). "Now" is the end of the last year in the data, not
   today, so the HTML does not go stale. `--edit-rows` is generated. Work projects only; one with no
   page goes in `timeline_projects:` in the CV. `places:` is where he lived, not where the employer

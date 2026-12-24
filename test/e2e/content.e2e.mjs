@@ -874,7 +874,7 @@ describe('slides', () => {
   });
 
   for (const viewport of [{ width: 1920, height: 1080 }, VIEWPORTS.desktop, { width: 1440, height: 720 }, { width: 1280, height: 640 }, { width: 1100, height: 640 }]) {
-    test(`desktop ${viewport.width}×${viewport.height}: About holds for about a screen, all of it in view`, async () => {
+    test(`desktop ${viewport.width}×${viewport.height}: About holds for half a screen, all of it in view`, async () => {
       const page = await newPage(browser, server, { viewport });
       try {
         await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
@@ -882,12 +882,12 @@ describe('slides', () => {
         const navH = await nav(page);
         const pin = '#about .slide-pin';
         const h = await page.$eval(pin, (el) => el.offsetHeight);
-        /* ~0.15 extra screens (A5; before that 1.6, 1.1, 0.5 and 0.3 all read as too many
-           scrolls before the page moved on). Then About pans out to the left,
+        /* Half a screen of scroll: at 0.15 a quick scroll went past it, at a
+           whole one it read as stuck. Then About pans out to the left,
            so the pin also carries that move (see "pans"); here, only the hold:
            the moment the next pin starts is the moment About stops holding. */
         const hold = (await pinTop(page, '#career .slide-pin--title')) - (await pinTop(page, pin));
-        assert.ok(hold >= 0.10 * vh && hold <= 0.20 * vh, `About holds for ${Math.round(hold / vh * 100) / 100} screens, expected 0.10–0.20`);
+        assert.ok(hold >= 0.45 * vh && hold <= 0.55 * vh, `About holds for ${Math.round(hold / vh * 100) / 100} screens, expected 0.45–0.55`);
 
         const top = await pinTop(page, pin);
         const look = () => page.evaluate((n) => {
@@ -904,7 +904,7 @@ describe('slides', () => {
         assert.equal(first.out.length, 0, `not all of About fits on the screen: ${first.out.join(', ')}`);
         const p0 = await progress(page, '#about');
 
-        await go(page, top + 0.12 * vh);
+        await go(page, top + 0.45 * vh);
         const held = await look();
         assert.ok(Math.abs(held.stage) <= 1, `About did not hold (stage at ${held.stage})`);
         assert.equal(held.out.length, 0, `About moved while held: ${held.out.join(', ')}`);
@@ -931,13 +931,13 @@ describe('slides', () => {
           'Work, study and the cities they happened in. More details in my CV.');
         /* "The story so far" pans in from About and holds once it has
            arrived; "Selected work" holds, then the carousel pans in over it.
-           Either way the card holds for 0.2 of a screen (A5) with nothing of
+           The first holds for 0.4 of a screen, the second for 0.2, with nothing of
            what follows on screen. */
         const R = await page.evaluate(() => {
           const pin = document.querySelector('#projects .pan-pin');
           return pin.offsetHeight - 1.5 * innerHeight;
         });
-        for (const [id, from, to] of [['career', R + 0.05 * vh, R + 0.15 * vh], ['projects', 0.05 * vh, 0.15 * vh]]) {
+        for (const [id, from, to] of [['career', R + 0.05 * vh, R + 0.36 * vh], ['projects', 0.05 * vh, 0.15 * vh]]) {
           const pin = `#${id} .slide-pin--title`;
           const top = await pinTop(page, pin);
           await go(page, top + from);
@@ -1281,12 +1281,17 @@ describe('pans', () => {
     const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop });
     try {
       await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
+      /* html scrolls smoothly to focus, for as long as the distance takes. */
+      const still = async () => {
+        for (let last = -1, y; (y = await page.evaluate(() => scrollY)) !== last; last = y) await page.waitForTimeout(400);
+      };
       for (const q of ['#projects-carousel .cyl-open', '#contact .contact-copy', '#career .title-card .inline-link']) {
         await page.focus(q);
+        await still();
         await page.keyboard.press('Shift+Tab');
-        await page.waitForTimeout(1000); // html scrolls smoothly to focus
+        await still();
         await page.keyboard.press('Tab');
-        await page.waitForTimeout(1000);
+        await still();
         const r = await page.$eval(q, (el) => { const b = el.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, bt: b.bottom }; });
         assert.ok(r.l >= 0 && r.r <= 1440 && r.t >= 0 && r.bt <= 900, `${q} focused off screen at ${Math.round(r.l)},${Math.round(r.t)}`);
       }
@@ -1783,6 +1788,33 @@ describe('TV intro: the set is a picture, in one language, whole on every screen
         });
         assert.ok(r.left >= 16 && r.right >= 16, `the set runs off the window (left ${Math.round(r.left)}, right ${Math.round(r.right)})`);
         assert.ok(r.room <= 0, `the room leaves ${Math.round(r.room)}px of the window bare`);
+      } finally { await page.close(); }
+    });
+  }
+});
+
+describe('TV intro: the hero holds before About', () => {
+  for (const viewport of [VIEWPORTS.desktop, { width: 1366, height: 650 }]) {
+    test(`${viewport.width}×${viewport.height}: clean, whole and alone for 0.3 of a screen`, async () => {
+      const page = await newPage(browser, server, { viewport });
+      try {
+        await page.goto(server.base + '/index.html', { waitUntil: 'load' });
+        await page.waitForSelector('.tv-pin');
+        const look = async (f) => {
+          await page.evaluate((f) => scrollTo({ top: Number(document.documentElement.dataset.homeTop) + f * innerHeight, behavior: 'instant' }), f);
+          await page.waitForTimeout(250);
+          return page.evaluate(() => ({
+            about: document.querySelector('#about').getBoundingClientRect().top - innerHeight,
+            hero: document.querySelector('#field-canvas').getBoundingClientRect().top,
+            tv: Number(getComputedStyle(document.querySelector('.tv-stage')).getPropertyValue('--tv-o')),
+          }));
+        };
+        const a = await look(0);
+        const b = await look(0.28);
+        assert.ok(a.about >= 0 && b.about >= -1, `About is already ${Math.round(-b.about)}px in`);
+        assert.ok(Math.abs(a.hero - b.hero) <= 1, 'the hero moved');
+        assert.equal(b.tv, 0);
+        assert.ok((await look(0.5)).about < 0, 'the hero never lets go');
       } finally { await page.close(); }
     });
   }
@@ -2315,12 +2347,12 @@ describe('scroll economy (A5)', () => {
     } finally { await page.close(); }
   });
 
-  test('safety net: the whole homepage is at most 12.5 screens at 1440×900', async () => {
+  test('safety net: the whole homepage is at most 12.75 screens at 1440×900', async () => {
     const page = await newPage(browser, server, { viewport: vp });
     try {
       await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
       const screens = await page.evaluate(() => document.documentElement.scrollHeight / innerHeight);
-      assert.ok(screens <= 12.5, `the homepage is ${screens.toFixed(1)} screens tall`);
+      assert.ok(screens <= 12.75, `the homepage is ${screens.toFixed(1)} screens tall`);
     } finally { await page.close(); }
   });
 });
@@ -2396,6 +2428,23 @@ describe('end of transmission (D4)', () => {
       const f = await page.$eval('.site-footer', (el) => { const b = el.getBoundingClientRect(); return b.top < innerHeight && b.bottom > 0; });
       assert.ok(f, 'the footer cannot be reached');
     } finally { await page.close(); }
+  });
+
+  /* A laptop with its browser's bars leaves 600-700px. */
+  test('Contact is whole on a short laptop screen too, clear of the navbar', async () => {
+    for (const vp of [{ width: 1366, height: 700 }, { width: 1366, height: 650 }, { width: 1280, height: 600 }, { width: 1100, height: 620 }]) {
+      const page = await newPage(browser, server, { viewport: vp });
+      try {
+        await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
+        await go(page, await page.$eval('#contact .pan-pin', (el) => el.getBoundingClientRect().top + scrollY + innerHeight * 0.75));
+        await page.waitForTimeout(900); // the reveal
+        const r = await page.evaluate(() => ({
+          top: document.querySelector('#contact .section-tag').getBoundingClientRect().top - document.querySelector('#navbar').getBoundingClientRect().bottom,
+          below: innerHeight - Math.max(...[...document.querySelectorAll('#contact .contact-card')].map((c) => c.getBoundingClientRect().bottom)),
+        }));
+        assert.ok(r.top >= 8 && r.below >= 12, `${vp.width}×${vp.height}: ${Math.round(r.top)}px above, ${Math.round(r.below)}px below`);
+      } finally { await page.close(); }
+    }
   });
 
   /* Review: a tall empty band sat between Contact and the sign-off (213px at
