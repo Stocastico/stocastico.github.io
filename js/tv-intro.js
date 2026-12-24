@@ -221,7 +221,8 @@ export class TvIntro {
 
   _measure() {
     this.top = this.pin.getBoundingClientRect().top + scrollY;
-    this.run = Math.max(1, this.pin.offsetHeight - innerHeight);
+    const hold = (parseFloat(getComputedStyle(this.pin).getPropertyValue('--tv-hold')) || 0) / 100 * innerHeight;
+    this.run = Math.max(1, this.pin.offsetHeight - innerHeight - hold);
     document.documentElement.dataset.homeTop = this._heroTop();
     this.pin.style.setProperty('--tv-hint-y', `${tvFrame(0, innerWidth, innerHeight).hintY}px`);
   }

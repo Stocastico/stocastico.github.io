@@ -8,8 +8,10 @@
 
 .tv-pin {
   --tv-run: 120svh;
+  /* The hero, clean, before About comes up over it (js reads this). */
+  --tv-hold: 35svh;
   position: relative;
-  height: calc(100svh + var(--tv-run));
+  height: calc(100svh + var(--tv-run) + var(--tv-hold));
   --tv-wood1: #a65b1e;
   --tv-wood2: #7b3a0c;
   --tv-edge: #3b1c08;

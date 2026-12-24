@@ -143,7 +143,6 @@
      layers read more refined than one big blur, and stay consistent across
      cards, panels and modals. */
   --elev-2: 0 2px 6px rgb(var(--shadow-rgb) / 0.26), 0 8px 20px rgb(var(--shadow-rgb) / 0.3);
-  --elev-3: 0 4px 12px rgb(var(--shadow-rgb) / 0.3), 0 16px 36px rgb(var(--shadow-rgb) / 0.38);
   --elev-4: 0 8px 22px rgb(var(--shadow-rgb) / 0.34), 0 28px 56px rgb(var(--shadow-rgb) / 0.44);
 
   /* Opacity */
@@ -2984,6 +2983,8 @@ a.edit-clip-body:focus-visible {
   @supports (animation-timeline: view()) and (timeline-scope: --x) {
     main {
       --pan-run: 50svh;
+      --about-hold: 50svh;
+      --story-hold: 40svh;
       timeline-scope: --pan-career, --pan-work, --pan-contact;
     }
 
@@ -3020,9 +3021,9 @@ a.edit-clip-body:focus-visible {
       scroll-margin-top: calc(75svh - var(--nav-h));
     }
 
-    /* Half-way into its 20svh hold: move end + 10svh. */
+    /* Half-way into its hold. */
     #career {
-      scroll-margin-top: calc(90svh - var(--nav-h));
+      scroll-margin-top: calc(100svh - var(--story-hold) / 2 - var(--nav-h));
     }
 
     #places {
@@ -3032,7 +3033,7 @@ a.edit-clip-body:focus-visible {
 
     /* ── The outgoing sides: a hold, then the move. */
     .slide-pin--about {
-      height: calc(115svh + var(--pan-run));
+      height: calc(100svh + var(--about-hold) + var(--pan-run));
     }
 
     #projects .slide-pin--title {
@@ -3044,7 +3045,7 @@ a.edit-clip-body:focus-visible {
     }
 
     .slide-pin--about .slide-progress {
-      animation-range: contain 0% contain 15svh;
+      animation-range: contain 0% contain var(--about-hold);
     }
 
     #projects .slide-pin--title .slide-progress {
@@ -3084,9 +3085,9 @@ a.edit-clip-body:focus-visible {
       margin-top: calc(-1 * (var(--pan-run) + 100svh));
     }
 
-    /* The title card holds for 20svh once it has arrived (A5), not 50. */
+    /* The title card holds once it has arrived. */
     #career .slide-pin--title {
-      height: calc(var(--pan-run) + 120svh);
+      height: calc(var(--pan-run) + 100svh + var(--story-hold));
     }
 
     /* Inset 0, not the html scroll-padding (the navbar): 0% is the pin's top
@@ -3152,6 +3153,24 @@ a.edit-clip-body:focus-visible {
       justify-content: center;
       padding-top: calc(var(--nav-h) + 8svh);
       animation-timeline: --pan-contact;
+    }
+
+    /* A held screen must fit: a laptop's browser bars leave 600-700px. */
+    @media (max-height: 760px) {
+      .pan-pin--contact {
+        .pan-stage {
+          padding-top: var(--nav-h);
+        }
+
+        .section-header,
+        .contact-lead {
+          margin-bottom: 1.25rem;
+        }
+
+        .contact-card {
+          padding-block: 1rem;
+        }
+      }
     }
 
     .pan-stage {
@@ -3962,16 +3981,11 @@ a.edit-clip-body:focus-visible {
   display: flex;
   align-items: center;
   gap: 1.1rem;
-  transition: transform var(--t-med) var(--ease),
-    border-color var(--t-med),
-    background var(--t-med),
-    box-shadow var(--t-med);
+  transition: border-color var(--t-med), background var(--t-med);
 
   &:hover {
-    transform: translateY(-5px);
     border-color: var(--border-hov);
     background: var(--bg-card-hov);
-    box-shadow: var(--elev-3);
   }
 }
 
@@ -4035,12 +4049,7 @@ a.edit-clip-body:focus-visible {
    the two affordances read as primary and secondary. */
 
 /* The card is a <div> rather than an <a>: it holds two separate controls, and
-   an anchor cannot contain another interactive element. So the hover lift on
-   .contact-card would be a lie about clickability here — the controls own
-   their own affordances instead. */
-.contact-card--email:hover {
-  transform: none;
-}
+   an anchor cannot contain another interactive element. */
 
 .contact-card--email .contact-info {
   flex: 1;
@@ -5977,8 +5986,7 @@ a.edit-clip-body:focus-visible {
   transform: translateY(12px) scale(0.85);
   transition: opacity var(--t-med) var(--ease),
     transform var(--t-med) var(--ease),
-    border-color var(--t-fast),
-    box-shadow var(--t-fast);
+    border-color var(--t-fast);
   pointer-events: none;
 }
 
@@ -5991,7 +5999,6 @@ a.edit-clip-body:focus-visible {
 
 .back-to-top:hover {
   border-color: var(--accent2);
-  box-shadow: 0 0 18px var(--accent2-glow);
 }
 
 .back-to-top:hover svg {
