@@ -71,7 +71,7 @@ The browser suite reads `dist/`: build first, and never rebuild while it runs. F
 js/main.js                entry of every page: shared behaviour, then one dynamic import per gate
 js/ui.js, animations.js   navbar, ⌘K, toast · scroll reveal
 js/render-*.js            pure HTML builders, shared by generate-cards and the client fallback
-js/hero-grid.js           the hero · tv-intro.js + tv-frame.js + tv-clock.js the TV around it
+js/hero-grid.js           the hero · tv-intro.js + tv-scene.js, tv-frame.js, tv-clock.js the TV around it
 js/cylinder-carousel.js   projects carousel · cylinder.js its maths
 js/career-playhead.js     timeline playhead · sideways-wheel.js, pan-settle.js the pans
 js/globe.js, sea-chart.js travel page · mnist-lab.js, lenet.js, mnist-preprocess.js the MNIST page
@@ -138,7 +138,8 @@ carousel → Places → **right** → Contact → sign-off. Everything else is d
   size is `100cqw / K`, K being the line's advance in em: another face, weight or stretch changes K,
   and the alignment test says so. Bursts are timers, none under reduced motion.
 - **TV** (≥768px). It shows the real `#hero`, moved and scaled, not a picture. `tvFrame()` is pure.
-  The room image is preloaded and the snow waits for it (`data-hold="tv"`). It plays
+  The set and the room are two photographs; every position comes from `js/tv-scene.js`, whose head
+  says how to replace them. Both are preloaded and the snow waits for it (`data-hold="tv"`). It plays
   once a visit (`sessionStorage.intro`): after that there is no snow, and Home and back-to-top go to the
   hero, with the TV above for whoever scrolls up (`data-home-top`). A reload stays where it was.
 - **Pans.** Pure CSS. The outgoing stage is sticky; the incoming pin is pulled up over its hold, and

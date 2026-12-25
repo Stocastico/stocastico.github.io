@@ -3,7 +3,8 @@
    (test/e2e/content.e2e.mjs). */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { handAngles, msToNextMinute, CLOCK } from '../js/tv-clock.js';
+import { handAngles, msToNextMinute } from '../js/tv-clock.js';
+import { CLOCK, ROOM } from '../js/tv-scene.js';
 
 test('handAngles: known times', () => {
   assert.deepEqual(handAngles(15, 30), { hour: 105, minute: 180 });
@@ -28,9 +29,8 @@ test('msToNextMinute: lands on the minute change', () => {
 });
 
 test('the dial sits inside the room picture', () => {
-  /* The room photograph is 3077×1925 with its corner at (-1235, -526). */
-  assert.ok(CLOCK.x - CLOCK.r > -1235 && CLOCK.x + CLOCK.r < -1235 + 3077);
-  assert.ok(CLOCK.y - CLOCK.r > -526 && CLOCK.y + CLOCK.r < -526 + 1925);
+  assert.ok(CLOCK.x - CLOCK.r > ROOM.x && CLOCK.x + CLOCK.r < ROOM.x + ROOM.w);
+  assert.ok(CLOCK.y - CLOCK.r > ROOM.y && CLOCK.y + CLOCK.r < ROOM.y + ROOM.h);
   assert.ok(CLOCK.r > 50);
   assert.ok(CLOCK.minuteLen < CLOCK.r && CLOCK.hourLen < CLOCK.minuteLen);
 });

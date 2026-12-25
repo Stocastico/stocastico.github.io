@@ -11,56 +11,39 @@
    with this chunk. */
 import '../css/tv-intro.css';
 import { keepAnchor } from './utils.js';
-import { CLOCK, handAngles, msToNextMinute } from './tv-clock.js';
+import { handAngles, msToNextMinute } from './tv-clock.js';
 import { clamp01, tvFrame } from './tv-frame.js';
+import { CLOCK, FEET, ROOM, ROOM_PHOTO, SCREEN, SET, TV_PHOTO } from './tv-scene.js';
 
 export const TV_QUERY = '(min-width: 768px) and (prefers-reduced-motion: no-preference) and (forced-colors: none)';
 
-const svg = (tag, attrs, inner = '') =>
-  `<${tag} ${Object.entries(attrs).map(([k, v]) => `${k}="${v}"`).join(' ')}>${inner}</${tag}>`;
+const px = (o) => Object.entries(o).map(([k, v]) => `${k}:${v.toFixed(1)}px`).join(';');
 
-function knobSvg(kind, ticks, numbered) {
-  const c = 80;
-  let dial = '';
-  for (let i = 0; i < ticks; i++) {
-    const a = ((-135 + (270 * i) / (ticks - 1)) * Math.PI) / 180;
-    const sin = Math.sin(a);
-    const cos = Math.cos(a);
-    dial += svg('line', { x1: c + sin * 52, y1: c - cos * 52, x2: c + sin * 60, y2: c - cos * 60, stroke: 'var(--tv-print)', 'stroke-width': 2.4 });
-    if (numbered) {
-      dial += svg('text', { x: c + sin * 72, y: c - cos * 72 + 4, 'font-size': 10, fill: 'var(--tv-print)', 'text-anchor': 'middle', 'font-family': 'var(--font-mono)' }, i + 2);
-    }
-  }
-  let flutes = '';
-  for (let i = 0; i < 20; i++) {
-    const a = (i * 18 * Math.PI) / 180;
-    flutes += svg('line', { x1: c + Math.sin(a) * 34, y1: c - Math.cos(a) * 34, x2: c + Math.sin(a) * 40, y2: c - Math.cos(a) * 40, stroke: 'rgb(0 0 0 / 0.45)', 'stroke-width': 2 });
-  }
-  return svg('svg', { class: `tv-knob tv-knob--${kind}`, viewBox: '0 0 160 160', width: 160, height: 160 },
-    svg('g', { class: 'tv-knob-dial' }, dial)
-    + svg('circle', { cx: c, cy: c, r: 42, fill: 'var(--tv-brass)' })
-    + svg('circle', { cx: c, cy: c, r: 38, fill: 'var(--tv-bakelite)', stroke: 'rgb(255 255 255 / 0.25)', 'stroke-width': 1.5 })
-    + svg('g', { class: 'tv-knob-turn', transform: `rotate(0 ${c} ${c})` },
-      flutes + svg('line', { x1: c, y1: c - 8, x2: c, y2: c - 32, stroke: 'var(--tv-brass)', 'stroke-width': 5, 'stroke-linecap': 'round' })));
+/* The set is its photograph; each knob is the same photograph again, clipped
+   to the knob's disc, so that it can turn. */
+function setSvg() {
+  const { src, w, h, knobs } = TV_PHOTO;
+  const photo = `<image href="${src}" width="${w}" height="${h}"/>`;
+  const turning = Object.entries(knobs).map(([name, k]) =>
+    `<clipPath id="tv-clip-${name}"><circle cx="${k.x}" cy="${k.y}" r="${k.r}"/></clipPath>`
+    + `<g class="tv-knob tv-knob--${name}" clip-path="url(#tv-clip-${name})"><g class="tv-knob-turn" transform="rotate(0 ${k.x} ${k.y})">${photo}</g></g>`).join('');
+  return `<svg class="tv-set" viewBox="0 0 ${w} ${h}" style="${px({ left: SET.left, top: SET.top, width: SET.w, height: SET.h })}">${photo}${turning}</svg>`;
 }
 
 function artHtml() {
-  return `<img class="tv-room" src="/img/tv-room.webp" alt="" decoding="async">
-    <svg class="tv-hands" viewBox="-120 -120 240 240" style="left:${CLOCK.x - 120}px;top:${CLOCK.y - 120}px">
+  const foot = (x) => `<div class="tv-contact" style="${px({ left: x - 45, top: FEET.y - 8 })}"></div>`;
+  return `<img class="tv-room" src="${ROOM_PHOTO.src}" alt="" decoding="async" style="${px({ left: ROOM.x, top: ROOM.y, width: ROOM.w, height: ROOM.h })}">
+    <svg class="tv-hands" viewBox="-120 -120 240 240" style="${px({ left: CLOCK.x - 120, top: CLOCK.y - 120 })}">
       <g class="tv-hand-shadow" transform="translate(2 2)"><line class="tv-hour" x1="0" y1="6" x2="0" y2="-${CLOCK.hourLen}"/><line class="tv-minute" x1="0" y1="8" x2="0" y2="-${CLOCK.minuteLen}"/></g>
       <line class="tv-hand tv-hour" x1="0" y1="6" x2="0" y2="-${CLOCK.hourLen}"/><line class="tv-hand tv-minute" x1="0" y1="8" x2="0" y2="-${CLOCK.minuteLen}"/><circle r="5" class="tv-pivot"/>
     </svg>
-    <div class="tv-wallshadow"></div>
-    <div class="tv-contact" style="left:96px"></div><div class="tv-contact" style="left:640px"></div>
-    <svg class="tv-antenna" viewBox="0 0 260 160"><g stroke="#cfcfcf" stroke-width="5" stroke-linecap="round" fill="none"><path d="M130 158 L24 14"/><path d="M130 158 L236 30"/></g><circle cx="130" cy="158" r="22" fill="#2a1a0e"/><circle cx="24" cy="14" r="6" fill="#cfcfcf"/><circle cx="236" cy="30" r="6" fill="#cfcfcf"/></svg>
-    <div class="tv-leg" style="left:110px;transform:rotate(7deg)"></div><div class="tv-leg" style="left:650px;transform:rotate(-7deg)"></div>
-    <div class="tv-body"></div><div class="tv-bezel"></div><div class="tv-screen-ground"></div>
-    <div class="tv-panel"></div>
-    ${knobSvg('channel', 12, true)}${knobSvg('volume', 9, false)}
-    <div class="tv-label tv-label--channel">CHANNEL</div><div class="tv-label tv-label--volume">VOLUME</div>
-    <div class="tv-plate">SM·60</div>
-    <div class="tv-grille">${'<i></i>'.repeat(7)}</div>`;
+    <div class="tv-wallshadow" style="${px({ left: SET.left + 30, top: SET.top + SET.h * 0.15, width: SET.w - 40, height: SET.h * 0.7 })}"></div>
+    ${foot(FEET.left)}${foot(FEET.right)}
+    ${setSvg()}
+    <div class="tv-screen-ground" style="${screenBox()}"></div>`;
 }
+
+const screenBox = () => `${px({ left: SCREEN.x, top: SCREEN.y, width: SCREEN.w, height: SCREEN.h })};border-radius:${SCREEN.rx.toFixed(0)}px / ${SCREEN.ry.toFixed(0)}px`;
 
 export class TvIntro {
   constructor(hero) {
@@ -127,7 +110,7 @@ export class TvIntro {
     const glass = document.createElement('div');
     glass.className = 'tv-zoom tv-glass';
     glass.setAttribute('aria-hidden', 'true');
-    glass.innerHTML = '<div class="tv-screen"><div class="tv-scan"></div><div class="tv-vignette"></div><div class="tv-glare"></div></div>';
+    glass.innerHTML = `<div class="tv-screen" style="${screenBox()}"><div class="tv-scan"></div><div class="tv-vignette"></div><div class="tv-glare"></div></div>`;
     stage.append(art, hero, glass);
     pin.append(stage);
     if (this.hint) pin.append(this.hint);
@@ -150,13 +133,14 @@ export class TvIntro {
     this._paint();
     this._measureSnow();
 
-    /* The room arrives whole: the stage stays dark until the photograph is
-       decoded, then the set fades in and the screen comes on (hero-grid.js
+    /* The room arrives whole: the stage stays dark until both photographs
+       are decoded, then the set fades in and the screen comes on (hero-grid.js
        starts its snow on `tv:ready`). It used to show the TV floating on the
        page ground while the room painted in strips behind it. */
     document.documentElement.classList.add('tv-on');
     if (!this.land) stage.classList.add('is-loading');
     const room = art.querySelector('.tv-room');
+    const set = new Image();
     let done = false;
     const ready = () => {
       if (done || this.stage !== stage) return;
@@ -166,7 +150,8 @@ export class TvIntro {
       hero.dataset.tvReady = '1';
       hero.dispatchEvent(new CustomEvent('tv:ready'));
     };
-    (room && typeof room.decode === 'function' ? room.decode() : Promise.resolve()).then(ready, ready);
+    set.src = TV_PHOTO.src;
+    Promise.all([room, set].map((img) => img.decode?.())).then(ready, ready);
     this._readyT = setTimeout(ready, 4000);
   }
 
@@ -248,8 +233,10 @@ export class TvIntro {
     st.setProperty('--tv-hx', `${f.tx}px`);
     st.setProperty('--tv-hy', `${f.ty}px`);
     st.setProperty('--tv-hs', f.hs);
-    this.volume.setAttribute('transform', `rotate(${f.volume.toFixed(1)} 80 80)`);
-    this.channel.setAttribute('transform', `rotate(${f.channel.toFixed(1)} 80 80)`);
+    /* The photograph is the knobs at rest: they turn from there. */
+    const { volume, channel } = TV_PHOTO.knobs;
+    this.volume.setAttribute('transform', `rotate(${(f.volume + 120).toFixed(1)} ${volume.x} ${volume.y})`);
+    this.channel.setAttribute('transform', `rotate(${(f.channel + 135).toFixed(1)} ${channel.x} ${channel.y})`);
     this._clock(f.tvOpacity > 0);
     /* Back on the homepage in the same visit, the navbar stays: the room is
        no longer a surprise, and the visitor is going somewhere. */

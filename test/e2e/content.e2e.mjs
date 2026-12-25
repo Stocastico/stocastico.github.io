@@ -21,6 +21,7 @@ import {
 } from './harness.mjs';
 import { PROJECTS } from '../../data/projects.js';
 import { carouselItems } from '../../js/render-cards.js';
+import { ROOM_PHOTO } from '../../js/tv-scene.js';
 
 let server, browser;
 
@@ -1601,8 +1602,7 @@ describe('hero fills the first screen', () => {
    On a screen at least 768px wide with motion allowed, the homepage opens on
    a 1960s television in a room, with the live hero on its screen; scrolling
    zooms into the screen until the TV is gone and the hero fills the window
-   (js/tv-intro.js). The knobs turn as you scroll, the labels sit clear of the
-   dials, and a "Scroll" hint at the bottom goes away at the first scroll.
+   (js/tv-intro.js). The knobs turn as you scroll, and a "Scroll" hint at the bottom goes away at the first scroll.
    Phones, reduced motion and no-JS get the plain hero (and the hint). */
 describe('Travel: the route draws itself (C2)', () => {
   const read = (page) => page.evaluate(() => ({
@@ -1744,19 +1744,19 @@ describe('TV intro: clock (D3)', () => {
         await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
         await page.waitForSelector('.tv-hands');
         await page.waitForSelector('.tv-stage:not(.is-loading):not(.is-arriving)', { timeout: 8000 });
-        const r = await page.evaluate(() => {
+        const r = await page.evaluate(({ fx, fy, w }) => {
           const img = document.querySelector('.tv-room').getBoundingClientRect();
           const pv = document.querySelector('.tv-pivot').getBoundingClientRect();
           const rot = (sel) => parseFloat(document.querySelector(sel).getAttribute('transform').match(/rotate\(([-\d.]+)/)[1]);
           const d = new Date();
           return {
-            dx: pv.left + pv.width / 2 - (img.left + (312.2 / 2400) * img.width),
-            dy: pv.top + pv.height / 2 - (img.top + (290.4 / 1501) * img.height),
-            tol: img.width / 2400 * 3,
+            dx: pv.left + pv.width / 2 - (img.left + fx * img.width),
+            dy: pv.top + pv.height / 2 - (img.top + fy * img.height),
+            tol: img.width / w * 3,
             hour: rot('.tv-hand.tv-hour'), minute: rot('.tv-hand.tv-minute'),
             wantHour: ((d.getHours() % 12) * 30 + d.getMinutes() * 0.5) % 360, wantMinute: d.getMinutes() * 6,
           };
-        });
+        }, { fx: ROOM_PHOTO.clock.x / ROOM_PHOTO.w, fy: ROOM_PHOTO.clock.y / ROOM_PHOTO.h, w: ROOM_PHOTO.w });
         assert.ok(Math.abs(r.dx) < r.tol && Math.abs(r.dy) < r.tol, `the hub is off the dial by (${r.dx.toFixed(1)}, ${r.dy.toFixed(1)}) px`);
         assert.ok(Math.abs(r.minute - r.wantMinute) <= 6 && Math.abs(r.hour - r.wantHour) <= 3, `hands ${r.hour}/${r.minute}, want ${r.wantHour}/${r.wantMinute}`);
       } finally { await page.close(); }
@@ -1765,13 +1765,13 @@ describe('TV intro: clock (D3)', () => {
 });
 
 describe('TV intro: the set is a picture, in one language, whole on every screen', () => {
-  test('no hidden controls on the set, and its print is in English', async () => {
+  test('no hidden controls on the set, which is a photograph', async () => {
     const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop });
     try {
       await page.goto(server.base + '/index.html', { waitUntil: 'load' });
       await page.waitForSelector('.tv-art');
       assert.equal(await page.locator('.tv-pin button').count(), 0, 'a control nobody can see is still on the set');
-      assert.deepEqual(await page.locator('.tv-label').allTextContents(), ['CHANNEL', 'VOLUME']);
+      assert.equal(await page.getAttribute('.tv-set > image', 'href'), '/img/tv-set.webp');
     } finally { await page.close(); }
   });
 
@@ -1782,7 +1782,7 @@ describe('TV intro: the set is a picture, in one language, whole on every screen
         await page.goto(server.base + '/index.html', { waitUntil: 'load' });
         await page.waitForSelector('.tv-stage:not(.is-loading):not(.is-arriving)', { timeout: 8000 });
         const r = await page.evaluate(() => {
-          const b = document.querySelector('.tv-body').getBoundingClientRect();
+          const b = document.querySelector('.tv-set').getBoundingClientRect();
           const room = document.querySelector('.tv-room').getBoundingClientRect();
           return { left: b.left, right: innerWidth - b.right, room: Math.max(room.left, room.top, innerWidth - room.right, innerHeight - room.bottom) };
         });
@@ -2038,32 +2038,6 @@ describe('TV intro', () => {
     try {
       await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
       assert.equal(await page.$$eval('#hero a, #hero button', (els) => els.length), 0);
-    } finally { await page.close(); }
-  });
-
-  test('the knob labels sit clear of the dials', async () => {
-    const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop });
-    try {
-      await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
-      await page.waitForSelector('.tv-pin', { state: 'attached', timeout: 5000 });
-      await page.waitForSelector('.tv-stage:not(.is-loading):not(.is-arriving)', { timeout: 8000 });
-      const hits = await page.evaluate(() => {
-        const out = [];
-        const labels = [...document.querySelectorAll('.tv-label')];
-        const dials = [...document.querySelectorAll('.tv-knob-dial')].map((d) => d.getBoundingClientRect());
-        if (labels.length !== 2 || dials.length !== 2) return [`${labels.length} labels, ${dials.length} dials`];
-        for (const label of labels) {
-          /* The label's text, not its box: the box spans the panel. */
-          const range = document.createRange();
-          range.selectNodeContents(label);
-          const t = range.getBoundingClientRect();
-          for (const d of dials) {
-            if (t.left < d.right && t.right > d.left && t.top < d.bottom && t.bottom > d.top) out.push(`${label.textContent} overlaps a dial`);
-          }
-        }
-        return out;
-      });
-      assert.deepEqual(hits, []);
     } finally { await page.close(); }
   });
 
