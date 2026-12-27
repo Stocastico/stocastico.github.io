@@ -85,16 +85,15 @@
   left: 0;
   top: 0;
   transform-origin: 0 0;
-  /* The scale changes every scroll frame. Without a layer of its own the
-     photograph is re-rasterised at each new scale, and the zoom stutters. */
-  will-change: transform;
   pointer-events: none;
 }
 .tv-art { opacity: var(--tv-o, 1); }
 .tv-glass { z-index: 2; opacity: var(--tv-scan, 1); }
 .tv-art > *, .tv-glass > * { position: absolute; }
 
-.tv-room { max-width: none; }
+.tv-room, .tv-detail { max-width: none; }
+/* Until it has a source it is an empty box, not a broken picture. */
+.tv-detail:not([src]) { visibility: hidden; }
 .tv-screen-ground, .tv-screen { left: 0; top: 0; transform-origin: 0 0; overflow: hidden; }
 /* The glass's ground is the page's: the hero lies on it, transparent, so
    whatever of the glass the hero does not cover is the same colour. */

@@ -1,15 +1,17 @@
 /* The photograph of the TV intro, and where the set's glass is in it.
 
-   REPLACING IT: put the new file at `src` (lossy WebP) and re-measure the
-   numbers below in that file's own pixels; `npm test` fails if `w`×`h` is not
-   the file's size. The same framing at a higher resolution only needs every
-   number multiplied. A different photograph needs its credit changed too
-   (index.html, LICENSE-CONTENT.md). */
+   All numbers are in the pixels of the original photograph. It is shown as two
+   files (lossy WebP): the whole room, and a sharper close-up around the set for
+   the zoom. `npm test` fails if a file's size is not `pw`×`ph`. A different
+   photograph needs new numbers, and its credit changed (index.html,
+   LICENSE-CONTENT.md). */
 export const PHOTO = {
-  src: '/img/tv-room.webp',
-  w: 2576,
-  h: 1717,
+  w: 6000,
+  h: 4000,
+  room: { src: '/img/tv-room.webp', pw: 2400, ph: 1600 },
+  /* The part of the original the close-up is cut from. */
+  detail: { src: '/img/tv-detail.webp', x: 1600, y: 1025, w: 2400, h: 1600, pw: 1800, ph: 1200 },
   /* Corners of the glass, clockwise from the top left, and its corner radius. */
-  screen: [[1076, 668], [1319, 676], [1319, 899], [1076, 887]],
-  radius: 14,
+  screen: [[2506, 1556], [3071, 1575], [3071, 2094], [2506, 2066]],
+  radius: 33,
 };

@@ -88,7 +88,10 @@ export class TvIntro {
     art.className = 'tv-zoom tv-art';
     art.setAttribute('aria-hidden', 'true');
     art.style.cssText = size;
-    art.innerHTML = `<img class="tv-room" src="${PHOTO.src}" alt="" decoding="async" style="${size}"><div class="tv-screen-ground" style="${box}"></div>`;
+    const { room: whole, detail } = PHOTO;
+    art.innerHTML = `<img class="tv-room" src="${whole.src}" alt="" decoding="async" style="${size}">`
+      + `<img class="tv-detail" alt="" decoding="async" style="left:${detail.x}px;top:${detail.y}px;width:${detail.w}px;height:${detail.h}px">`
+      + `<div class="tv-screen-ground" style="${box}"></div>`;
     const glass = document.createElement('div');
     glass.className = 'tv-zoom tv-glass';
     glass.setAttribute('aria-hidden', 'true');
@@ -129,6 +132,8 @@ export class TvIntro {
       stage.classList.replace('is-loading', 'is-arriving');
       this._arriveT = setTimeout(() => stage.classList.remove('is-arriving'), 700);
       hero.dataset.tvReady = '1';
+      /* Only the zoom needs it, so it does not hold the room back. */
+      art.querySelector('.tv-detail').src = PHOTO.detail.src;
       hero.dispatchEvent(new CustomEvent('tv:ready'));
     };
     (room.decode?.() ?? Promise.resolve()).then(ready, ready);
