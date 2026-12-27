@@ -49,3 +49,10 @@ for (const [W, H] of [[768, 1024], [820, 1180], [1024, 1366], [1024, 768], [1440
     assert.equal(f.hideNav, false);
   });
 }
+
+test('on a very wide window the hero\'s empty sides do not shrink the name', () => {
+  const [wide, usual] = [tvFrame(0, 2560, 1080), tvFrame(0, 1440, 900)];
+  /* The part of the hero on the glass is the width of its content, not the window's. */
+  assert.ok(wide.region.w <= 1600, `${wide.region.w}px of the hero on the glass`);
+  assert.ok(usual.region.w < 1440);
+});

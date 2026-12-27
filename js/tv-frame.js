@@ -62,8 +62,10 @@ export function tvFrame(p, W, H) {
   /* The glass, straightening as the zoom goes: the hero ends upright. */
   const quad = Q.map((c, i) => [mix(c[0], UPRIGHT[i][0], k), mix(c[1], UPRIGHT[i][1], k)]);
   /* The hero is fitted inside the glass, a little larger than "contain" at the
-     start (its sides are empty ground), and never past full size. */
-  const hs = Math.min(1, Math.min((SCREEN.w * s) / W, (SCREEN.h * s) / H) * mix(1.12, 1, k));
+     start, and never past full size. Its sides are empty ground, the more so on
+     a very wide window, so only the width its name needs is fitted. */
+  const wide = mix(Math.min(W, Math.max(1440, 1.6 * H)), W, k);
+  const hs = Math.min(1, Math.min((SCREEN.w * s) / wide, (SCREEN.h * s) / H) * mix(1.12, 1, k));
   /* The part of the hero, in its own pixels and about its middle, that the
      glass shows. */
   const w = (SCREEN.w * s) / hs;
