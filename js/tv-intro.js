@@ -3,64 +3,28 @@
    is gone and the hero fills the window. Then the page scrolls on.
 
    The hero is the real #hero, not a picture of it: it is moved into a sticky
-   stage and scaled onto the screen's rectangle every frame, so the grid's
+   stage and laid on the set's glass, in perspective, every frame, so the grid's
    static bursts play on the TV and the name is the page's heading all along.
-   The TV itself is decoration built here (aria-hidden), so no-JS visitors,
+   The room is a photograph built in here (aria-hidden), so no-JS visitors,
    phones (under 768px), reduced motion and forced colours never get it and
    keep the plain hero. Loaded lazily from js/main.js; css/tv-intro.css rides
    with this chunk. */
 import '../css/tv-intro.css';
 import { keepAnchor } from './utils.js';
-import { CLOCK, handAngles, msToNextMinute } from './tv-clock.js';
-import { clamp01, tvFrame } from './tv-frame.js';
+import { SCREEN, clamp01, homography, matrix3d, tvFrame } from './tv-frame.js';
+import { PHOTO } from './tv-scene.js';
 
 export const TV_QUERY = '(min-width: 768px) and (prefers-reduced-motion: no-preference) and (forced-colors: none)';
 
-const svg = (tag, attrs, inner = '') =>
-  `<${tag} ${Object.entries(attrs).map(([k, v]) => `${k}="${v}"`).join(' ')}>${inner}</${tag}>`;
+/* The glass's own box, which the frame's homography lays on the photograph.
+   Its width is fixed so that the scanlines and the vignette have a scale. */
+const GLASS_W = 640;
+const GLASS_H = Math.round((GLASS_W * SCREEN.h) / SCREEN.w);
+const BOX = [[0, 0], [GLASS_W, 0], [GLASS_W, GLASS_H], [0, GLASS_H]];
+const RADIUS = (PHOTO.radius * GLASS_W) / SCREEN.w;
 
-function knobSvg(kind, ticks, numbered) {
-  const c = 80;
-  let dial = '';
-  for (let i = 0; i < ticks; i++) {
-    const a = ((-135 + (270 * i) / (ticks - 1)) * Math.PI) / 180;
-    const sin = Math.sin(a);
-    const cos = Math.cos(a);
-    dial += svg('line', { x1: c + sin * 52, y1: c - cos * 52, x2: c + sin * 60, y2: c - cos * 60, stroke: 'var(--tv-print)', 'stroke-width': 2.4 });
-    if (numbered) {
-      dial += svg('text', { x: c + sin * 72, y: c - cos * 72 + 4, 'font-size': 10, fill: 'var(--tv-print)', 'text-anchor': 'middle', 'font-family': 'var(--font-mono)' }, i + 2);
-    }
-  }
-  let flutes = '';
-  for (let i = 0; i < 20; i++) {
-    const a = (i * 18 * Math.PI) / 180;
-    flutes += svg('line', { x1: c + Math.sin(a) * 34, y1: c - Math.cos(a) * 34, x2: c + Math.sin(a) * 40, y2: c - Math.cos(a) * 40, stroke: 'rgb(0 0 0 / 0.45)', 'stroke-width': 2 });
-  }
-  return svg('svg', { class: `tv-knob tv-knob--${kind}`, viewBox: '0 0 160 160', width: 160, height: 160 },
-    svg('g', { class: 'tv-knob-dial' }, dial)
-    + svg('circle', { cx: c, cy: c, r: 42, fill: 'var(--tv-brass)' })
-    + svg('circle', { cx: c, cy: c, r: 38, fill: 'var(--tv-bakelite)', stroke: 'rgb(255 255 255 / 0.25)', 'stroke-width': 1.5 })
-    + svg('g', { class: 'tv-knob-turn', transform: `rotate(0 ${c} ${c})` },
-      flutes + svg('line', { x1: c, y1: c - 8, x2: c, y2: c - 32, stroke: 'var(--tv-brass)', 'stroke-width': 5, 'stroke-linecap': 'round' })));
-}
-
-function artHtml() {
-  return `<img class="tv-room" src="/img/tv-room.webp" alt="" decoding="async">
-    <svg class="tv-hands" viewBox="-120 -120 240 240" style="left:${CLOCK.x - 120}px;top:${CLOCK.y - 120}px">
-      <g class="tv-hand-shadow" transform="translate(2 2)"><line class="tv-hour" x1="0" y1="6" x2="0" y2="-${CLOCK.hourLen}"/><line class="tv-minute" x1="0" y1="8" x2="0" y2="-${CLOCK.minuteLen}"/></g>
-      <line class="tv-hand tv-hour" x1="0" y1="6" x2="0" y2="-${CLOCK.hourLen}"/><line class="tv-hand tv-minute" x1="0" y1="8" x2="0" y2="-${CLOCK.minuteLen}"/><circle r="5" class="tv-pivot"/>
-    </svg>
-    <div class="tv-wallshadow"></div>
-    <div class="tv-contact" style="left:96px"></div><div class="tv-contact" style="left:640px"></div>
-    <svg class="tv-antenna" viewBox="0 0 260 160"><g stroke="#cfcfcf" stroke-width="5" stroke-linecap="round" fill="none"><path d="M130 158 L24 14"/><path d="M130 158 L236 30"/></g><circle cx="130" cy="158" r="22" fill="#2a1a0e"/><circle cx="24" cy="14" r="6" fill="#cfcfcf"/><circle cx="236" cy="30" r="6" fill="#cfcfcf"/></svg>
-    <div class="tv-leg" style="left:110px;transform:rotate(7deg)"></div><div class="tv-leg" style="left:650px;transform:rotate(-7deg)"></div>
-    <div class="tv-body"></div><div class="tv-bezel"></div><div class="tv-screen-ground"></div>
-    <div class="tv-panel"></div>
-    ${knobSvg('channel', 12, true)}${knobSvg('volume', 9, false)}
-    <div class="tv-label tv-label--channel">CHANNEL</div><div class="tv-label tv-label--volume">VOLUME</div>
-    <div class="tv-plate">SM·60</div>
-    <div class="tv-grille">${'<i></i>'.repeat(7)}</div>`;
-}
+const box = `width:${GLASS_W}px;height:${GLASS_H}px;border-radius:${RADIUS.toFixed(0)}px`;
+const size = `width:${PHOTO.w}px;height:${PHOTO.h}px`;
 
 export class TvIntro {
   constructor(hero) {
@@ -123,11 +87,16 @@ export class TvIntro {
     const art = document.createElement('div');
     art.className = 'tv-zoom tv-art';
     art.setAttribute('aria-hidden', 'true');
-    art.innerHTML = artHtml();
+    art.style.cssText = size;
+    const { room: whole, detail } = PHOTO;
+    art.innerHTML = `<img class="tv-room" src="${whole.src}" alt="" decoding="async" style="${size}">`
+      + `<img class="tv-detail" alt="" decoding="async" style="left:${detail.x}px;top:${detail.y}px;width:${detail.w}px;height:${detail.h}px">`
+      + `<div class="tv-screen-ground" style="${box}"></div>`;
     const glass = document.createElement('div');
     glass.className = 'tv-zoom tv-glass';
     glass.setAttribute('aria-hidden', 'true');
-    glass.innerHTML = '<div class="tv-screen"><div class="tv-scan"></div><div class="tv-vignette"></div><div class="tv-glare"></div></div>';
+    glass.style.cssText = size;
+    glass.innerHTML = `<div class="tv-screen" style="${box}"><div class="tv-scan"></div><div class="tv-vignette"></div><div class="tv-glare"></div></div>`;
     stage.append(art, hero, glass);
     pin.append(stage);
     if (this.hint) pin.append(this.hint);
@@ -135,9 +104,8 @@ export class TvIntro {
 
     this.pin = pin;
     this.stage = stage;
-    this.hands = art.querySelectorAll('.tv-hands .tv-hour, .tv-hands .tv-minute');
-    this.volume = art.querySelector('.tv-knob--volume .tv-knob-turn');
-    this.channel = art.querySelector('.tv-knob--channel .tv-knob-turn');
+    this.layers = [art, glass];
+    this.panes = [art.querySelector('.tv-screen-ground'), glass.querySelector('.tv-screen')];
     addEventListener('scroll', this._onScroll, { passive: true });
     addEventListener('resize', this._onResize);
     /* A click on the "Scroll" plate goes straight to the clean hero. A mouse shortcut for a decoration
@@ -150,8 +118,8 @@ export class TvIntro {
     this._paint();
     this._measureSnow();
 
-    /* The room arrives whole: the stage stays dark until the photograph is
-       decoded, then the set fades in and the screen comes on (hero-grid.js
+    /* The room arrives whole: the stage stays dark until the photograph
+       is decoded, then the set fades in and the screen comes on (hero-grid.js
        starts its snow on `tv:ready`). It used to show the TV floating on the
        page ground while the room painted in strips behind it. */
     document.documentElement.classList.add('tv-on');
@@ -164,9 +132,11 @@ export class TvIntro {
       stage.classList.replace('is-loading', 'is-arriving');
       this._arriveT = setTimeout(() => stage.classList.remove('is-arriving'), 700);
       hero.dataset.tvReady = '1';
+      /* Only the zoom needs it, so it does not hold the room back. */
+      art.querySelector('.tv-detail').src = PHOTO.detail.src;
       hero.dispatchEvent(new CustomEvent('tv:ready'));
     };
-    (room && typeof room.decode === 'function' ? room.decode() : Promise.resolve()).then(ready, ready);
+    (room.decode?.() ?? Promise.resolve()).then(ready, ready);
     this._readyT = setTimeout(ready, 4000);
   }
 
@@ -180,9 +150,8 @@ export class TvIntro {
     removeEventListener('resize', this._onResize);
     cancelAnimationFrame(this._raf);
     this._raf = 0;
-    this._clock(false);
     if (this.hint && this._onHint) this.hint.removeEventListener('click', this._onHint);
-    for (const k of ['--snow-x', '--snow-y', '--snow-r']) this.hero.style.removeProperty(k);
+    for (const k of ['--snow-x', '--snow-y', '--snow-r', 'transform', 'clip-path']) this.hero.style.removeProperty(k);
     this.placeholder.replaceWith(this.hero);
     if (this.hint) this.hero.append(this.hint);
     this.pin.remove();
@@ -193,30 +162,13 @@ export class TvIntro {
     document.documentElement.classList.remove('tv-hide-nav', 'tv-on');
   }
 
-  /* Local time, once a minute on the minute, and only while the TV shows. */
-  _setHands() {
-    const now = new Date();
-    const a = handAngles(now.getHours(), now.getMinutes());
-    for (const el of this.hands) el.setAttribute('transform', `rotate(${el.classList.contains('tv-hour') ? a.hour : a.minute})`);
-  }
-
-  _clock(on) {
-    if (!on) { clearTimeout(this._clockT); this._clockT = 0; return; }
-    if (this._clockT) return;
-    const tick = () => { this._setHands(); this._clockT = setTimeout(tick, msToNextMinute() + 20); };
-    tick();
-  }
-
-  /* The screen in the hero's unscaled pixels, for the snow to fill it. Read
-     after a paint, when the hero carries its scale; the two scale together,
-     so once per size is enough. */
+  /* The part of the hero the glass shows, in the hero's own pixels, for the
+     snow to fill exactly. It scales with the hero, so once per size is enough. */
   _measureSnow() {
-    const scr = this.stage.querySelector('.tv-screen').getBoundingClientRect();
-    const hr = this.hero.getBoundingClientRect();
-    const k = this.hero.offsetWidth / (hr.width || 1);
-    this.hero.style.setProperty('--snow-x', `${Math.max(0, (scr.width - hr.width) / 2 * k)}px`);
-    this.hero.style.setProperty('--snow-y', `${Math.max(0, (scr.height - hr.height) / 2 * k)}px`);
-    this.hero.style.setProperty('--snow-r', `${(parseFloat(getComputedStyle(this.stage.querySelector('.tv-screen')).borderTopLeftRadius) || 0) * k}px`);
+    const f = tvFrame(0, this.stage.clientWidth, this.stage.clientHeight);
+    this.hero.style.setProperty('--snow-x', `${(f.region.w - this.stage.clientWidth) / 2}px`);
+    this.hero.style.setProperty('--snow-y', `${(f.region.h - this.stage.clientHeight) / 2}px`);
+    this.hero.style.setProperty('--snow-r', `${f.radius}px`);
   }
 
   _measure() {
@@ -224,7 +176,6 @@ export class TvIntro {
     const hold = (parseFloat(getComputedStyle(this.pin).getPropertyValue('--tv-hold')) || 0) / 100 * innerHeight;
     this.run = Math.max(1, this.pin.offsetHeight - innerHeight - hold);
     document.documentElement.dataset.homeTop = this._heroTop();
-    this.pin.style.setProperty('--tv-hint-y', `${tvFrame(0, innerWidth, innerHeight).hintY}px`);
   }
 
   _queue() {
@@ -233,24 +184,17 @@ export class TvIntro {
 
   _paint() {
     if (!this.pin) return;
-    const W = innerWidth;
-    const H = innerHeight;
     const p = clamp01((scrollY - this.top) / this.run);
-    const f = tvFrame(p, W, H);
-    const st = this.stage.style;
-    st.setProperty('--tv-s', f.s);
-    st.setProperty('--tv-tx', `${f.tx}px`);
-    st.setProperty('--tv-ty', `${f.ty}px`);
-    st.setProperty('--tv-o', f.tvOpacity);
-    st.setProperty('--tv-scan', f.scan);
-    /* The screen's centre is the window's centre moved by (tx, ty); the hero
-       is scaled about its own centre, which is the window's. */
-    st.setProperty('--tv-hx', `${f.tx}px`);
-    st.setProperty('--tv-hy', `${f.ty}px`);
-    st.setProperty('--tv-hs', f.hs);
-    this.volume.setAttribute('transform', `rotate(${f.volume.toFixed(1)} 80 80)`);
-    this.channel.setAttribute('transform', `rotate(${f.channel.toFixed(1)} 80 80)`);
-    this._clock(f.tvOpacity > 0);
+    const f = tvFrame(p, this.stage.clientWidth, this.stage.clientHeight);
+    this.stage.style.setProperty('--tv-o', f.tvOpacity);
+    this.stage.style.setProperty('--tv-scan', f.scan);
+    for (const el of this.layers) el.style.transform = `translate(${f.x}px, ${f.y}px) scale(${f.s})`;
+    const glass = matrix3d(homography(BOX, f.quad));
+    for (const el of this.panes) el.style.transform = glass;
+    /* Flat at the end: no matrix, so the hero's text is crisp again. */
+    const done = p >= 0.85;
+    this.hero.style.transform = done ? 'none' : matrix3d(f.hero);
+    this.hero.style.clipPath = done ? 'none' : `inset(${f.clip.y}px ${f.clip.x}px round ${f.radius}px)`;
     /* Back on the homepage in the same visit, the navbar stays: the room is
        no longer a surprise, and the visitor is going somewhere. */
     document.documentElement.classList.toggle('tv-hide-nav', f.hideNav && !this.seen);

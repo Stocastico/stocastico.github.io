@@ -478,11 +478,11 @@ function rewriteHtml(text, p, id) {
   );
 
   /* 4. Social-card image (og:image / twitter:image) — brand pages point at the
-        active palette's OG card. Matches the legacy screenshot-hero.png and any
-        prior og-*.png; project pages use bespoke .webp images, left untouched. */
+        active palette's OG card. Matches any prior
+        og-*.png; project pages use bespoke .webp images, left untouched. */
   if (id) {
     out = out.replace(
-      /(content=")(https:\/\/[^"]+?)\/img\/(?:screenshot-hero\.png|og\/og-[a-z0-9-]+\.png)(")/g,
+      /(content=")(https:\/\/[^"]+?)\/img\/og\/og-[a-z0-9-]+\.png(")/g,
       `$1$2/img/og/og-${id}.png$3`,
     );
   }

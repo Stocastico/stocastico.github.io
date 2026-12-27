@@ -289,3 +289,11 @@ test('SEO: 404.html has noindex and no canonical', () => {
   assert.equal(canonicalHref(html), null,
     '404.html must not carry <link rel="canonical"> — it conflicts with noindex');
 });
+
+test('the Person in the structured data is shown by his photograph', () => {
+  for (const rel of ['index.html', 'cv.html']) {
+    const images = [...read(rel).matchAll(/"image":\s*"([^"]+)"/g)].map((m) => m[1]);
+    assert.deepEqual(images, ['https://stefanomasneri.com/img/photo.webp'], rel);
+  }
+  assert.ok(fs.existsSync(path.join(ROOT, 'img/photo.webp')));
+});

@@ -1601,8 +1601,7 @@ describe('hero fills the first screen', () => {
    On a screen at least 768px wide with motion allowed, the homepage opens on
    a 1960s television in a room, with the live hero on its screen; scrolling
    zooms into the screen until the TV is gone and the hero fills the window
-   (js/tv-intro.js). The knobs turn as you scroll, the labels sit clear of the
-   dials, and a "Scroll" hint at the bottom goes away at the first scroll.
+   (js/tv-intro.js). The set's screen is seen slightly from the side, and straightens. And a "Scroll" hint at the bottom goes away at the first scroll.
    Phones, reduced motion and no-JS get the plain hero (and the hint). */
 describe('Travel: the route draws itself (C2)', () => {
   const read = (page) => page.evaluate(() => ({
@@ -1735,59 +1734,20 @@ describe('Career: the playhead (C1)', () => {
   });
 });
 
-describe('TV intro: clock (D3)', () => {
-  const sizes = [[1440, 900], [1920, 1080], [1100, 700], [768, 1024]];
-  for (const [w, h] of sizes) {
-    test(`${w}×${h}: the hands turn on the dial's hub and show the local time`, async () => {
-      const page = await newPage(browser, server, { viewport: { width: w, height: h } });
-      try {
-        await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
-        await page.waitForSelector('.tv-hands');
-        await page.waitForSelector('.tv-stage:not(.is-loading):not(.is-arriving)', { timeout: 8000 });
-        const r = await page.evaluate(() => {
-          const img = document.querySelector('.tv-room').getBoundingClientRect();
-          const pv = document.querySelector('.tv-pivot').getBoundingClientRect();
-          const rot = (sel) => parseFloat(document.querySelector(sel).getAttribute('transform').match(/rotate\(([-\d.]+)/)[1]);
-          const d = new Date();
-          return {
-            dx: pv.left + pv.width / 2 - (img.left + (312.2 / 2400) * img.width),
-            dy: pv.top + pv.height / 2 - (img.top + (290.4 / 1501) * img.height),
-            tol: img.width / 2400 * 3,
-            hour: rot('.tv-hand.tv-hour'), minute: rot('.tv-hand.tv-minute'),
-            wantHour: ((d.getHours() % 12) * 30 + d.getMinutes() * 0.5) % 360, wantMinute: d.getMinutes() * 6,
-          };
-        });
-        assert.ok(Math.abs(r.dx) < r.tol && Math.abs(r.dy) < r.tol, `the hub is off the dial by (${r.dx.toFixed(1)}, ${r.dy.toFixed(1)}) px`);
-        assert.ok(Math.abs(r.minute - r.wantMinute) <= 6 && Math.abs(r.hour - r.wantHour) <= 3, `hands ${r.hour}/${r.minute}, want ${r.wantHour}/${r.wantMinute}`);
-      } finally { await page.close(); }
-    });
-  }
-});
-
-describe('TV intro: the set is a picture, in one language, whole on every screen', () => {
-  test('no hidden controls on the set, and its print is in English', async () => {
-    const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop });
-    try {
-      await page.goto(server.base + '/index.html', { waitUntil: 'load' });
-      await page.waitForSelector('.tv-art');
-      assert.equal(await page.locator('.tv-pin button').count(), 0, 'a control nobody can see is still on the set');
-      assert.deepEqual(await page.locator('.tv-label').allTextContents(), ['CHANNEL', 'VOLUME']);
-    } finally { await page.close(); }
-  });
-
-  for (const [width, height] of [[768, 1024], [820, 1180], [1024, 1366], [1024, 768], [1440, 900]]) {
-    test(`${width}×${height}: the whole television is inside the window`, async () => {
+describe('TV intro: the set\'s glass is on screen at every shape', () => {
+  for (const [width, height] of [[768, 1024], [820, 1180], [1024, 1366], [1024, 768], [1440, 900], [2560, 1080]]) {
+    test(`${width}×${height}: the whole screen is inside the window, the photograph covers it`, async () => {
       const page = await newPage(browser, server, { viewport: { width, height } });
       try {
         await page.goto(server.base + '/index.html', { waitUntil: 'load' });
         await page.waitForSelector('.tv-stage:not(.is-loading):not(.is-arriving)', { timeout: 8000 });
         const r = await page.evaluate(() => {
-          const b = document.querySelector('.tv-body').getBoundingClientRect();
+          const b = document.querySelector('.tv-screen').getBoundingClientRect();
           const room = document.querySelector('.tv-room').getBoundingClientRect();
-          return { left: b.left, right: innerWidth - b.right, room: Math.max(room.left, room.top, innerWidth - room.right, innerHeight - room.bottom) };
+          return { margin: Math.min(b.left, b.top, innerWidth - b.right, innerHeight - b.bottom), bare: Math.max(room.left, room.top, innerWidth - room.right, innerHeight - room.bottom) };
         });
-        assert.ok(r.left >= 16 && r.right >= 16, `the set runs off the window (left ${Math.round(r.left)}, right ${Math.round(r.right)})`);
-        assert.ok(r.room <= 0, `the room leaves ${Math.round(r.room)}px of the window bare`);
+        assert.ok(r.margin >= 16, `the screen is ${Math.round(r.margin)}px from the edge`);
+        assert.ok(r.bare <= 0.5, `the photograph leaves ${r.bare}px of the window bare`);
       } finally { await page.close(); }
     });
   }
@@ -1940,16 +1900,12 @@ describe('TV intro', () => {
     const hint = document.querySelector('.scroll-hint');
     const hero = document.getElementById('hero').getBoundingClientRect();
     const hr = hint?.getBoundingClientRect();
-    const angle = (sel) => {
-      const t = document.querySelector(sel)?.getAttribute('transform') || '';
-      return +(t.match(/rotate\(([-\d.]+)/) || [])[1];
-    };
     return {
       pin: !!pin, run: pin ? pin.offsetHeight - innerHeight : 0,
       artOpacity: art ? +getComputedStyle(art).opacity : null,
       heroW: hero.width, heroH: hero.height, vw: innerWidth, vh: innerHeight,
       hint: hint ? { opacity: +getComputedStyle(hint).opacity, top: hr.top, bottom: hr.bottom } : null,
-      volume: angle('.tv-knob--volume .tv-knob-turn'), channel: angle('.tv-knob--channel .tv-knob-turn'),
+      transform: document.getElementById('hero').style.transform,
       navBottom: document.getElementById('navbar').getBoundingClientRect().bottom,
       hintColor: hint ? getComputedStyle(hint).color : null,
     };
@@ -1973,7 +1929,7 @@ describe('TV intro', () => {
         assert.ok(s0.heroW < width * 0.6, `the hero is ${Math.round(s0.heroW)}px wide on load: it is not on the TV's screen`);
         assert.ok(s0.hint && s0.hint.opacity > 0.5 && s0.hint.bottom <= height && s0.hint.top > height * 0.6,
           `no scroll hint at the bottom of the first screen: ${JSON.stringify(s0.hint)}`);
-        /* Black, on the light skirting board of the room. */
+        /* Black, on its cream plate. */
         const [r, g, b] = s0.hintColor.match(/\d+/g).map(Number);
         assert.ok(r + g + b < 120, `the hint is not black on the TV (${s0.hintColor})`);
         assert.ok(s0.navBottom <= 1, `the navbar shows over the TV (bottom at ${Math.round(s0.navBottom)})`);
@@ -1981,14 +1937,15 @@ describe('TV intro', () => {
         await settle(page, 300);
         const s1 = await state(page);
         assert.ok(s1.hint.opacity < 0.05, `the scroll hint is still showing after a scroll (${s1.hint.opacity})`);
-        assert.ok(Math.abs(s1.volume - s0.volume) > 10, `the volume knob did not turn (${s0.volume} → ${s1.volume})`);
+        assert.ok(s1.heroW > s0.heroW * 1.2, `the zoom did not move (${s0.heroW} → ${s1.heroW})`);
 
         await settle(page, s0.run);
         const s2 = await state(page);
         assert.equal(s2.artOpacity, 0, 'the TV is still showing at the end of the intro');
         assert.ok(Math.abs(s2.heroW - width) < 2 && s2.heroH >= height - 1,
           `the hero is ${Math.round(s2.heroW)}×${Math.round(s2.heroH)} at the end, not the whole window`);
-        assert.notEqual(s2.channel, s0.channel, 'the channel knob never clicked over');
+        assert.match(s0.transform, /^matrix3d/, 'the hero is not laid on the glass in perspective');
+        assert.equal(s2.transform, 'none', 'the hero is still warped at the end');
         await page.waitForTimeout(500);
         assert.ok((await state(page)).navBottom > 40, 'the navbar did not come back with the hero');
       } finally { await page.close(); }
@@ -2038,32 +1995,6 @@ describe('TV intro', () => {
     try {
       await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
       assert.equal(await page.$$eval('#hero a, #hero button', (els) => els.length), 0);
-    } finally { await page.close(); }
-  });
-
-  test('the knob labels sit clear of the dials', async () => {
-    const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop });
-    try {
-      await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
-      await page.waitForSelector('.tv-pin', { state: 'attached', timeout: 5000 });
-      await page.waitForSelector('.tv-stage:not(.is-loading):not(.is-arriving)', { timeout: 8000 });
-      const hits = await page.evaluate(() => {
-        const out = [];
-        const labels = [...document.querySelectorAll('.tv-label')];
-        const dials = [...document.querySelectorAll('.tv-knob-dial')].map((d) => d.getBoundingClientRect());
-        if (labels.length !== 2 || dials.length !== 2) return [`${labels.length} labels, ${dials.length} dials`];
-        for (const label of labels) {
-          /* The label's text, not its box: the box spans the panel. */
-          const range = document.createRange();
-          range.selectNodeContents(label);
-          const t = range.getBoundingClientRect();
-          for (const d of dials) {
-            if (t.left < d.right && t.right > d.left && t.top < d.bottom && t.bottom > d.top) out.push(`${label.textContent} overlaps a dial`);
-          }
-        }
-        return out;
-      });
-      assert.deepEqual(hits, []);
     } finally { await page.close(); }
   });
 
