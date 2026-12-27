@@ -1,10 +1,10 @@
 /* The TV intro (js/tv-intro.js), loaded with that module only: no other page
    and no phone pays for it.
 
-   The set and the room are photographs, placed by js/tv-intro.js from the
-   numbers in js/tv-scene.js. The few colours here belong to that picture, not
-   to the site, so they stay out of data/palettes.yaml; the TV is gone before
-   any section starts. */
+   The room is a photograph; js/tv-intro.js lays the hero on its set's glass
+   with the numbers in js/tv-scene.js. The few colours here belong to that
+   picture, not to the site, so they stay out of data/palettes.yaml; the TV is
+   gone before any section starts. */
 
 .tv-pin {
   --tv-run: 120svh;
@@ -76,24 +76,17 @@
 .tv-stage > #hero {
   height: 100svh;
   background: transparent;
-  transform: translate(var(--tv-hx, 0px), var(--tv-hy, 0px)) scale(var(--tv-hs, 1));
-  transform-origin: 50% 50%;
+  transform-origin: 0 0;
   z-index: 1;
 }
 
 .tv-zoom {
   position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 1000px;
-  height: 540px;
-  margin: -260px 0 0 -410px;
-  transform-origin: 410px 260px;
-  transform: translate(var(--tv-tx, 0px), var(--tv-ty, 0px)) scale(var(--tv-s, 1));
-  /* The scale changes every scroll frame. Without a layer of its own the art
-     (the photographs, the blurred shadows) was re-rasterised at
-     each new scale: frames of 170-250ms through the zoom (headless, 1440x900),
-     33ms with it. Compared mid-zoom, no visible loss of sharpness. */
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  /* The scale changes every scroll frame. Without a layer of its own the
+     photograph is re-rasterised at each new scale, and the zoom stutters. */
   will-change: transform;
   pointer-events: none;
 }
@@ -101,27 +94,10 @@
 .tv-glass { z-index: 2; opacity: var(--tv-scan, 1); }
 .tv-art > *, .tv-glass > * { position: absolute; }
 
-/* The clock's hands, in the set's own dark ink; the shadow is flat and offset. */
-.tv-hands { width: 240px; height: 240px; overflow: visible; }
-.tv-hands line { stroke: #1c1a17; stroke-linecap: round; }
-.tv-hands .tv-hour { stroke-width: 7; }
-.tv-hands .tv-minute { stroke-width: 4.5; }
-.tv-hand-shadow line { stroke: rgb(0 0 0 / 0.22); }
-.tv-pivot { fill: #1c1a17; }
-
 .tv-room { max-width: none; }
-.tv-set { overflow: hidden; }
-/* Soft shadows that stand the set on the sideboard, in the room's light. */
-.tv-wallshadow {
-  margin: 8px 0 0 24px; border-radius: 40px; background: #06100f; opacity: 0.4; filter: blur(22px);
-}
-.tv-contact {
-  width: 90px; height: 14px; border-radius: 50%;
-  background: #1a0c02; opacity: 0.65; filter: blur(6px);
-}
-.tv-screen-ground, .tv-screen { overflow: hidden; }
-/* The screen's ground is the page's: the hero lies on it, transparent, so
-   whatever of the screen the hero does not cover is the same colour. */
+.tv-screen-ground, .tv-screen { left: 0; top: 0; transform-origin: 0 0; overflow: hidden; }
+/* The glass's ground is the page's: the hero lies on it, transparent, so
+   whatever of the glass the hero does not cover is the same colour. */
 .tv-screen-ground { background: var(--bg); }
 .tv-screen > * { position: absolute; inset: 0; }
 .tv-scan {
@@ -135,13 +111,9 @@
 .tv-glare { background: radial-gradient(ellipse 60% 30% at 30% 12%, rgb(255 255 255 / 0.16), transparent 70%); }
 
 /* The hint belongs to the first screen of the pin, not to the shrunken hero:
-   js/tv-intro.js sets its top to the room's light skirting board. The board
-   is a thin strip and the hint is a word and two chevrons, so it sits on a
-   small cream plate, in black. */
+   a small cream plate near the bottom of the photograph, in black. */
 .tv-pin > .scroll-hint {
-  /* The word on the board, the plate standing on the floor below it; never
-     past the bottom of a short window, which crops the floor away. */
-  top: min(var(--tv-hint-y, calc(100svh - 3rem)) - 1rem, 100svh - 6.5rem);
+  top: calc(100svh - 6.5rem);
   bottom: auto;
   left: 50%;
   right: auto;
@@ -178,5 +150,5 @@
   .tv-pin { height: auto; }
   .tv-stage { position: static; height: auto; overflow: visible; }
   .tv-zoom { display: none; }
-  .tv-stage > #hero { transform: none; height: auto; }
+  .tv-stage > #hero { transform: none !important; clip-path: none !important; height: auto; }
 }

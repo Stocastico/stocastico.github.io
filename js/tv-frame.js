@@ -1,44 +1,86 @@
 /* The arithmetic of the TV intro (js/tv-intro.js), apart so Node can test it:
    that module imports its stylesheet. */
+import { PHOTO } from './tv-scene.js';
 
-import { BOARD_Y, ROOM, SCREEN_H, SCREEN_W, SET } from './tv-scene.js';
-
-/* Where the TV sits at the start, from the screen's centre: on a wide window
-   the room is framed (START_DX), on a narrow one the set itself is centred
-   (SET_DX), or a portrait tablet cuts the knobs off at the right edge. */
-const START_DX = 410 - (ROOM.x + ROOM.w / 2);
-const SET_DX = 410 - (SET.left + SET.right) / 2;
-const SET_HALF = SET.w / 2;
-const START_DY = 260 - (ROOM.y + ROOM.h / 2);
+const Q = PHOTO.screen;
+const mean = (i) => Q.reduce((t, p) => t + p[i], 0) / 4;
+const len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+/* The glass as the upright rectangle it would be, seen head on. */
+export const SCREEN = {
+  cx: mean(0),
+  cy: mean(1),
+  w: (len(Q[0], Q[1]) + len(Q[3], Q[2])) / 2,
+  h: (len(Q[0], Q[3]) + len(Q[1], Q[2])) / 2,
+};
+const UPRIGHT = [[-1, -1], [1, -1], [1, 1], [-1, 1]]
+  .map(([i, j]) => [SCREEN.cx + (i * SCREEN.w) / 2, SCREEN.cy + (j * SCREEN.h) / 2]);
 
 export const clamp01 = (x) => Math.max(0, Math.min(1, x));
 const smooth = (x) => x * x * (3 - 2 * x);
+const mix = (a, b, k) => a + (b - a) * k;
+
+/* The projective map that takes four points to four others, as the 3×3 matrix
+   [a b c, d e f, g h 1] row by row. Gaussian elimination on its eight unknowns. */
+export function homography(from, to) {
+  const A = from.flatMap(([x, y], i) => {
+    const [u, v] = to[i];
+    return [[x, y, 1, 0, 0, 0, -u * x, -u * y, u], [0, 0, 0, x, y, 1, -v * x, -v * y, v]];
+  });
+  for (let c = 0; c < 8; c++) {
+    let p = c;
+    for (let r = c + 1; r < 8; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
+    [A[c], A[p]] = [A[p], A[c]];
+    for (let r = 0; r < 8; r++) {
+      if (r === c) continue;
+      const f = A[r][c] / A[c][c];
+      for (let k = c; k < 9; k++) A[r][k] -= f * A[c][k];
+    }
+  }
+  return [...A.map((row, i) => row[8] / row[i]), 1];
+}
+
+export function project(m, [x, y]) {
+  const d = m[6] * x + m[7] * y + m[8];
+  return [(m[0] * x + m[1] * y + m[2]) / d, (m[3] * x + m[4] * y + m[5]) / d];
+}
+
+/* For an element at 0,0 with transform-origin 0 0. */
+export const matrix3d = (m) =>
+  `matrix3d(${m[0]},${m[3]},0,${m[6]},${m[1]},${m[4]},0,${m[7]},0,0,1,0,${m[2]},${m[5]},0,${m[8]})`;
 
 /* Everything about one frame, as numbers. Pure, so the arithmetic is unit
-   tested: p is scroll progress through the intro, 0..1. */
+   tested: p is scroll progress through the intro, 0..1; W×H is the stage. */
 export function tvFrame(p, W, H) {
-  const S = Math.max(W / SCREEN_W, H / SCREEN_H) * 1.03;      /* screen covers the window */
-  const s0 = Math.max(W / ROOM.w, H / ROOM.h) * 1.02;          /* room covers the window */
+  const s0 = Math.max(W / PHOTO.w, H / PHOTO.h);              /* photograph covers the window */
+  const S = Math.max(W / SCREEN.w, H / SCREEN.h) * 1.03;      /* glass covers the window */
   const k = smooth(Math.min(1, p / 0.85));
   const s = s0 * Math.pow(S / s0, k);
-  /* Room either side of a centred set: under 300 it is centred, over 700 the
-     room is framed, and in between it slides from one to the other. */
-  const room = clamp01((W / (2 * s0) - SET_HALF - 300) / 400);
-  const tx = (SET_DX + (START_DX - SET_DX) * room) * s * (1 - k) || 0;
-  const ty = START_DY * s * (1 - k) || 0;
-  /* The hero is fitted inside the screen (contain), never past full size. */
-  const hs = Math.min(1, (SCREEN_W * s) / W, (SCREEN_H * s) / H);
+  /* The glass's middle goes from where the centred photograph has it to the
+     window's middle. (x, y) is the photograph's top left corner. */
+  const x = mix(W / 2 + (SCREEN.cx - PHOTO.w / 2) * s0, W / 2, k) - SCREEN.cx * s;
+  const y = mix(H / 2 + (SCREEN.cy - PHOTO.h / 2) * s0, H / 2, k) - SCREEN.cy * s;
+  /* The glass, straightening as the zoom goes: the hero ends upright. */
+  const quad = Q.map((c, i) => [mix(c[0], UPRIGHT[i][0], k), mix(c[1], UPRIGHT[i][1], k)]);
+  /* The hero is fitted inside the glass, a little larger than "contain" at the
+     start (its sides are empty ground), and never past full size. */
+  const hs = Math.min(1, Math.min((SCREEN.w * s) / W, (SCREEN.h * s) / H) * mix(1.12, 1, k));
+  /* The part of the hero, in its own pixels and about its middle, that the
+     glass shows. */
+  const w = (SCREEN.w * s) / hs;
+  const h = (SCREEN.h * s) / hs;
+  const [l, t] = [(W - w) / 2, (H - h) / 2];
   return {
-    s, tx, ty, hs,
-    /* Where the board crosses the window, kept a little above its bottom. */
-    hintY: Math.min(H - 24, H / 2 + ty + (BOARD_Y - 260) * s),
+    s, x, y, quad,
+    region: { w, h },
+    hero: homography([[l, t], [l + w, t], [l + w, t + h], [l, t + h]], quad.map(([qx, qy]) => [x + qx * s, y + qy * s])),
+    /* Insets that cut the hero to that part; negative where the glass is taller
+       than the hero, so the snow, which overflows it, fills the glass. */
+    clip: { x: l, y: t },
+    radius: (PHOTO.radius * s) / hs * (1 - k),
     /* The navbar stays hidden until the TV has gone. */
     hideNav: p < 0.75,
-    tvOpacity: 1 - clamp01((p - 0.5) / 0.25),
-    scan: 1 - clamp01((p - 0.6) / 0.25),
-    /* Volume turns up all the way through the zoom; the channel clicks over
-       in steps of one numeral, four times. */
-    volume: -120 + 240 * Math.min(1, p / 0.85),
-    channel: -135 + (270 / 11) * Math.min(4, Math.floor(p * 5)),
+    /* Gone before the photograph is magnified past what it holds. */
+    tvOpacity: 1 - clamp01((p - 0.45) / 0.25),
+    scan: 1 - clamp01((p - 0.55) / 0.25),
   };
 }

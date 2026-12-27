@@ -1,34 +1,28 @@
-/* The two photographs of the TV intro and the numbers measured on them
-   (js/tv-scene.js). A new photograph with old numbers fails here. */
+/* The TV intro's photograph and the numbers measured on it (js/tv-scene.js),
+   and the credit it is shown with. A new photograph with old numbers fails. */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { ROOM_PHOTO, TV_PHOTO } from '../js/tv-scene.js';
+import { PHOTO } from '../js/tv-scene.js';
 
-/* Width and height from a WebP header (lossy, lossless or extended). */
-function webpSize(file) {
-  const b = readFileSync(new URL(`../public${file}`, import.meta.url));
-  const kind = b.toString('latin1', 12, 16);
-  if (kind === 'VP8X') return { w: 1 + b.readUIntLE(24, 3), h: 1 + b.readUIntLE(27, 3) };
-  if (kind === 'VP8 ') return { w: b.readUInt16LE(26) & 0x3fff, h: b.readUInt16LE(28) & 0x3fff };
-  const n = b.readUInt32LE(21);
-  return { w: 1 + (n & 0x3fff), h: 1 + ((n >> 14) & 0x3fff) };
-}
+const read = (rel) => readFileSync(new URL(`../${rel}`, import.meta.url));
+const CREDIT = 'https://unsplash.com/photos/living-room-with-vintage-television-and-orange-curtains-UFb9vfOm170';
 
-for (const [name, photo] of [['room', ROOM_PHOTO], ['set', TV_PHOTO]]) {
-  test(`the ${name} photograph is the size its numbers were measured on`, () => {
-    assert.deepEqual(webpSize(photo.src), { w: photo.w, h: photo.h });
-  });
-}
+/* Width and height from a lossy WebP header. */
+test('the photograph is the size its numbers were measured on', () => {
+  const b = read(`public${PHOTO.src}`);
+  assert.equal(b.toString('latin1', 12, 16), 'VP8 ');
+  assert.deepEqual({ w: b.readUInt16LE(26) & 0x3fff, h: b.readUInt16LE(28) & 0x3fff }, { w: PHOTO.w, h: PHOTO.h });
+});
 
-test('every measured point is inside its photograph', () => {
-  const inside = (p, x, y) => assert.ok(x >= 0 && x <= p.w && y >= 0 && y <= p.h, `${x},${y}`);
-  const { screen, knobs } = TV_PHOTO;
-  inside(TV_PHOTO, screen.x, screen.y);
-  inside(TV_PHOTO, screen.x + screen.w, screen.y + screen.h);
-  for (const k of Object.values(knobs)) { inside(TV_PHOTO, k.x - k.r, k.y - k.r); inside(TV_PHOTO, k.x + k.r, k.y + k.r); }
-  const { clock, stand } = ROOM_PHOTO;
-  inside(ROOM_PHOTO, clock.x - clock.r, clock.y - clock.r);
-  inside(ROOM_PHOTO, stand.x - stand.w / 2, stand.y);
-  inside(ROOM_PHOTO, stand.x + stand.w / 2, ROOM_PHOTO.boardY);
+test('the glass is four corners inside the photograph, clockwise from the top left', () => {
+  const [tl, tr, br, bl] = PHOTO.screen;
+  for (const [x, y] of PHOTO.screen) assert.ok(x > 0 && x < PHOTO.w && y > 0 && y < PHOTO.h, `${x},${y}`);
+  assert.ok(tl[0] < tr[0] && bl[0] < br[0] && tl[1] < bl[1] && tr[1] < br[1]);
+});
+
+test('the photographer is credited on the home page and left out of the content licence', () => {
+  assert.ok(read('index.html').toString().split('class="site-footer"')[1].includes(CREDIT));
+  const licence = read('LICENSE-CONTENT.md').toString();
+  assert.match(licence.split('### What it does not cover')[1], /tv-room\.webp[\s\S]{0,200}mdreza jalali/);
 });
