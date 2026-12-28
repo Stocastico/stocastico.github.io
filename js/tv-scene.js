@@ -2,7 +2,8 @@
 
    All numbers are in the pixels of the original photograph. It is shown as two
    files (lossy WebP): the whole room, and a sharper close-up around the set for
-   the zoom. `npm test` fails if a file's size is not `pw`×`ph`. A different
+   the zoom. The original is a grainy high-ISO frame: it is denoised (OpenCV
+   fastNlMeansDenoisingColored, h 9, hColor 12) before either is cut. `npm test` fails if a file's size is not `pw`×`ph`. A different
    photograph needs new numbers, and its credit changed (index.html,
    LICENSE-CONTENT.md). */
 export const PHOTO = {

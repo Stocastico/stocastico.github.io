@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import test from 'node:test';
+import sharp from 'sharp';
 import { PHOTO } from '../js/tv-scene.js';
 
 const read = (rel) => readFileSync(new URL(`../${rel}`, import.meta.url));
@@ -45,3 +46,18 @@ test('the photographer is credited on the home page and left out of the content 
   const licence = read('LICENSE-CONTENT.md').toString();
   assert.match(licence.split('### What it does not cover')[1], /tv-room\.webp[\s\S]{0,200}mdreza jalali/);
 });
+
+/* The original is a high-ISO frame; unfiltered, its grain is what the zoom
+   magnifies. Measured as what a 3×3 median takes away from the plain wall
+   right of the set. */
+for (const [name, file, at] of [
+  ['room', PHOTO.room, { left: 1300, top: 560, width: 80, height: 80 }],
+  ['close-up', PHOTO.detail, { left: 1200, top: 300, width: 150, height: 150 }],
+]) {
+  test(`the ${name} file is denoised`, async () => {
+    const cut = () => sharp(read(`public${file.src}`)).extract(at).greyscale();
+    const [a, b] = await Promise.all([cut().raw().toBuffer(), cut().median(3).raw().toBuffer()]);
+    const grain = Math.sqrt(a.reduce((t, v, i) => t + (v - b[i]) ** 2, 0) / a.length);
+    assert.ok(grain < 3, `grain ${grain.toFixed(1)}`);
+  });
+}
