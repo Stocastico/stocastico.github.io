@@ -1,4 +1,4 @@
-/* The red playhead over the pinned career timeline (C1). A line fixed in the
+/* The red playhead over the pinned career timeline (C1). A mark fixed in the
    window, halfway across the screen, with the
    year on top. The year is read off the ruler where the line actually is —
    its x in the ruler's own scale — not counted by a timer, so whatever the

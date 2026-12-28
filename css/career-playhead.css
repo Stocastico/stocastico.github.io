@@ -1,10 +1,11 @@
 /* The playhead over the pinned career timeline (js/career-playhead.js): a red
-   line fixed in the window, a year chip on top, and a step of brightness on the
+   mark fixed in the window, on the ruler, a year chip on top, and a step of brightness on the
    clips it is over. Rides with that chunk, desktop only. */
 .edit-playhead {
   position: absolute;
   top: var(--nav-h);
-  bottom: 0;
+  /* The ruler's height: the line marks the year, and crosses no clip. */
+  height: 2.5rem;
   left: var(--head-x, 50%);
   width: 0;
   z-index: 3;
@@ -17,7 +18,7 @@
 .edit-playhead::before {
   content: '';
   position: absolute;
-  top: 2.6rem;
+  top: 0;
   bottom: 0;
   left: -1px;
   width: 2px;
@@ -25,14 +26,16 @@
 }
 .edit-playhead-year {
   position: absolute;
-  top: 0.9rem;
+  top: 0;
   left: 0;
   translate: -50% 0;
-  padding: 0.1rem 0.5rem;
+  /* The line is drawn first; the chip sits on it. */
+  z-index: 1;
+  padding: 0 0.4rem;
   border-radius: var(--r-sm);
   background: var(--pin-current);
   color: var(--on-accent);
-  font: 700 0.95rem/1.4 var(--font-mono);
+  font: 700 0.85rem/1.25 var(--font-mono);
 }
 
 /* One step up on the clips under the head: the hover treatment of a link. */
