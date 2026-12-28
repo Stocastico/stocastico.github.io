@@ -970,7 +970,7 @@ describe('home: plain vertical scroll', () => {
       try {
         const pin = await page.$eval('.edit-pin', (el) => ({ top: el.getBoundingClientRect().top + scrollY, h: el.offsetHeight }));
         await page.evaluate((y) => scrollTo({ top: y, behavior: 'instant' }), pin.top + (pin.h - viewport.height) / 2);
-        await page.waitForTimeout(300);
+        await page.waitForTimeout(900); // the title's reveal
         const r = await page.evaluate(() => ({
           title: document.querySelector('#career h2').getBoundingClientRect().top,
           headBottom: document.querySelector('.edit-head').getBoundingClientRect().bottom,
@@ -1007,6 +1007,57 @@ describe('home: plain vertical scroll', () => {
 
   /* A trackpad user who sees the timeline move sideways swipes sideways —
      which on a Mac is "back a page". */
+  for (const viewport of SIZES) {
+    test(`${viewport.width}×${viewport.height}: a jump to Career lands on the held timeline, whole`, async () => {
+      const page = await open(viewport, '#career');
+      try {
+        const r = await page.evaluate(() => ({
+          stage: document.querySelector('.edit-stage').getBoundingClientRect().top,
+          last: [...document.querySelectorAll('.edit-track')].pop().getBoundingClientRect().bottom,
+        }));
+        assert.ok(Math.abs(r.stage) <= 2 && r.last <= viewport.height + 1,
+          `stage at ${Math.round(r.stage)}, last lane ends at ${Math.round(r.last)} of ${viewport.height}`);
+      } finally { await page.close(); }
+    });
+  }
+
+  test('the timeline takes 150% of a screen to cross, and its pause', async () => {
+    const page = await open(SIZES[0]);
+    try {
+      assert.equal(await page.$eval('.edit-pin', (el) => el.offsetHeight / innerHeight), 2.85);
+    } finally { await page.close(); }
+  });
+
+  test('too short a window does not hold the timeline', async () => {
+    const page = await open({ width: 1440, height: 500 });
+    try {
+      assert.equal(await page.$eval('.edit-stage', (el) => getComputedStyle(el).position), 'static');
+    } finally { await page.close(); }
+  });
+
+  for (const height of [760, 820, 860, 900, 960]) {
+    test(`1440×${height}: no work or study clip cuts its own lines`, async () => {
+      const page = await open({ width: 1440, height });
+      try {
+        const cut = await page.$$eval('.edit-lane:is([data-lane="work"], [data-lane="study"]) .edit-clip-body', (els) => els
+          .filter((el) => el.closest('.edit-clip').offsetWidth >= 120 && el.scrollHeight > el.clientHeight + 1)
+          .map((el) => `${el.textContent.trim().slice(0, 30)} +${el.scrollHeight - el.clientHeight}`));
+        assert.deepEqual(cut, []);
+      } finally { await page.close(); }
+    });
+  }
+
+  test('a window narrowed past the pin keeps its back-to-top button', async () => {
+    const page = await open(SIZES[0]);
+    try {
+      await page.setViewportSize({ width: 1000, height: 500 });
+      await page.waitForTimeout(500);
+      await page.$eval('.edit-pin', (el) => scrollTo({ top: el.getBoundingClientRect().top + scrollY + 10, behavior: 'instant' }));
+      await page.waitForTimeout(500);
+      assert.equal(await page.$eval('.back-to-top', (el) => getComputedStyle(el).visibility), 'visible');
+    } finally { await page.close(); }
+  });
+
   test('the back-to-top button is off the held timeline, and back after it', async () => {
     const page = await open(SIZES[0]);
     try {
@@ -1541,7 +1592,7 @@ describe('The intro plays once a visit', () => {
       await page.goto(server.base + '/index.html', { waitUntil: 'load' });
       await page.waitForSelector('#hero.is-resolved', { timeout: 9000 });
       for (const sel of ['.nav-logo', '#back-to-top']) {
-        await page.evaluate(() => document.getElementById('career').scrollIntoView({ behavior: 'instant' }));
+        await page.evaluate(() => document.getElementById('projects').scrollIntoView({ behavior: 'instant' }));
         await page.waitForTimeout(400);
         await page.click(sel);
         await page.waitForFunction(() => { const y = scrollY; const same = y === window.__y; window.__y = y; return same && y < innerHeight * 3; }, null, { polling: 400, timeout: 9000 });

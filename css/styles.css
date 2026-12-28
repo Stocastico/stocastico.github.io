@@ -1211,8 +1211,8 @@ body::before,
 }
 
 /* The paragraph under a section title. Five classes across the site play this
-   exact role — .section-subtitle, .publications-intro (gone since the
-   homepage section opened on a title card), .links-intro,
+   exact role — .section-subtitle, .publications-intro (gone),
+   .links-intro,
    .travel-intro and .globe-intro — because each section grew its own as it was
    written, and they had drifted to three different sizes: 16.8px here and on
    .contact-lead, 15px for the three that set colour and max-width but no
@@ -2525,32 +2525,33 @@ a.edit-clip-body:focus-visible {
 
 /* ─── Career timeline: pinned and scrubbed (desktop) ────────
    On a wide screen with motion allowed, the timeline stops being a picture
-   that fits and becomes one you travel through. .edit-pin is three screens
-   tall; inside it .edit-stage sticks to the viewport, and the vertical
-   scroll through the pin drives the tracks sideways — the edit is three
-   windows wide, so a one-year clip has ~115px and its name, not a coloured
-   stub. 2000 first, the present last, then the page lets go.
+   that fits and becomes one you travel through: .edit-stage sticks to the
+   viewport and the vertical scroll through .edit-pin drives the tracks
+   sideways, 2000 first, the present last, then a short pause. The edit is
+   three windows wide, so a one-year clip has ~150px and its name.
 
    Pure CSS: position: sticky plus a view timeline on the pin, so the
-   compositor does the work and there is no scroll handler to tear down. The
-   tracks and the ruler move together; the lane names do not (they are opaque
-   and sit above, so the clips pass under them), and the playhead stays on the
-   right edge, where the present arrives at the end of the run.
+   compositor does the work. The tracks and the ruler move together; a lane's
+   name stays put on a row of its own, so nothing passes under it.
 
-   Three ways back to the whole-edit layout, all of them the layout above:
-   below 1100px (phones scroll the edit inside its own box instead), under
-   reduced motion, and where scroll timelines are unsupported. A fourth is
-   keyboard focus: a clip translated out of the window would take focus while
-   invisible (WCAG 2.4.7), so the moment focus enters the edit it un-pins and
-   every clip is on screen again. */
-@media (min-width: 1100px) and (prefers-reduced-motion: no-preference) {
+   Back to the whole-edit layout: below 1100px wide (the edit is swiped inside
+   its own box) or 600px tall, under reduced motion, without scroll timelines,
+   and while keyboard focus is in the edit, so that a focused clip is never
+   off screen (WCAG 2.4.7). */
+@media (min-width: 1100px) and (min-height: 600px) and (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
     /* Full bleed: out of the container to the viewport's edges. */
-    /* 250vh of scrub plus a short pause on the present before the page lets
-       go. */
+    /* A click or a link lands with the stage already held: the pin is the
+       section's first pixel, and the section's top goes to the window's. */
+    #career.section {
+      padding-block: 0;
+      scroll-margin-top: calc(-1 * var(--nav-h));
+    }
+
+    /* A screen of stage, 150vh of scrub and the pause on the present. */
     .edit-pin {
       --end-hold: 35;
-      height: calc(350vh + var(--end-hold) * 1vh);
+      height: calc(250vh + var(--end-hold) * 1vh);
       margin-inline: calc(50% - 50vw);
       view-timeline: --edit-pin block;
     }
@@ -2747,7 +2748,7 @@ a.edit-clip-body:focus-visible {
    The page scrolls straight down. From 1100×600 a section is laid out so that
    its title and what it titles are on screen together. */
 @media (min-width: 1100px) and (min-height: 600px) {
-  /* About on one screen, down to a 640px-tall laptop window: the eyebrow,
+  /* About on one screen, down to a 640px-tall laptop window: the
      title, photo and stats stack in a narrow left column, and the bio has
      the whole right side to itself. Everything that has a height is sized
      off the viewport's height (svh), because height is the constraint here —

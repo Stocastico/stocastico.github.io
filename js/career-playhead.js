@@ -39,9 +39,11 @@ export function initCareerPlayhead(pin) {
     raf = 0;
     const vh = innerHeight;
     const r = pin.getBoundingClientRect();
-    /* Live only while the stage is stuck, and not when keyboard focus has
-       dropped the scrub (the whole-edit layout). */
-    const live = r.top <= 1 && r.bottom >= vh - 1 && !pin.matches(':has(:focus-visible)');
+    /* Live only while the stage is stuck: not in the whole-edit layout (a
+       window narrowed since load), nor when keyboard focus has dropped the
+       scrub. */
+    const live = r.top <= 1 && r.bottom >= vh - 1 && getComputedStyle(stage).position === 'sticky'
+      && !pin.matches(':has(:focus-visible)');
     head.classList.toggle('is-live', live);
     /* The back-to-top button would sit on the last lane. */
     document.documentElement.classList.toggle('edit-live', live);
