@@ -247,13 +247,11 @@ if (typeof document !== 'undefined') {
     import('./tv-intro.js').then(({ TvIntro }) => { _disposables.push(new TvIntro(heroEl)); });
   }
 
-  /* A sideways swipe over the timeline and the pans scrolls the page rather
+  /* A sideways swipe over the timeline scrolls the page rather
      than going back a page (js/sideways-wheel.js). Desktop with motion only,
-     where those screens are pinned; the module checks that per event. */
+     where that screen is pinned; the module checks that per event. */
   if (document.querySelector('.edit-pin') && matchMedia('(min-width: 1100px) and (prefers-reduced-motion: no-preference)').matches) {
     import('./sideways-wheel.js').then(({ initSidewaysWheel }) => _pushTeardown(initSidewaysWheel()));
-    /* ...and a pan the scroll stopped inside is carried to its end. */
-    import('./pan-settle.js').then(({ initPanSettle }) => _pushTeardown(initPanSettle()));
   }
 
   /* The red playhead over the pinned timeline (js/career-playhead.js): where

@@ -1,5 +1,5 @@
 /* The red playhead over the pinned career timeline (C1). A line fixed in the
-   window, halfway across the part of the screen after the lane names, with the
+   window, halfway across the screen, with the
    year on top. The year is read off the ruler where the line actually is —
    its x in the ruler's own scale — not counted by a timer, so whatever the
    scrub has put under the line is what the chip says. The clips under it are
@@ -17,8 +17,7 @@ export function initCareerPlayhead(pin) {
   const stage = pin.querySelector('.edit-stage');
   const edit = pin.querySelector('.edit');
   const ruler = pin.querySelector('.edit-ruler');
-  const names = pin.querySelector('.edit-lane-name');
-  if (!stage || !edit || !ruler || !names) return () => {};
+  if (!stage || !edit || !ruler) return () => {};
   const start = parseInt(ruler.querySelector('span')?.textContent, 10);
   const span = parseFloat(getComputedStyle(edit).getPropertyValue('--years'));
   if (!start || !span) return () => {};
@@ -44,15 +43,19 @@ export function initCareerPlayhead(pin) {
        dropped the scrub (the whole-edit layout). */
     const live = r.top <= 1 && r.bottom >= vh - 1 && !pin.matches(':has(:focus-visible)');
     head.classList.toggle('is-live', live);
+    /* The back-to-top button would sit on the last lane. */
+    document.documentElement.classList.toggle('edit-live', live);
     if (!live) {
       for (const c of marked) c.classList.remove('is-under-head');
       marked = []; lastYear = null;
       return;
     }
-    const left = names.getBoundingClientRect().right;
-    const x = left + (innerWidth - left) / 2;
-    head.style.setProperty('--head-x', `${x - stage.getBoundingClientRect().left}px`);
+    const x = innerWidth / 2;
+    const sr = stage.getBoundingClientRect();
+    head.style.setProperty('--head-x', `${x - sr.left}px`);
     const rr = ruler.getBoundingClientRect();
+    /* From the ruler down, clear of the title above it. */
+    head.style.top = `${rr.top - sr.top}px`;
     const year = yearAt((x - rr.left) / rr.width, start, span);
     if (year !== lastYear) { chip.textContent = year; lastYear = year; }
     const now = clips.filter((c) => { const b = c.getBoundingClientRect(); return b.left <= x && x < b.right; });
@@ -80,6 +83,7 @@ export function initCareerPlayhead(pin) {
     pin.removeEventListener('focusout', queue);
     cancelAnimationFrame(raf);
     head.remove();
+    document.documentElement.classList.remove('edit-live');
     for (const c of marked) c.classList.remove('is-under-head');
   };
 }

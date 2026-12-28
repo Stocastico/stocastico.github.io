@@ -13,6 +13,7 @@
   transition: opacity 0.2s;
 }
 .edit-playhead.is-live { opacity: 1; }
+.edit-live .back-to-top { visibility: hidden; }
 .edit-playhead::before {
   content: '';
   position: absolute;

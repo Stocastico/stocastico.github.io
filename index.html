@@ -201,15 +201,9 @@
   </section>
 
   <!-- ═══════════════ ABOUT ═══════════════ -->
-  <section id="about" class="section section--slide" aria-label="About me">
-    <!-- A slide (see "Slides" in css/styles.css): on a desktop the stage
-         holds for a couple of screens while the bar under the navbar fills. -->
-    <div class="slide-pin slide-pin--about">
-    <div class="slide-stage">
-    <div class="slide-progress" aria-hidden="true"></div>
+  <section id="about" class="section" aria-label="About me">
     <div class="container">
       <header class="section-header" data-animate>
-        <span class="section-tag">About</span>
         <h2 class="section-title">Behind the camera</h2>
       </header>
 
@@ -264,21 +258,11 @@
       </div>
 
     </div>
-    </div><!-- /.slide-stage -->
-    </div><!-- /.slide-pin -->
   </section>
 
   <!-- ═══════════════ CAREER ═══════════════ -->
   <section id="career" class="section section-alt" aria-label="Career">
     <div class="container">
-      <div class="slide-pin slide-pin--title">
-      <header class="section-header title-card slide-stage" data-animate>
-        <div class="slide-progress" aria-hidden="true"></div>
-        <span class="section-tag">Career</span>
-        <h2 class="section-title">The stor<span class="kern-ry">y</span> so far</h2>
-        <p class="section-subtitle">Work, study and the cities they happened in. More details in my <a href="cv.html" class="inline-link">CV</a>.</p>
-      </header>
-      </div>
       <!-- Server-rendered by `npm run generate-cards` from data/cv.yaml,
            data/projects.js and data/publications.js
            (scripts/lib/career-edit.mjs). No JavaScript draws or redraws it.
@@ -287,6 +271,10 @@
            sideways — see "Career timeline: pinned" in css/styles.css. -->
       <div class="edit-pin">
       <div class="edit-stage">
+      <header class="section-header edit-head" data-animate>
+        <h2 class="section-title">The story so far</h2>
+        <p class="section-subtitle">Work, study and the cities they happened in. More details in my <a href="cv.html" class="inline-link">CV</a>.</p>
+      </header>
       <!-- generated:career-edit -->
       <div class="edit-scroll" role="region" aria-label="Career timeline, 2000 to 2026" tabindex="0">
         <div class="edit" style="--edit-rows: 6; --now-at: 96.429; --years: 28">
@@ -408,18 +396,10 @@
   <!-- ═══════════════ PROJECTS ═══════════════ -->
   <section id="projects" class="section" aria-label="Projects">
     <div class="container">
-      <div class="slide-pin slide-pin--title">
-      <header class="section-header title-card slide-stage" data-animate>
-        <div class="slide-progress" aria-hidden="true"></div>
-        <span class="section-tag">Projects</span>
+      <header class="section-header" data-animate>
         <h2 class="section-title">Selected work</h2>
         <p class="section-subtitle">Work, research and side projects. The <a href="projects.html" class="inline-link">full list</a> has the details.</p>
       </header>
-      </div>
-      <!-- Pans in from the right over the title card (see "Pans" in
-           css/styles.css); then the page simply scrolls on to Places. -->
-      <div class="pan-pin pan-pin--work">
-      <div class="pan-stage">
       <!-- The projects carousel. Server-rendered by `npm run generate-cards`:
            every project in data/projects.js, in carouselOrder(), as plain cards. That
            is the no-JS and crawler view, a scroll-snap row of real links. On
@@ -444,22 +424,15 @@
         <a href="projects/avatech.html" class="project-card" data-tags="computer-vision education-research"><div class="project-card__thumb"><img src="/img/thumbs/avatech.webp" width="640" height="360" loading="lazy" decoding="async" alt=""><div class="project-card__meta"><span class="project-card__year">2009 – 2013</span></div></div><div class="project-card__body"><h3 class="project-card__title">AVATecH: Automated Annotation of Audio/Video Corpora for Humanities Research</h3><div class="project-card__tags"><span class="project-tag">Computer Vision</span><span class="project-tag">Education &amp; Research</span></div><p class="project-card__desc">Audio and video recognition brought into ELAN, the annotation tool linguists use worldwide, so that weeks of manual labelling became minutes of review.</p></div></a>
         <!-- /generated:project-cards -->
       </div>
-      </div><!-- /.pan-stage -->
-      </div><!-- /.pan-pin -->
     </div>
   </section>
 
   <!-- ═══════════════ PLACES ═══════════════ -->
-  <!-- Reached by plain scrolling; held, then pans out to Contact (see
-       "Pans" in css/styles.css). -->
   <section id="places" class="section" aria-label="Places">
-    <div class="pan-pin pan-pin--places">
-    <div class="pan-stage">
     <div class="places-screen">
       <div class="container">
         <div class="places-teaser" data-animate data-delay="300">
           <div class="globe-header">
-            <span class="section-tag">Places</span>
             <h2 class="section-title">Where I've been</h2>
           </div>
         </div>
@@ -490,17 +463,13 @@
         </p>
       </div>
     </div>
-    </div>
-    </div>
   </section>
+
 
   <!-- ═══════════════ CONTACT ═══════════════ -->
   <section id="contact" class="section section-alt" aria-label="Contact">
-    <div class="pan-pin pan-pin--contact">
-    <div class="pan-stage">
     <div class="container">
       <header class="section-header" data-animate>
-        <span class="section-tag">Contact</span>
         <h2 class="section-title">Let's talk</h2>
       </header>
       <div class="contact-wrap">
@@ -578,8 +547,6 @@
         </div>
       </div>
     </div>
-    </div><!-- /.pan-stage -->
-    </div><!-- /.pan-pin -->
   </section>
 
   <!-- ═══════════════ END OF TRANSMISSION ═══════════════
