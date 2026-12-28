@@ -64,23 +64,9 @@ const columnExtent = (page, xFraction) => page.evaluate(([h, f]) => {
 const PROJECTS = carouselOrder(DATA);
 const caption = (page) => page.$eval(`${HOST} .cyl-title`, (el) => el.textContent.trim());
 
-/* Scroll to where the projects screen is held: after it has panned in over
-   the title card and before the page scrolls on. A pointer test has to start
-   here: earlier it is sliding in from the right, later it is leaving. */
+/* A pointer test starts where the whole section is on screen. */
 const hold = async (page) => {
-  await page.evaluate(() => {
-    /* Where the carousel's stage is held: a quarter screen into its hold,
-       after it has panned in (the pin's last screen and a quarter). Where it
-       is not pinned (a phone, reduced motion), just its top under the navbar. */
-    const heldAt = (navH) => {
-      const pin = document.querySelector('#projects .pan-pin');
-      const top = pin.getBoundingClientRect().top + window.scrollY;
-      if (getComputedStyle(pin.querySelector('.pan-stage')).position !== 'sticky') return top - navH;
-      return top + pin.offsetHeight - 1.25 * window.innerHeight;
-    };
-    const navH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')) || 68;
-    window.scrollTo({ top: heldAt(navH), behavior: 'instant' });
-  });
+  await page.evaluate(() => document.querySelector('#projects').scrollIntoView({ behavior: 'instant' }));
   await page.waitForTimeout(300);
 };
 
@@ -359,37 +345,6 @@ describe('carousel: keyboard, pointer, wheel', () => {
 });
 
 describe('carousel: the pinned screen', () => {
-  /* On a desktop the carousel is the whole screen while it is held, so it has to
-     fit under the navbar and above the bottom edge, caption and buttons
-     included. A canvas sized from the width alone is taller than the screen on
-     any window that is not 16:9-ish. */
-  for (const [name, vp] of [
-    ['1440x900', VIEWPORTS.desktop], ['1280x640', { width: 1280, height: 640 }],
-    ['1100x640', { width: 1100, height: 640 }], ['1920x1080', { width: 1920, height: 1080 }],
-  ]) {
-    test(`${name}: carousel, caption and buttons are all on screen while it is held`, async () => {
-      const { page } = await open(vp);
-      try {
-        const r = await page.evaluate(() => {
-          const navH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')) || 68;
-          const pin = document.querySelector('#projects .pan-pin');
-          const from = pin.querySelector('.pan-stage');
-          const top = pin.getBoundingClientRect().top + window.scrollY + pin.offsetHeight - 1.25 * window.innerHeight;
-          window.scrollTo({ top, behavior: 'instant' });
-          return new Promise((res) => setTimeout(() => {
-            const host = document.querySelector('#projects-carousel').getBoundingClientRect();
-            const bar = document.querySelector('#projects-carousel .cyl-bar').getBoundingClientRect();
-            res({ navH, hostTop: host.top, hostBottom: host.bottom, barBottom: bar.bottom, vh: window.innerHeight,
-              sticky: getComputedStyle(from).position });
-          }, 400));
-        });
-        assert.equal(r.sticky, 'sticky', 'the projects screen is not pinned at this size, so the test would prove nothing');
-        assert.ok(r.hostTop >= r.navH - 2, `the carousel starts at ${Math.round(r.hostTop)}, under the navbar (${r.navH})`);
-        assert.ok(r.hostBottom <= r.vh + 1 && r.barBottom <= r.vh + 1,
-          `the carousel ends at ${Math.round(r.hostBottom)} (caption ${Math.round(r.barBottom)}) in a ${r.vh}px window`);
-      } finally { await page.close(); }
-    });
-  }
 });
 
 describe('carousel: without JavaScript, and on a phone', () => {

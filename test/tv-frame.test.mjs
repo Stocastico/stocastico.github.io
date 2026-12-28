@@ -50,9 +50,12 @@ for (const [W, H] of [[768, 1024], [820, 1180], [1024, 1366], [1024, 768], [1440
   });
 }
 
-test('on a very wide window the hero\'s empty sides do not shrink the name', () => {
-  const [wide, usual] = [tvFrame(0, 2560, 1080), tvFrame(0, 1440, 900)];
-  /* The part of the hero on the glass is the width of its content, not the window's. */
-  assert.ok(wide.region.w <= 1600, `${wide.region.w}px of the hero on the glass`);
-  assert.ok(usual.region.w < 1440);
-});
+/* The name leaves air on both sides of the screen it opens on. The hero's
+   content is the window less its gutters, 1180px at most; a very wide window's
+   empty sides must not shrink it. */
+for (const [W, H] of [[1280, 720], [1440, 900], [1920, 1080], [2560, 1080]]) {
+  test(`${W}×${H}: on the set the name is well inside the glass`, () => {
+    const share = Math.min(1180, W - 2 * 64) / tvFrame(0, W, H).region.w;
+    assert.ok(share > 0.65 && share < 0.8, `the name takes ${share.toFixed(2)} of the glass`);
+  });
+}

@@ -1,10 +1,10 @@
-/* Sideways wheel → vertical scroll, over the homepage screens that move
-   sideways (the pinned timeline and the pans).
+/* Sideways wheel → vertical scroll, over the homepage screen that moves
+   sideways (the pinned timeline).
 
    They are driven by the vertical scroll, but what the visitor sees is a
    picture moving left, so a trackpad user swipes sideways — and on a Mac a
    two-finger sideways swipe the page does not take is "back a page". Over
-   those screens a wheel event that is mostly horizontal is taken
+   that screen a wheel event that is mostly horizontal is taken
    (preventDefault, which is also what keeps the browser's history swipe
    from starting) and turned into the vertical scroll it stands for:
    swiping left (deltaX > 0) moves forward, i.e. down.
@@ -16,8 +16,8 @@
    wheels itself, so it is left alone, and so is everything else on the
    page: the history swipe still works there. */
 
-const PINS = '.edit-pin, .slide-pin, .pan-pin';
-const STAGES = ':scope > .edit-stage, :scope > .slide-stage, :scope > .pan-stage';
+const PINS = '.edit-pin';
+const STAGES = ':scope > .edit-stage';
 const LINE = 16;
 
 export function sidewaysScroll(e) {

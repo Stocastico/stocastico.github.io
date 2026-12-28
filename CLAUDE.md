@@ -23,6 +23,7 @@ material or be plain.
   tried and removed.
 - **Page text is English**, sentence case. The two dataviz pieces are in other languages and say so.
 - One palette, one dark theme, no picker.
+- One title per section, with no eyebrow label over it.
 
 ## Commands
 
@@ -36,7 +37,7 @@ npm run <generator> -- --help
 ```
 
 The browser suite reads `dist/`: build first, and never rebuild while it runs. For one area,
-`node --test --test-name-pattern="pans" test/e2e/content.e2e.mjs`.
+`node --test --test-name-pattern="plain vertical" test/e2e/content.e2e.mjs`.
 
 ## Workflow
 
@@ -73,7 +74,7 @@ js/ui.js, animations.js   navbar, ⌘K, toast · scroll reveal
 js/render-*.js            pure HTML builders, shared by generate-cards and the client fallback
 js/hero-grid.js           the hero · tv-intro.js + tv-scene.js, tv-frame.js the TV around it
 js/cylinder-carousel.js   projects carousel · cylinder.js its maths
-js/career-playhead.js     timeline playhead · sideways-wheel.js, pan-settle.js the pans
+js/career-playhead.js     timeline playhead · sideways-wheel.js the swipe over it
 js/globe.js, sea-chart.js travel page · mnist-lab.js, lenet.js, mnist-preprocess.js the MNIST page
 scripts/lib/              build-only builders: career-edit, pub-wave, project-chrome
 css/styles.css            shared · css/{project,links,publications,tv-intro,career-playhead}.css per page
@@ -130,9 +131,10 @@ inside the viewport. The navbar holds eight links and turns into a burger at 102
 
 ## The homepage
 
-TV → hero → About → **right** → "The story so far" → timeline → "Selected work" → **right** →
-carousel → Places → **right** → Contact → sign-off. Everything else is down. All of it needs
-≥1100px, 600px of height, motion and scroll timelines; otherwise it is a normal page.
+TV → hero → About → timeline → "Selected work" + carousel → Places → Contact → sign-off. It
+scrolls straight down. Only the TV and the timeline are held, each with the same short pause
+(`--tv-hold`, `--end-hold`: 35), and only the timeline moves sideways. Each title is on the same
+screen as what it titles; one progress bar.
 
 - **Hero.** The `<h1>` is painted first and the canvas replaces it at the same size and baseline. The
   size is `100cqw / K`, K being the line's advance in em: another face, weight or stretch changes K,
@@ -142,24 +144,15 @@ carousel → Places → **right** → Contact → sign-off. Everything else is d
   straightens with the zoom; `js/tv-scene.js` says how to replace it. It is preloaded and the snow waits for it (`data-hold="tv"`). It plays
   once a visit (`sessionStorage.intro`): after that there is no snow, and Home and back-to-top go to the
   hero, with the TV above for whoever scrolls up (`data-home-top`). A reload stays where it was.
-- **Pans.** Pure CSS. The outgoing stage is sticky; the incoming pin is pulled up over its hold, and
-  one view timeline on the incoming pin drives both. The run is `--pan-run` (50svh), and
-  `pan-settle.js` carries a scroll that stops inside one to its end.
-  - The inset (`block 0`) is written inside the `view-timeline` shorthand, or `scroll-padding` starts
-    the move early.
-  - The outgoing stage is `z-index: 1`, the incoming 2, or the held screen cannot be clicked.
-    `.tv-pin` is 0 and `#about` has none: a z-index there buries the next title card.
-  - Focus inside a stage stops its translate, never its pin.
-  - `#career` and `#contact` have no top padding and are `flow-root`.
-  - The holds are `--tv-hold` (hero), `--about-hold` and `--story-hold`: shorter and a quick scroll goes
-    past, longer and the page reads as stuck. A held screen must fit from 600px of height up.
 - **Timeline** (`scripts/lib/career-edit.mjs`). "Now" is the end of the last year in the data, not
   today, so the HTML does not go stale. `--edit-rows` is generated. Work projects only; one with no
   page goes in `timeline_projects:` in the CV. `places:` is where he lived, not where the employer
-  was. A long name takes a `short:`. Under 1100px it is swiped, starts at the present (the scroller
-  is `rtl`) and is wide enough that every clip shows its name.
+  was. A long name takes a `short:`. A lane's name is a row above its track, so nothing passes under it. Pinned, `.edit-scroll`
+  is `overflow: clip`: a scroller nested in a held stage bobbed in Safari. Under 1100px it is
+  swiped, starts at the present (the scroller is `rtl`) and is wide enough that every clip shows
+  its name.
 - **Carousel.** The bend depends on screen x only, and the centre card is flat. The link over the
-  centre card needs `draggable="false"`. It fits its own height into the held screen and re-fits when
+  centre card needs `draggable="false"`. It fits its own height under the section's header and re-fits when
   the caption changes. Autoplay stays off (WCAG 2.2.2). Every project: `LEAD_PROJECT`
   (`js/render-cards.js`) opens it, the rest newest first.
 - **World map** is the one full-bleed figure. Its paths are relative and simplified to 0.1°; coarser

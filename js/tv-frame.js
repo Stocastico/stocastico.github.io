@@ -15,6 +15,12 @@ export const SCREEN = {
 const UPRIGHT = [[-1, -1], [1, -1], [1, 1], [-1, 1]]
   .map(([i, j]) => [SCREEN.cx + (i * SCREEN.w) / 2, SCREEN.cy + (j * SCREEN.h) / 2]);
 
+/* How much of the glass's width the name takes on the first screen; the other
+   two are the hero's, in css/styles.css. */
+const NAME_SHARE = 0.76;
+const CONTAINER = 1180;
+const GUTTER = 64;
+
 export const clamp01 = (x) => Math.max(0, Math.min(1, x));
 const smooth = (x) => x * x * (3 - 2 * x);
 const mix = (a, b, k) => a + (b - a) * k;
@@ -61,11 +67,12 @@ export function tvFrame(p, W, H) {
   const y = mix(H / 2 + (SCREEN.cy - PHOTO.h / 2) * s0, H / 2, k) - SCREEN.cy * s;
   /* The glass, straightening as the zoom goes: the hero ends upright. */
   const quad = Q.map((c, i) => [mix(c[0], UPRIGHT[i][0], k), mix(c[1], UPRIGHT[i][1], k)]);
-  /* The hero is fitted inside the glass, a little larger than "contain" at the
-     start, and never past full size. Its sides are empty ground, the more so on
-     a very wide window, so only the width its name needs is fitted. */
-  const wide = mix(Math.min(W, Math.max(1440, 1.6 * H)), W, k);
-  const hs = Math.min(1, Math.min((SCREEN.w * s) / wide, (SCREEN.h * s) / H) * mix(1.12, 1, k));
+  /* The hero is fitted inside the glass, never past full size. Its sides are
+     empty ground, so at the start what is fitted is the name (the window less
+     its gutters, at most the container), with air left on both sides. */
+  const name = Math.min(CONTAINER, W - 2 * GUTTER);
+  const wide = mix(name / NAME_SHARE, W, k);
+  const hs = Math.min(1, (SCREEN.w * s) / wide, (SCREEN.h * s) / H);
   /* The part of the hero, in its own pixels and about its middle, that the
      glass shows. */
   const w = (SCREEN.w * s) / hs;

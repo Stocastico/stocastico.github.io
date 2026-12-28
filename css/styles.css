@@ -1200,26 +1200,6 @@ body::before,
   margin-bottom: clamp(2.25rem, 4vw, 3.25rem);
 }
 
-.section-tag {
-  /* A track label, not a tracked-out eyebrow: a colour chip and a word in
-     sentence case, the way an editing timeline names its lanes. */
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-family: var(--font-ui);
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: var(--text-muted);
-  margin-bottom: 0.5rem;
-
-  &::before {
-    content: '';
-    width: 0.7rem;
-    height: 0.7rem;
-    background: var(--accent);
-  }
-}
-
 .section-title {
   font-family: var(--font-display);
   font-size: clamp(2.75rem, 7.5vw, 7rem);
@@ -1231,8 +1211,8 @@ body::before,
 }
 
 /* The paragraph under a section title. Five classes across the site play this
-   exact role — .section-subtitle, .publications-intro (gone since the
-   homepage section opened on a title card), .links-intro,
+   exact role — .section-subtitle, .publications-intro (gone),
+   .links-intro,
    .travel-intro and .globe-intro — because each section grew its own as it was
    written, and they had drifted to three different sizes: 16.8px here and on
    .contact-lead, 15px for the three that set colour and max-width but no
@@ -2183,13 +2163,12 @@ body::before,
 
 .edit {
   --clip-h: 2.6rem;
-  --label-w: 7.5rem;
   position: relative;
   display: grid;
-  grid-template-columns: var(--label-w) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   row-gap: 4px;
   min-width: 980px;
-  padding: 0.5rem 1rem 1rem 0;
+  padding: 0.5rem 0 1rem;
   direction: ltr;
 }
 
@@ -2200,7 +2179,7 @@ body::before,
 }
 
 .edit-ruler {
-  grid-column: 2;
+  grid-column: 1;
   position: relative;
   height: 1.75rem;
   border-bottom: 1px solid var(--border);
@@ -2220,26 +2199,23 @@ body::before,
   }
 }
 
+/* A row of its own above its track, so nothing ever passes under it. Sticky
+   left: on a phone, swiped to 2024, it still says which lane is which. */
 .edit-lane-name {
   grid-column: 1;
+  position: sticky;
+  left: 0;
+  width: max-content;
   display: flex;
   align-items: center;
   gap: 0.5rem;
   margin: 0;
-  padding: 0 0.75rem 0 1rem;
+  padding: 0.25rem 1rem 0;
   font-family: var(--font-ui);
   font-size: 0.82rem;
   font-weight: 600;
   line-height: 1.2;
   color: var(--text-muted);
-  /* Opaque, and pinned to the left edge while the clips scroll under it, so a
-     phone scrolled to 2024 still says which lane is which. --bg-card is
-     translucent and would let the clips show through. */
-  position: sticky;
-  left: 0;
-  z-index: 1;
-  background: var(--bg-alt);
-  box-shadow: inset -1px 0 0 var(--border);
 
   &::before {
     content: '';
@@ -2256,18 +2232,8 @@ body::before,
   }
 }
 
-/* A portrait phone has ~350px for the whole edit, and pinned names took 120
-   of them all the way back to the present. There they are a legend at the
-   start of the edit (2000) and scroll away with it; the clips carry the
-   lane colours, so the lanes stay told apart without them. */
-@media (max-width: 599.98px) {
-  .edit-lane-name {
-    position: static;
-  }
-}
-
 .edit-track {
-  grid-column: 2;
+  grid-column: 1;
   position: relative;
   height: calc(var(--track-rows) * var(--clip-h) + (var(--track-rows) - 1) * 3px);
   margin: 0;
@@ -2321,7 +2287,7 @@ body::before,
   white-space: nowrap;
 }
 
-@container (min-width: 120px) and (min-height: 100px) {
+@container (min-width: 120px) and (min-height: 72px) {
   .edit-lane:is([data-lane='work'], [data-lane='study']) .edit-clip-years {
     position: static;
     width: auto;
@@ -2532,7 +2498,6 @@ a.edit-clip-body:focus-visible {
    lines. At 900px most clips on a phone were a coloured stub. */
 @media (max-width: 1099.98px) {
   .edit {
-    --label-w: 5.5rem;
     --clip-h: 3.4rem;
     min-width: 2400px;
   }
@@ -2560,75 +2525,33 @@ a.edit-clip-body:focus-visible {
 
 /* ─── Career timeline: pinned and scrubbed (desktop) ────────
    On a wide screen with motion allowed, the timeline stops being a picture
-   that fits and becomes one you travel through. .edit-pin is three screens
-   tall; inside it .edit-stage sticks to the viewport, and the vertical
-   scroll through the pin drives the tracks sideways — the edit is three
-   windows wide, so a one-year clip has ~115px and its name, not a coloured
-   stub. 2000 first, the present last, then the page lets go.
+   that fits and becomes one you travel through: .edit-stage sticks to the
+   viewport and the vertical scroll through .edit-pin drives the tracks
+   sideways, 2000 first, the present last, then a short pause. The edit is
+   three windows wide, so a one-year clip has ~150px and its name.
 
    Pure CSS: position: sticky plus a view timeline on the pin, so the
-   compositor does the work and there is no scroll handler to tear down. The
-   tracks and the ruler move together; the lane names do not (they are opaque
-   and sit above, so the clips pass under them), and the playhead stays on the
-   right edge, where the present arrives at the end of the run.
+   compositor does the work. The tracks and the ruler move together; a lane's
+   name stays put on a row of its own, so nothing passes under it.
 
-   Three ways back to the whole-edit layout, all of them the layout above:
-   below 1100px (phones scroll the edit inside its own box instead), under
-   reduced motion, and where scroll timelines are unsupported. A fourth is
-   keyboard focus: a clip translated out of the window would take focus while
-   invisible (WCAG 2.4.7), so the moment focus enters the edit it un-pins and
-   every clip is on screen again. */
-@media (min-width: 1100px) {
-  /* The section's opening screen is a title card, the way a deck opens a
-     section: the name, very large, and one line under it — nothing else on
-     the screen. Exactly one viewport (its top padding clears the navbar), so
-     what follows is below the fold; see "Slides" below for how it holds. The one-line
-     subtitle is a copy constraint as much as a style: the measure is lifted
-     here, and test/e2e/content.e2e.mjs fails on a second line at 1100px. */
-  .title-card {
-    min-height: 100svh;
-    padding-top: var(--nav-h);
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    margin-bottom: 0;
-
-    /* As large as the window allows: the title may run past the 1180px
-       column to the right gutter, so a wide screen gets a wider title rather
-       than the same one in more empty space. --title-room is that width;
-       5.45 is "The story so far"'s advance in ems at this cut, and the other
-       two titles take the same size so the three read as one series. */
-    --title-room: calc(100vw - max(var(--gutter), (100vw - var(--container)) / 2) - var(--gutter));
-
-    .section-title {
-      width: max-content;
-      font-size: clamp(5.5rem, calc(var(--title-room) / 5.45), 24rem);
-      line-height: 0.88;
-      font-kerning: none;
-    }
-
-    /* Archivo's r–y pair pulls the y under the r's arm at this size, and
-       turning kerning off only halves it (review of #191). One span in
-       "story" holds the two apart; nothing else in the titles needs it. */
-    .kern-ry {
-      margin-left: 0.06em;
-    }
-
-    .section-subtitle {
-      margin-top: 1.75rem;
-      max-width: none;
-      font-size: clamp(1.15rem, 1.6vw, 1.5rem);
-    }
-  }
-}
-
-@media (min-width: 1100px) and (prefers-reduced-motion: no-preference) {
+   Back to the whole-edit layout: below 1100px wide (the edit is swiped inside
+   its own box) or 600px tall, under reduced motion, without scroll timelines,
+   and while keyboard focus is in the edit, so that a focused clip is never
+   off screen (WCAG 2.4.7). */
+@media (min-width: 1100px) and (min-height: 600px) and (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
     /* Full bleed: out of the container to the viewport's edges. */
-    /* 250vh of scrub plus a 35vh pause on the present before the page lets
-       go (the scrub ends 35vh before the pin does, below). */
+    /* A click or a link lands with the stage already held: the pin is the
+       section's first pixel, and the section's top goes to the window's. */
+    #career.section {
+      padding-block: 0;
+      scroll-margin-top: calc(-1 * var(--nav-h));
+    }
+
+    /* A screen of stage, 150vh of scrub and the pause on the present. */
     .edit-pin {
-      height: 285vh;
+      --end-hold: 35;
+      height: calc(250vh + var(--end-hold) * 1vh);
       margin-inline: calc(50% - 50vw);
       view-timeline: --edit-pin block;
     }
@@ -2642,47 +2565,55 @@ a.edit-clip-body:focus-visible {
       flex-direction: column;
     }
 
+    /* The title, on the page's one left edge and on one line, so the edit
+       keeps the height. */
+    .edit-head {
+      margin: 0;
+      padding: 0.75rem max(var(--gutter), (100vw - var(--container)) / 2) 0.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      column-gap: 2rem;
+
+      .section-title,
+      .section-subtitle {
+        margin: 0;
+        max-width: none;
+      }
+    }
+
+    /* Not a scroll container while pinned: one nested in a held stage is what
+       made the rows bob up and down in Safari. */
     .edit-scroll {
       flex: 1;
       min-height: 0;
       border: 0;
+      overflow: clip;
+      direction: ltr;
+      container-type: size;
     }
 
-    /* The whole screen, edge to edge and top to bottom: while it is pinned
-       the career is the only thing to look at. A row's height is the screen
-       under the navbar divided by the edit's real row count (--edit-rows,
-       written by the generator), less the ruler, padding and gaps. */
+    /* A row's height is what the title, ruler, five lane names, gaps and
+       padding leave, divided by the edit's row count (--edit-rows, written by
+       the generator). */
     .edit {
-      --label-w: clamp(10rem, 12vw, 14rem);
-      --clip-h: calc((100svh - var(--nav-h) - 5.5rem - var(--edit-rows, 7) * 5px) / var(--edit-rows, 7));
+      --clip-h: calc((100cqh - 2.5rem - 5 * var(--name-h) - 1.25rem - 11 * 4px) / var(--edit-rows, 7));
+      --name-h: clamp(1.4rem, 3.4svh, 2.2rem);
       height: 100%;
-      padding: 0.75rem 0 1.25rem;
-      overflow-x: clip;
-
-      /* The ruler's row has no lane name to hide the years under, so this
-         covers that corner while they slide past it. */
-      &::before {
-        content: '';
-        position: absolute;
-        top: 0;
-        left: 0;
-        width: var(--label-w);
-        height: calc(0.75rem + 2.5rem);
-        background: var(--bg);
-        z-index: 2;
-      }
+      padding: 0.25rem 0 0.5rem;
+      align-content: start;
     }
 
     /* Bold: lane names in the display face, as large as a track header on
        a full-screen timeline would be. */
     .edit-lane-name {
-      padding-left: clamp(1.25rem, 3vw, 3rem);
+      height: var(--name-h);
+      padding: 0 clamp(1.25rem, 3vw, 3rem);
       font-family: var(--font-display);
-      font-size: clamp(1.25rem, 1.9vw, 1.9rem);
+      font-size: clamp(1.1rem, 2.6svh, 1.7rem);
       font-weight: 800;
       font-stretch: 62%;
       color: var(--text);
-      background: var(--bg);
 
       &::before {
         width: 0.8rem;
@@ -2707,7 +2638,7 @@ a.edit-clip-body:focus-visible {
       /* `contain` is exactly the stretch where the pin covers the viewport,
          i.e. while the stage is stuck: the scrub starts as it pins and ends
          as it lets go, less the pause on the present. */
-      animation-range: contain 0% contain calc(100% - 35vh);
+      animation-range: contain 0% contain calc(100% - var(--end-hold) * 1vh);
     }
 
     /* A clip is ~100px tall here, so a name may take two lines instead of
@@ -2750,6 +2681,41 @@ a.edit-clip-body:focus-visible {
       padding: calc(3px + 0.65rem) 0.75rem 0;
     }
 
+    /* Middling rows: the same three lines, closer. */
+    @container (max-height: 100px) {
+      .edit .edit-clip-body {
+        padding-top: calc(3px + 0.2rem);
+      }
+
+      .edit .edit-clip-title {
+        font-size: 0.95rem;
+      }
+
+      .edit .edit-clip-meta,
+      .edit .edit-clip-years {
+        margin-top: 0;
+        font-size: 0.75rem;
+      }
+    }
+
+    /* A short window: the rows are thin, so a clip is its name alone,
+       centred, and the years and the role stay in its tooltip. */
+    @container (max-height: 72px) {
+      .edit .edit-clip-meta {
+        display: none;
+      }
+
+      .edit .edit-clip-body {
+        justify-content: center;
+        padding-block: 3px 0;
+      }
+
+      .edit .edit-clip-title {
+        font-size: 0.85rem;
+        -webkit-line-clamp: 2;
+      }
+    }
+
     /* Keyboard focus anywhere in the edit: back to the whole-edit layout. */
     /* The track is three screens wide here, so the bars are ~5px apart. */
     .edit-pin:has(:focus-visible) {
@@ -2761,6 +2727,14 @@ a.edit-clip-body:focus-visible {
         padding-top: 0;
       }
 
+      .edit-scroll {
+        container-type: normal;
+      }
+
+      .edit {
+        --clip-h: 2.6rem;
+      }
+
       .edit-ruler,
       .edit-track {
         width: auto;
@@ -2770,60 +2744,17 @@ a.edit-clip-body:focus-visible {
   }
 }
 
-/* ─── Slides: About and the title cards hold while you scroll ───────────
-   On a desktop the homepage reads like a deck: About is one screen that
-   stays put for a third of a scroll (1.6, 1.1 and 0.5 all read as too many),
-   each title card for half a screen, and a bar
-   under the navbar fills as you go so a held screen does not read as a stuck
-   page. Then the page moves on.
-
-   The pattern is the timeline's pin, without the scrub: a .slide-pin taller
-   than the screen, a .slide-stage inside it that is sticky and exactly one
-   screen tall, and a view timeline on the pin for .slide-progress. Pure CSS,
-   nothing to tear down. Gated like the timeline (≥1100px, motion allowed)
-   and on height too: About has to fit on one screen to be held — it does
-   down to a 640px-tall window (the layout below scales with svh), and the
-   gate sits a little under that, at 600. Focus is not a problem here as it is for the
-   timeline — a held stage is on screen, not translated off it. */
-.slide-progress {
-  display: none;
-}
-
-@media (min-width: 1100px) and (min-height: 600px) and (prefers-reduced-motion: no-preference) {
-  .slide-pin--title {
-    height: 150svh;
-    view-timeline: --slide block 0;
-  }
-
-  .slide-pin--about {
-    height: 130svh;
-    view-timeline: --slide block 0;
-  }
-
-  .slide-stage {
-    position: sticky;
-    top: 0;
-    height: 100svh;
-  }
-
-  #about.section--slide {
-    padding-block: 0;
-  }
-
-  .slide-pin--about .slide-stage {
-    padding-top: var(--nav-h);
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-  }
-
-  /* About on one screen, down to a 640px-tall laptop window: the eyebrow,
+/* ─── Desktop: each section on a screen ─────────────────
+   The page scrolls straight down. From 1100×600 a section is laid out so that
+   its title and what it titles are on screen together. */
+@media (min-width: 1100px) and (min-height: 600px) {
+  /* About on one screen, down to a 640px-tall laptop window: the
      title, photo and stats stack in a narrow left column, and the bio has
      the whole right side to itself. Everything that has a height is sized
      off the viewport's height (svh), because height is the constraint here —
      a short window shrinks the photo and the type a little rather than
-     pushing the stats off the bottom of a held screen. */
-  .slide-pin--about .container {
+     pushing the stats off the bottom of a screen. */
+  #about > .container {
     display: grid;
     grid-template-columns: clamp(180px, 30svh, 260px) minmax(0, 1fr);
     grid-template-rows: auto auto 1fr;
@@ -2886,7 +2817,7 @@ a.edit-clip-body:focus-visible {
      flows into two columns, so it fills the width without lines too long to
      read and still fits one screen. The lead spans both. */
   @media (min-width: 1500px) {
-    .slide-pin--about .container {
+    #about > .container {
       max-width: min(1600px, 92vw);
 
       /* Room enough for the title on one line across the top. */
@@ -2914,28 +2845,72 @@ a.edit-clip-body:focus-visible {
     }
   }
 
-  @supports (animation-timeline: view()) {
-    .slide-progress {
-      display: block;
-      position: absolute;
-      top: var(--nav-h);
-      left: calc(50% - 50vw);
-      width: 100vw;
-      height: 3px;
-      background: var(--accent);
-      transform-origin: left;
-      scale: 0 1;
-      animation: slide-fill linear both;
-      animation-timeline: --slide;
-      /* `contain`: exactly while the stage is held. */
-      animation-range: contain 0% contain 100%;
+  /* Title and carousel on one screen: the carousel takes what is left under
+     the header (js/cylinder-carousel.js reads the computed max-height). */
+  #projects.section {
+    padding-block: 2rem;
+
+    .section-header {
+      margin-bottom: 1rem;
+    }
+
+    .cyl {
+      max-height: calc(100svh - var(--nav-h) - 11rem);
     }
   }
-}
 
-@keyframes slide-fill {
-  to {
-    scale: 1 1;
+  /* The map as one screen: header, then the map fitted to the height left
+     over, then the legend beside the line under it. */
+  #places.section {
+    padding-block: 0;
+  }
+
+  .places-screen {
+    height: calc(100svh - var(--nav-h));
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: clamp(0.75rem, 2svh, 1.5rem);
+    padding-block: clamp(1rem, 4svh, 3.5rem);
+
+    > .container {
+      width: 100%;
+    }
+
+    .globe-header,
+    .globe-header .section-title {
+      margin-bottom: 0;
+    }
+
+    > .container:last-child {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: start;
+      column-gap: clamp(2rem, 4vw, 4rem);
+
+      .world-map-legend {
+        margin-top: 0.2em;
+      }
+
+      .places-more {
+        margin: 0;
+        max-width: 90ch;
+      }
+    }
+
+    .world-map-figure {
+      flex: 1 1 auto;
+      min-height: 0;
+      width: 100%;
+      display: flex;
+      justify-content: center;
+    }
+
+    .world-map {
+      width: auto;
+      max-width: 100%;
+      height: 100%;
+    }
   }
 }
 
@@ -2944,338 +2919,6 @@ a.edit-clip-body:focus-visible {
     /* The tracks are 300% of their column: travel two thirds of their own
        width and the last window — the present — ends up in view. */
     translate: -66.667% 0;
-  }
-}
-
-/* ─── Pans: three section changes move sideways ────────────────────────
-   The homepage is a path through screens, and the wheel says where it goes
-   (second review of #188): down to About, RIGHT to "The story so far", down
-   through the timeline to "Selected work", RIGHT to the carousel, down to
-   Places, RIGHT to Contact. A sideways step always lands on a screen that
-   belongs to the one before it — a section's title and its content, or the
-   last two screens of the page — and every step between sections is down.
-   The carousel → Places step is deliberately plain scrolling: the carousel
-   is browsed by dragging, and a wheel that sometimes drove it and sometimes
-   the page was the ambiguity the review objected to. (A vertical "cover" was
-   tried in between and rejected too.)
-
-   Pure CSS, the same tools as the slides. The outgoing stage is sticky and
-   one screen tall; its pin is taller by the hold before the move and by R =
-   --pan-run, the move itself. The incoming pin is pulled up by R + one
-   screen (margin-top), so it starts exactly when the outgoing hold ends,
-   and it is R + 1.5 screens tall: the move over its first R (R / (R + 50svh)
-   = R of its contain range), then a short hold.
-   One view timeline on the incoming pin drives both sides — shared across
-   sections by timeline-scope on <main> — so they cannot drift apart. Each
-   incoming stage is full bleed and opaque, so it covers the outgoing one's
-   edges as they meet.
-
-   A jump to #career or #contact lands a quarter of a screen into the
-   arrived hold (scroll-margin), not on the frame where the move ends: a late
-   font or image shifting the page by a few pixels would otherwise leave it
-   stopped mid-move.
-
-   Off: below 1100px or 600px tall, under reduced motion, without scroll
-   timelines — and keyboard focus in a stage stops that stage moving,
-   because a link pushed off screen would take focus while invisible (WCAG
-   2.4.7); test/e2e/content.e2e.mjs ("pans") checks each of those. */
-@media (min-width: 1100px) and (min-height: 600px) and (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: view()) and (timeline-scope: --x) {
-    main {
-      --pan-run: 50svh;
-      --about-hold: 50svh;
-      --story-hold: 40svh;
-      timeline-scope: --pan-career, --pan-work, --pan-contact;
-    }
-
-    #about,
-    #projects,
-    #places {
-      overflow-x: clip;
-    }
-
-    #projects,
-    #places {
-      padding-bottom: 0;
-    }
-
-    /* A5: nothing between the end of the timeline and the "Selected work"
-       card. The section padding (112px each side) read as a grey band and then
-       a dead stretch of scroll. */
-    #career {
-      padding-bottom: 0;
-    }
-
-    #projects {
-      padding-top: 0;
-    }
-
-    /* Sections a pin is pulled up into: no top padding, and their own block
-       formatting context, so the negative margin moves the pin rather than
-       collapsing through to the section. */
-    #career,
-    #contact {
-      padding-top: 0;
-      overflow-x: clip;
-      display: flow-root;
-      scroll-margin-top: calc(75svh - var(--nav-h));
-    }
-
-    /* Half-way into its hold. */
-    #career {
-      scroll-margin-top: calc(100svh - var(--story-hold) / 2 - var(--nav-h));
-    }
-
-    #places {
-      padding-top: 0;
-      scroll-margin-top: calc(-10svh - var(--nav-h));
-    }
-
-    /* ── The outgoing sides: a hold, then the move. */
-    .slide-pin--about {
-      height: calc(100svh + var(--about-hold) + var(--pan-run));
-    }
-
-    #projects .slide-pin--title {
-      height: calc(120svh + var(--pan-run));
-    }
-
-    .pan-pin--places {
-      height: calc(130svh + var(--pan-run));
-    }
-
-    .slide-pin--about .slide-progress {
-      animation-range: contain 0% contain var(--about-hold);
-    }
-
-    #projects .slide-pin--title .slide-progress {
-      animation-range: contain 0% contain 20svh;
-    }
-
-    /* z-index 1: the incoming section is later in the tree and positioned,
-       and its pulled-up box would otherwise sit on top of the held screen
-       for hit-testing, swallowing every click and drag meant for it (found
-       when the carousel's buttons could not be clicked). The incoming stage
-       is z-index 2, so it still covers this one as it arrives. */
-    .slide-pin--about .slide-stage,
-    #projects .slide-pin--title .slide-stage,
-    .pan-pin--places .pan-stage {
-      z-index: 1;
-      animation: pan-out linear both;
-      animation-range: contain 0% contain var(--pan-run);
-    }
-
-    .slide-pin--about .slide-stage {
-      animation-timeline: --pan-career;
-    }
-
-    #projects .slide-pin--title .slide-stage {
-      animation-timeline: --pan-work;
-    }
-
-    .pan-pin--places .pan-stage {
-      animation-timeline: --pan-contact;
-    }
-
-    /* ── The incoming sides: pulled up over the outgoing move. */
-    #career .slide-pin--title,
-    .pan-pin--work,
-    .pan-pin--contact {
-      height: calc(var(--pan-run) + 150svh);
-      margin-top: calc(-1 * (var(--pan-run) + 100svh));
-    }
-
-    /* The title card holds once it has arrived. */
-    #career .slide-pin--title {
-      height: calc(var(--pan-run) + 100svh + var(--story-hold));
-    }
-
-    /* Inset 0, not the html scroll-padding (the navbar): 0% is the pin's top
-       at the viewport's top, the moment the outgoing hold ends. Written in
-       the shorthand, which would otherwise reset it. */
-    #career .slide-pin--title {
-      view-timeline: --pan-career block 0, --slide block 0;
-    }
-
-    .pan-pin--work {
-      view-timeline: --pan-work block 0;
-    }
-
-    .pan-pin--contact {
-      margin-inline: calc(50% - 50vw);
-      view-timeline: --pan-contact block 0;
-    }
-
-    /* The arrived card's bar fills over its hold, not over the move. */
-    #career .slide-pin--title .slide-progress {
-      animation-range: contain var(--pan-run) contain 100%;
-    }
-
-    #career .slide-pin--title .slide-stage,
-    .pan-pin--work .pan-stage,
-    .pan-pin--contact .pan-stage {
-      z-index: 2;
-      animation: pan-in linear both;
-      animation-range: contain 0% contain var(--pan-run);
-    }
-
-    /* Full bleed out of the container, content still on the page's one left
-       edge: the stage's background has to cover the whole screen it pans
-       over. (Percentages here are of the pin, i.e. of the container.) */
-    :is(#career, #projects) .slide-pin--title .slide-stage,
-    .pan-pin--work .pan-stage {
-      margin-inline: calc(50% - 50vw);
-      padding-inline: calc(50vw - 50%);
-    }
-
-    #career .slide-pin--title .slide-stage {
-      background: var(--bg-alt);
-      animation-timeline: --pan-career;
-    }
-
-    #projects .slide-pin--title .slide-stage,
-    .pan-pin--work .pan-stage {
-      background: var(--bg);
-    }
-
-    .pan-pin--work .pan-stage {
-      animation-timeline: --pan-work;
-    }
-
-    /* The sign-off follows straight on: the section's own bottom padding
-       and the empty half under the centred cards made a tall dead band. */
-    #contact {
-      padding-bottom: 2rem;
-    }
-
-    .pan-pin--contact .pan-stage {
-      background: var(--bg-alt);
-      justify-content: center;
-      padding-top: calc(var(--nav-h) + 8svh);
-      animation-timeline: --pan-contact;
-    }
-
-    /* A held screen must fit: a laptop's browser bars leave 600-700px. */
-    @media (max-height: 760px) {
-      .pan-pin--contact {
-        .pan-stage {
-          padding-top: var(--nav-h);
-        }
-
-        .section-header,
-        .contact-lead {
-          margin-bottom: 1.25rem;
-        }
-
-        .contact-card {
-          padding-block: 1rem;
-        }
-      }
-    }
-
-    .pan-stage {
-      position: sticky;
-      top: 0;
-      height: 100svh;
-      padding-top: var(--nav-h);
-      display: flex;
-      flex-direction: column;
-    }
-
-    .pan-pin--work .pan-stage {
-      justify-content: center;
-    }
-
-    /* The carousel gets the pinned screen as its ceiling and shrinks its card
-       to fit under it (js/cylinder-carousel.js reads the computed max-height). */
-    #projects .cyl {
-      max-height: calc(100svh - var(--nav-h));
-    }
-
-    .pan-pin--places .pan-stage {
-      background: var(--bg);
-    }
-
-    /* The map as one screen: header, then the map fitted to the height
-       left over, then the legend and the line about the dataviz pieces. */
-    .places-screen {
-      flex: 1 1 auto;
-      min-height: 0;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: clamp(0.75rem, 2svh, 1.5rem);
-      padding-block: clamp(1rem, 4svh, 3.5rem);
-
-      /* Nothing stacks under the map that can sit beside something: the
-         legend goes next to the closing line. Stacked (with an intro under
-         the title, since cut) they left the map 264px tall at 1440×900. */
-      .globe-header {
-        margin-bottom: 0;
-
-        .section-title {
-          margin-bottom: 0;
-        }
-      }
-
-      > .container:last-child {
-        display: grid;
-        grid-template-columns: auto minmax(0, 1fr);
-        align-items: start;
-        column-gap: clamp(2rem, 4vw, 4rem);
-
-        .world-map-legend {
-          margin-top: 0.2em;
-        }
-
-        .places-more {
-          margin: 0;
-          max-width: 90ch;
-        }
-      }
-
-      .world-map-figure {
-        flex: 1 1 auto;
-        min-height: 0;
-        width: 100%;
-        display: flex;
-        justify-content: center;
-      }
-
-      .world-map {
-        width: auto;
-        max-width: 100%;
-        height: 100%;
-      }
-    }
-
-    /* In a flex column, margin-inline: auto would shrink a container to its
-       content; these hold the page's one left edge instead. */
-    :is(.places-screen, .pan-stage) > .container {
-      width: 100%;
-    }
-
-    /* Keyboard focus inside a stage stops that stage moving: a link pushed
-       off screen would take focus while invisible (WCAG 2.4.7). Only the
-       animation goes — the layout stays, so focusing does not jump the page
-       by screens. */
-    :is(.slide-pin, .pan-pin):has(:focus-visible) :is(.slide-stage, .pan-stage) {
-      animation: none;
-    }
-  }
-}
-
-/* The incoming screen comes in from the right as the held one leaves to the
-   left, side by side, like a camera panning across a wider set. */
-@keyframes pan-in {
-  from {
-    translate: 100vw 0;
-  }
-}
-
-@keyframes pan-out {
-  to {
-    translate: -100vw 0;
   }
 }
 
@@ -4821,8 +4464,8 @@ a.edit-clip-body:focus-visible {
 
 /* Despite the .globe-* prefix this is not a caption — both places that use it
    (the homepage Places teaser and the travel page's UNESCO section) put it
-   under a .section-tag eyebrow and a .globe-title, which is the same
-   eyebrow/title/intro structure as .section-header. So it is a section intro
+   under a .globe-title, which is the same
+   title/intro structure as .section-header. So it is a section intro
    and takes the body size like the rest; see the note on .section-subtitle.
    .globe-title is smaller than .section-title, which is what actually
    distinguishes these sections — the intro prose underneath doesn't need to

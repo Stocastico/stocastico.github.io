@@ -532,17 +532,14 @@ describe('career timeline', () => {
     const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop });
     try {
       await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
-      const m = await page.$eval('.edit-scroll', (el) => ({ sw: el.scrollWidth, cw: el.clientWidth }));
-      assert.ok(m.sw <= m.cw + 1, `the timeline scrolls at 1440 (${m.sw} in ${m.cw})`);
+      const moved = await page.$eval('.edit-scroll', (el) => { el.scrollLeft = 500; el.scrollLeft ||= -500; return el.scrollLeft; });
+      assert.equal(moved, 0, 'the timeline has a scroll of its own at 1440');
     } finally { await page.close(); }
   });
 
-  /* On a portrait phone the lane names are a legend at the start of the edit
-     (2000), not a column pinned over it: pinned, they took 120 of the 348px
-     the edit has, and a visitor who had read them once at the start kept
-     paying for them all the way back to the present. The clips carry the
-     lane colours, so the lanes stay told apart once the names are gone. */
-  test('phone: it opens on the present; the lane names sit at the start and scroll away', async () => {
+  /* Each name is a row of its own above its track, so it can stay through a
+     swipe without covering a single clip. */
+  test('phone: it opens on the present; the lane names stay, above their tracks', async () => {
     const page = await newPage(browser, server, { viewport: { width: 390, height: 844 } });
     try {
       await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
@@ -552,22 +549,17 @@ describe('career timeline', () => {
           .map((c) => c.getBoundingClientRect())
           .sort((a, b) => b.right - a.right)[0];
         const name = document.querySelector('.edit-lane-name').getBoundingClientRect();
-        return { boxL: box.left, boxR: box.right, clipL: latest.left, clipR: latest.right, nameL: name.left, nameR: name.right };
+        const track = document.querySelector('.edit-track').getBoundingClientRect();
+        return { boxL: box.left, boxR: box.right, clipL: latest.left, clipR: latest.right, nameL: name.left, nameB: name.bottom, trackT: track.top };
       });
-      const r = await measure();
-      assert.ok(r.clipR <= r.boxR + 1 && r.clipL >= r.boxL,
-        `the latest role is not in view on load (${Math.round(r.clipL)}–${Math.round(r.clipR)} in ${Math.round(r.boxL)}–${Math.round(r.boxR)})`);
-      assert.ok(r.nameR <= r.boxL + 1, `the lane names are still over the present (${Math.round(r.nameL)}–${Math.round(r.nameR)})`);
-
-      await page.$eval('.edit-scroll', (el) => { el.scrollLeft = -el.scrollWidth; });
-      await page.waitForTimeout(200);
-      const past = await measure();
-      assert.ok(Math.abs(past.nameL - past.boxL) <= 2, 'at the start of the edit the lane names are not in view');
-
-      await page.$eval('.edit-scroll', (el) => { el.scrollLeft = -el.scrollWidth / 2; });
-      await page.waitForTimeout(200);
-      const mid = await measure();
-      assert.ok(mid.nameR <= mid.boxL + 1, `scrolled back towards the present, the lane names stayed (${Math.round(mid.nameL)}–${Math.round(mid.nameR)})`);
+      for (const left of [null, -0.5, -1]) {
+        if (left !== null) await page.$eval('.edit-scroll', (el, f) => { el.scrollLeft = el.scrollWidth * f; }, left);
+        await page.waitForTimeout(200);
+        const r = await measure();
+        if (left === null) assert.ok(r.clipR <= r.boxR + 1 && r.clipL >= r.boxL, 'the latest role is not in view on load');
+        assert.ok(Math.abs(r.nameL - r.boxL) <= 2, `the lane name left the edge (${Math.round(r.nameL)} vs ${Math.round(r.boxL)})`);
+        assert.ok(r.nameB <= r.trackT + 1, 'the lane name covers its track');
+      }
     } finally { await page.close(); }
   });
 });
@@ -592,7 +584,7 @@ describe('career timeline: pinned horizontal scrub', () => {
     const first = clips.sort((a, b) => a.left - b.left)[0];
     const last = clips[clips.length - 1];
     const stage = document.querySelector('.edit-stage').getBoundingClientRect();
-    const inWin = (r) => r.right > win.left + 120 && r.left < win.right;
+    const inWin = (r) => r.right > win.left && r.left < win.right;
     return { vw, trackW: track.width, winW: win.width, firstIn: inWin(first), lastIn: inWin(last), stageTop: stage.top };
   });
 
@@ -854,140 +846,6 @@ describe('now: the intro reads differently from the update', () => {
   });
 });
 
-/* ─── Slides: About and the title cards hold while you scroll ────────────
-   On a desktop the homepage reads like a deck. About is one screen that
-   stays put for a couple of scrolls, with a bar under the navbar filling as
-   you go; each title card (Career, Projects, Publications) is a screen with
-   the title and one line of subtitle that stays put for one scroll. Then the
-   page moves on. Pure CSS — a sticky stage in a taller pin, and a view
-   timeline for the bar — so everything here asks what the browser resolved. */
-describe('slides', () => {
-  const nav = (page) => page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')) || 68);
-  const pinTop = (page, sel) => page.$eval(sel, (el) => el.getBoundingClientRect().top + scrollY);
-  const go = async (page, y) => {
-    await page.evaluate((to) => window.scrollTo({ top: to, behavior: 'instant' }), y);
-    await page.waitForTimeout(350);
-  };
-  const progress = (page, sel) => page.$eval(`${sel} .slide-progress`, (el) => {
-    const m = getComputedStyle(el).scale;
-    return m === 'none' ? 1 : parseFloat(m);
-  });
-
-  for (const viewport of [{ width: 1920, height: 1080 }, VIEWPORTS.desktop, { width: 1440, height: 720 }, { width: 1280, height: 640 }, { width: 1100, height: 640 }]) {
-    test(`desktop ${viewport.width}×${viewport.height}: About holds for half a screen, all of it in view`, async () => {
-      const page = await newPage(browser, server, { viewport });
-      try {
-        await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
-        const vh = viewport.height;
-        const navH = await nav(page);
-        const pin = '#about .slide-pin';
-        const h = await page.$eval(pin, (el) => el.offsetHeight);
-        /* Half a screen of scroll: at 0.15 a quick scroll went past it, at a
-           whole one it read as stuck. Then About pans out to the left,
-           so the pin also carries that move (see "pans"); here, only the hold:
-           the moment the next pin starts is the moment About stops holding. */
-        const hold = (await pinTop(page, '#career .slide-pin--title')) - (await pinTop(page, pin));
-        assert.ok(hold >= 0.45 * vh && hold <= 0.55 * vh, `About holds for ${Math.round(hold / vh * 100) / 100} screens, expected 0.45–0.55`);
-
-        const top = await pinTop(page, pin);
-        const look = () => page.evaluate((n) => {
-          const parts = ['.section-title', '.photo-card', '.about-text-col p:last-of-type', '.stats-row']
-            .map((q) => [q, document.querySelector(`#about ${q}`).getBoundingClientRect()]);
-          return { stage: document.querySelector('#about .slide-stage').getBoundingClientRect().top,
-            out: parts.filter(([, r]) => r.top < n - 1 || r.bottom > innerHeight + 1).map(([q, r]) => `${q} ${Math.round(r.top)}–${Math.round(r.bottom)}`),
-            textW: document.querySelector('#about .about-text-col').getBoundingClientRect().width };
-        }, navH);
-
-        await go(page, top + 10);
-        await page.waitForTimeout(900); // the reveal
-        const first = await look();
-        assert.equal(first.out.length, 0, `not all of About fits on the screen: ${first.out.join(', ')}`);
-        const p0 = await progress(page, '#about');
-
-        await go(page, top + 0.45 * vh);
-        const held = await look();
-        assert.ok(Math.abs(held.stage) <= 1, `About did not hold (stage at ${held.stage})`);
-        assert.equal(held.out.length, 0, `About moved while held: ${held.out.join(', ')}`);
-        assert.ok(await progress(page, '#about') > p0 + 0.2, 'the progress bar did not advance while held');
-        if (viewport.width >= 1440) assert.ok(first.textW >= 640, `the text column is only ${Math.round(first.textW)}px wide`);
-        /* An external display: the bio widens with it rather than sitting in a
-           1180px strip in the middle of a 1920px screen. */
-        if (viewport.width >= 1900) assert.ok(first.textW >= 1000, `the text column is only ${Math.round(first.textW)}px wide on a ${viewport.width}px display`);
-
-        await go(page, top + h + 50);
-        assert.ok((await look()).stage < -50, 'About never lets go');
-      } finally { await page.close(); }
-    });
-  }
-
-  for (const viewport of [VIEWPORTS.desktop, { width: 1100, height: 800 }]) {
-    test(`desktop ${viewport.width}: Career and Projects open on a title card that holds for a scroll`, async () => {
-      const page = await newPage(browser, server, { viewport });
-      try {
-        await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
-        const vh = viewport.height;
-        assert.equal((await page.textContent('#career .title-card .section-title')).trim(), 'The story so far');
-        assert.equal((await page.textContent('#career .title-card .section-subtitle')).replace(/\s+/g, ' ').trim(),
-          'Work, study and the cities they happened in. More details in my CV.');
-        /* "The story so far" pans in from About and holds once it has
-           arrived; "Selected work" holds, then the carousel pans in over it.
-           The first holds for 0.4 of a screen, the second for 0.2, with nothing of
-           what follows on screen. */
-        const R = await page.evaluate(() => {
-          const pin = document.querySelector('#projects .pan-pin');
-          return pin.offsetHeight - 1.5 * innerHeight;
-        });
-        for (const [id, from, to] of [['career', R + 0.05 * vh, R + 0.36 * vh], ['projects', 0.05 * vh, 0.15 * vh]]) {
-          const pin = `#${id} .slide-pin--title`;
-          const top = await pinTop(page, pin);
-          await go(page, top + from);
-          await page.waitForTimeout(900); // the reveal
-          for (const at of [from, to]) {
-            await go(page, top + at);
-            const r = await page.evaluate((sel) => {
-              const pinEl = document.querySelector(sel);
-              const card = pinEl.querySelector('.title-card');
-              const sub = card.querySelector('.section-subtitle');
-              let next = pinEl.nextElementSibling;
-              while (next && !next.getBoundingClientRect().height) next = next.nextElementSibling;
-              /* A pin pulled up over this one is "on screen" by its box; what
-                 matters is where its stage is. */
-              if (next && next.querySelector(':scope > .pan-stage')) next = next.querySelector(':scope > .pan-stage');
-              const nb = next ? next.getBoundingClientRect() : null;
-              const onScreen = nb && nb.top < innerHeight - 1 && nb.left < innerWidth - 1 && nb.right > 1;
-              return { cardTop: card.getBoundingClientRect().top, cardLeft: card.getBoundingClientRect().left,
-                subH: sub.getBoundingClientRect().height,
-                lh: parseFloat(getComputedStyle(sub).lineHeight), subText: sub.textContent, onScreen };
-            }, pin);
-            assert.ok(Math.abs(r.cardTop) <= 1 && r.cardLeft > -1 && r.cardLeft < 200, `#${id}'s title card did not hold (${Math.round(r.cardLeft)}, ${Math.round(r.cardTop)})`);
-            assert.ok(!r.onScreen, `#${id}: what follows the title card is on screen while it holds`);
-            assert.ok(r.subH < r.lh * 1.5, `#${id}'s subtitle runs to ${Math.round(r.subH / r.lh)} lines`);
-            assert.doesNotMatch(r.subText, /\b(bin|clips?|edit|cut|reel|footage)\b/i, `#${id}'s subtitle talks media again`);
-          }
-        }
-      } finally { await page.close(); }
-    });
-  }
-
-  test('reduced motion: nothing holds', async () => {
-    const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop, reducedMotion: 'reduce' });
-    try {
-      await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
-      const hs = await page.$$eval('.slide-pin', (els) => els.map((el) => el.offsetHeight));
-      for (const h of hs) assert.ok(h <= 900 * 1.2, `a ${h}px pin under reduced motion`);
-    } finally { await page.close(); }
-  });
-
-  test('phone: no title card takes a screen', async () => {
-    const page = await newPage(browser, server, { viewport: { width: 390, height: 844 } });
-    try {
-      await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
-      const hs = await page.$$eval('.title-card', (els) => els.map((el) => el.getBoundingClientRect().height));
-      for (const h of hs) assert.ok(h < 0.6 * 844, `a ${Math.round(h)}px title card on a phone`);
-    } finally { await page.close(); }
-  });
-});
-
 /* ─────────────────────────────────────────────────────────────────────────────
    Type roles (#190): three faces, four roles. Archivo is display and chrome,
    JetBrains Mono is data, Source Serif 4 is prose. The body inherits the
@@ -999,7 +857,7 @@ describe('slides', () => {
 describe('type roles: chrome is never set in the prose face', () => {
   const CHROME = [
     'nav', '.site-footer', '.skip-link', '#cmd-overlay', 'button', 'select', 'label', '.btn',
-    '.cv-back-link', '.section-tag', '.hero-location', '.stat-item', '.contact-card',
+    '.cv-back-link', '.hero-location', '.stat-item', '.contact-card',
     '.wm-legend-item', '.gl-item', '.post-meta', '.unesco-name', '.post h2', '.post h3',
   ].join(', ');
   /* 'Archivo Display' is not a fourth face: it is the Archivo file under a
@@ -1053,248 +911,182 @@ describe('type roles: chrome is never set in the prose face', () => {
   });
 });
 
-/* ─────────────────────────────────────────────────────────────────────────────
-   Pans (review of #188, second round): the homepage reads as a path through
-   screens — down to About, right to "The story so far", down through the
-   timeline to "Selected work", right to the carousel, down to Places, right
-   to Contact. The vertical "covers" that replaced the first pans were
-   rejected, and the carousel → Places step is now plain scrolling: the
-   carousel is browsed by dragging, not by the wheel. Pure CSS — the outgoing
-   stage is sticky, the incoming pin is pulled up over its last screen, one
-   view timeline drives both — so everything here asks where the browser put
-   things.
-   ───────────────────────────────────────────────────────────────────────────── */
-describe('pans', () => {
-  const PAIRS = [
-    { name: 'about → career', from: '#about .slide-stage', pin: '#career .slide-pin--title', stage: '#career .slide-pin--title .slide-stage', anchor: '#career' },
-    { name: 'selected work → carousel', from: '#projects .slide-pin--title .slide-stage', pin: '#projects .pan-pin', stage: '#projects .pan-stage' },
-    { name: 'places → contact', from: '#places .pan-stage', pin: '#contact .pan-pin', stage: '#contact .pan-stage', anchor: '#contact' },
-  ];
-  const go = async (page, y) => {
-    await page.evaluate((to) => window.scrollTo({ top: to, behavior: 'instant' }), y);
-    await page.waitForTimeout(350);
+/* ─── The home page scrolls straight down ─────────────────────────────
+   Nothing is held but the TV and the timeline, nothing moves sideways but the
+   timeline's tracks, and every section's one title is on the same screen as
+   what it titles. */
+describe('home: plain vertical scroll', () => {
+  const SIZES = [{ width: 1440, height: 900 }, { width: 1280, height: 700 }, { width: 1100, height: 640 }];
+  const open = async (viewport, hash = '') => {
+    const page = await newPage(browser, server, { viewport });
+    await page.goto(server.base + '/index.html' + hash, { waitUntil: 'networkidle' });
+    await page.waitForTimeout(1200);
+    return page;
   };
-  const box = (page, q) => page.$eval(q, (el) => { const b = el.getBoundingClientRect(); return { left: b.left, top: b.top, right: b.right }; });
-  const pinTop = (page, q) => page.$eval(q, (el) => el.getBoundingClientRect().top + scrollY);
+  const SECTIONS = ['about', 'career', 'projects', 'places', 'contact'];
 
-  for (const viewport of [VIEWPORTS.desktop, { width: 1920, height: 1080 }, { width: 1100, height: 700 }]) {
-    for (const p of PAIRS) {
-      test(`desktop ${viewport.width}×${viewport.height}: ${p.name} moves sideways, and the arrived screen holds`, async () => {
-        const page = await newPage(browser, server, { viewport });
-        try {
-          await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
-          const { width: vw, height: vh } = viewport;
-          const top = await pinTop(page, p.pin);
-          await go(page, top - 200);
-          await page.waitForTimeout(900); // the reveal
-          await go(page, top);
-          const a = { from: await box(page, p.from), stage: await box(page, p.stage) };
-          assert.ok(Math.abs(a.from.left) <= 1 && Math.abs(a.from.top) <= 1, `${p.from} not held on screen at the start (${Math.round(a.from.left)}, ${Math.round(a.from.top)})`);
-          assert.ok(a.stage.left >= vw - 1, `${p.stage} already on screen at the start (left ${Math.round(a.stage.left)})`);
-
-          await go(page, top + (await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('main')).getPropertyValue('--pan-run')) / 100 * innerHeight)) * 0.5);
-          const b = { from: await box(page, p.from), stage: await box(page, p.stage) };
-          assert.ok(b.stage.left > 20 && b.stage.left < vw - 20, `${p.stage} is not on its way in midway (left ${Math.round(b.stage.left)})`);
-          assert.ok(Math.abs(b.stage.top) <= 1 && Math.abs(b.from.top) <= 1, `the pan is not horizontal (tops ${Math.round(b.from.top)}, ${Math.round(b.stage.top)})`);
-          assert.ok(b.from.left < -20, `${p.from} did not move out to the left (left ${Math.round(b.from.left)})`);
-
-          /* R is --pan-run (70svh since A5); the hold after the move is whatever
-             the pin has left: 0.2 screens on a title card, 0.5 on the others. */
-          const R = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('main')).getPropertyValue('--pan-run')) / 100 * innerHeight);
-          const hold = (await page.$eval(p.pin, (el) => el.offsetHeight)) - vh - R;
-          assert.ok(hold >= 0.15 * vh, `${p.pin} holds for only ${Math.round(hold)}px after the move`);
-          for (const at of [R + 0.05 * vh, R + hold - 0.05 * vh]) {
-            await go(page, top + at);
-            const c = await box(page, p.stage);
-            assert.ok(Math.abs(c.left) <= 1 && Math.abs(c.top) <= 1, `${p.stage} not held ${Math.round(at)}px into its pin (${Math.round(c.left)}, ${Math.round(c.top)})`);            /* In place is not on top: a stacking context round the outgoing
-               section once painted it over the arrived card, which was
-               geometrically held and invisible (the review: "the big title is
-               missing"). Ask what the screen shows at the card's middle. */
-            const onTop = await page.$eval(p.stage, (el) => {
-              const r = el.getBoundingClientRect();
-              const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-              return !!hit && el.contains(hit) ? 'ok' : (hit ? `${hit.tagName}.${hit.className}` : 'nothing');
-            });
-            assert.equal(onTop, 'ok', `${p.stage} is held but something else is painted over it: ${onTop}`);
-          }
-        } finally { await page.close(); }
-      });
-    }
-  }
-
-  /* A wheel that stops half-way left the page showing half of each screen. */
-  for (const p of PAIRS) {
-    test(`${p.name}: one notch of the wheel carries the pan through, forward and back`, async () => {
-      const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop });
-      try {
-        await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
-        const top = await pinTop(page, p.pin);
-        await go(page, top - 20);
-        await page.mouse.move(700, 450);
-        await page.mouse.wheel(0, 120);
-        await page.waitForTimeout(1500);
-        const a = await box(page, p.stage);
-        assert.ok(Math.abs(a.left) <= 1 && Math.abs(a.top) <= 1, `stopped mid-pan going forward (left ${Math.round(a.left)})`);
-        await page.mouse.wheel(0, -240);
-        await page.waitForTimeout(1500);
-        const b = await box(page, p.from);
-        assert.ok(Math.abs(b.left) <= 1, `stopped mid-pan going back (left ${Math.round(b.left)})`);
-      } finally { await page.close(); }
-    });
-  }
-
-  /* The one step that is not a pan: scrolling down from the carousel just
-     scrolls to Places — no cover, no sideways move. */
-  test('carousel → places is plain scrolling', async () => {
-    const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop });
+  test('one title per section, one progress bar, nothing else held', async () => {
+    const page = await open(SIZES[0]);
     try {
-      await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
-      const vh = VIEWPORTS.desktop.height;
-      const end = await page.$eval('#projects .pan-pin', (el) => el.getBoundingClientRect().bottom + scrollY);
-      await go(page, end - vh * 0.5);
-      const carousel = await box(page, '#projects .pan-stage');
-      const places = await box(page, '#places .pan-stage');
-      assert.ok(Math.abs(carousel.left) <= 1 && carousel.top < -vh * 0.4 + 2, `the carousel did not scroll up (${Math.round(carousel.left)}, ${Math.round(carousel.top)})`);
-      assert.ok(Math.abs(places.left) <= 1 && places.top > vh * 0.3 && places.top < vh * 0.7,
-        `Places is not simply scrolling in below it (${Math.round(places.left)}, ${Math.round(places.top)})`);
+      const r = await page.evaluate((ids) => ({
+        tags: document.querySelectorAll('main .section-tag').length,
+        heads: ids.map((id) => document.querySelectorAll(`#${id} h2`).length),
+        bars: document.querySelectorAll('.reading-progress, .slide-progress').length,
+        held: [...document.querySelectorAll('main *')].filter((el) => getComputedStyle(el).position === 'sticky' && getComputedStyle(el).top === '0px')
+          .map((el) => el.className),
+      }), SECTIONS);
+      assert.equal(r.tags, 0, 'an eyebrow still doubles a title');
+      assert.deepEqual(r.heads, [1, 1, 1, 1, 1]);
+      assert.equal(r.bars, 1, `${r.bars} progress bars`);
+      assert.deepEqual(r.held.sort(), ['edit-stage', 'tv-stage']);
     } finally { await page.close(); }
   });
 
-  /* The map was fitted to whatever height the stacked title, intro, legend
-     and closing paragraph left over: 665×264 at 1440×900, 309×123 at
-     1280×720 — a thumbnail on the screen that exists to show it. The intro
-     now sits beside the title and the legend beside the closing line. */
-  for (const viewport of [VIEWPORTS.desktop, { width: 1920, height: 1080 }, { width: 1280, height: 720 }, { width: 1100, height: 640 }]) {
-    test(`desktop ${viewport.width}×${viewport.height}: the world map fills most of the Places screen, and the screen fits`, async () => {
-      const page = await newPage(browser, server, { viewport });
-      try {
-        await page.goto(server.base + '/index.html#places', { waitUntil: 'networkidle' });
-        await page.waitForTimeout(1000);
-        const r = await page.evaluate(() => {
-          const b = (q) => document.querySelector(q).getBoundingClientRect();
-          return { map: b('.world-map'), tag: b('#places .section-tag'), more: b('#places .places-more'), stage: b('#places .pan-stage') };
-        });
-        const { width: vw, height: vh } = viewport;
-        /* Before: 46%/51%/24%/15% of the width, 29%/36%/17%/10% of the
-           height. Width is what the old layout failed on everywhere; height
-           is what a short window can spare once the title is on it. */
-        assert.ok(r.map.width >= vw * 0.55 && r.map.height >= vh * 0.36, `map only ${Math.round(r.map.width)}×${Math.round(r.map.height)} on a ${vw}×${vh} screen`);
-        assert.ok(r.tag.top >= r.stage.top - 1 && r.more.bottom <= r.stage.bottom + 1,
-          `the Places screen overflows (${Math.round(r.tag.top)}…${Math.round(r.more.bottom)} in ${Math.round(r.stage.top)}…${Math.round(r.stage.bottom)})`);
-      } finally { await page.close(); }
-    });
-  }
+  for (const viewport of SIZES) {
+    const size = `${viewport.width}×${viewport.height}`;
 
-  test('a nav jump to Career, Places or Contact lands on its screen, not mid-pan', async () => {
-    for (const [anchor, stage] of [['#career', '#career .slide-pin--title .slide-stage'], ['#places', '#places .pan-stage'], ['#contact', '#contact .pan-stage']]) {
-      /* A fresh page each time: a second hash on the same document is a
-         smooth scroll, and this asks where the jump lands, not how. */
-      const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop });
-      try {
-        await page.goto(server.base + '/index.html' + anchor, { waitUntil: 'networkidle' });
-        await page.waitForTimeout(1000);
-        const s = await box(page, stage);
-        assert.ok(Math.abs(s.left) <= 3 && Math.abs(s.top) <= 1, `${anchor}: stage at ${Math.round(s.left)}, ${Math.round(s.top)}`);
-      } finally { await page.close(); }
-    }
-  });
-
-  /* Below the pans a jump is an ordinary smooth scroll, and the browser fixes
-     its target when it starts. The carousel then replaces the no-JS cards
-     above Places with a shorter canvas (877 → 611px on a phone), and the
-     scroll ran on to the old target: Places' heading 266px above the screen. */
-  for (const viewport of [VIEWPORTS.mobile, VIEWPORTS.tablet]) {
-    test(`${viewport.width}×${viewport.height}: a jump to Places or Contact lands on its heading after the carousel replaces the cards`, async () => {
-      for (const anchor of ['#places', '#contact']) {
-        const page = await newPage(browser, server, { viewport });
+    test(`${size}: a jump to a section lands on its title`, async () => {
+      for (const id of SECTIONS) {
+        const page = await open(viewport, '#' + id);
         try {
-          await page.goto(server.base + '/index.html' + anchor, { waitUntil: 'networkidle' });
-          await page.waitForTimeout(1500);
-          const top = await page.$eval(`${anchor} .section-tag`, (el) => el.getBoundingClientRect().top);
-          assert.ok(top >= 0 && top < viewport.height / 2, `${anchor}: heading at ${Math.round(top)}px`);
+          const b = await page.$eval(`#${id} h2`, (el) => { const r = el.getBoundingClientRect(); return { top: r.top, left: r.left }; });
+          assert.ok(b.top >= 68 && b.top < viewport.height / 2 && b.left >= 0, `#${id}: title at ${Math.round(b.left)},${Math.round(b.top)}`);
         } finally { await page.close(); }
       }
     });
+
+    test(`${size}: Selected work shares its screen with the carousel, Places with its map`, async () => {
+      for (const [hash, last] of [['#projects', '#projects-carousel .cyl-bar'], ['#places', '#places .places-more']]) {
+        const page = await open(viewport, hash);
+        try {
+          const bottom = await page.$eval(last, (el) => el.getBoundingClientRect().bottom);
+          assert.ok(bottom <= viewport.height + 1, `${hash}: ends ${Math.round(bottom - viewport.height)}px below the window`);
+        } finally { await page.close(); }
+      }
+    });
+
+    test(`${size}: pinned timeline: title on screen, every row whole, names never over a track`, async () => {
+      const page = await open(viewport);
+      try {
+        const pin = await page.$eval('.edit-pin', (el) => ({ top: el.getBoundingClientRect().top + scrollY, h: el.offsetHeight }));
+        await page.evaluate((y) => scrollTo({ top: y, behavior: 'instant' }), pin.top + (pin.h - viewport.height) / 2);
+        await page.waitForTimeout(900); // the title's reveal
+        const r = await page.evaluate(() => ({
+          title: document.querySelector('#career h2').getBoundingClientRect().top,
+          headBottom: document.querySelector('.edit-head').getBoundingClientRect().bottom,
+          chip: document.querySelector('.edit-playhead-year').getBoundingClientRect().top,
+          lineBottom: document.querySelector('.edit-playhead').getBoundingClientRect().bottom,
+          rulerBottom: document.querySelector('.edit-ruler').getBoundingClientRect().bottom,
+          scroller: getComputedStyle(document.querySelector('.edit-scroll')).overflowY,
+          lanes: [...document.querySelectorAll('.edit-lane')].map((l) => ({
+            nameBottom: l.querySelector('.edit-lane-name').getBoundingClientRect().bottom,
+            trackTop: l.querySelector('.edit-track').getBoundingClientRect().top,
+            trackBottom: l.querySelector('.edit-track').getBoundingClientRect().bottom,
+          })),
+        }));
+        assert.ok(r.title >= 68 && r.title < viewport.height / 3, `the title is at ${Math.round(r.title)}`);
+        assert.ok(r.chip >= r.headBottom - 1, `the playhead's year is on the title (${Math.round(r.chip)} < ${Math.round(r.headBottom)})`);
+        assert.ok(r.lineBottom <= r.rulerBottom + 1, `the playhead runs over the clips (${Math.round(r.lineBottom)} > ${Math.round(r.rulerBottom)})`);
+        assert.equal(r.scroller, 'clip', 'a scroller nested in the held stage');
+        for (const l of r.lanes) assert.ok(l.nameBottom <= l.trackTop + 1 && l.trackBottom <= viewport.height + 1,
+          `name ends ${Math.round(l.nameBottom)}, track ${Math.round(l.trackTop)}–${Math.round(l.trackBottom)}`);
+      } finally { await page.close(); }
+    });
   }
 
-  /* A trackpad user who sees the timeline or a pan move sideways swipes
-     sideways — which on a Mac is "back a page". Over those screens a
-     sideways wheel scrolls the page instead (forward = down), and the
-     browser's swipe never sees it. Anywhere else, and over the carousel
-     (which takes sideways wheels itself), the page leaves it alone. */
-  test('desktop: a sideways swipe over the timeline or a pan scrolls the page; elsewhere it does not', async () => {
-    const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop });
+  test('the two holds are the same short one: 0.35 of a screen', async () => {
+    const page = await open(SIZES[0]);
     try {
-      await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
-      const vh = VIEWPORTS.desktop.height;
-      const swipe = async (at, dx) => {
-        await go(page, at);
+      const h = await page.evaluate(() => {
+        const px = (el, name) => parseFloat(getComputedStyle(el).getPropertyValue(name));
+        return [px(document.querySelector('.tv-pin'), '--tv-hold'), px(document.querySelector('.edit-pin'), '--end-hold')];
+      });
+      assert.deepEqual(h, [35, 35]);
+    } finally { await page.close(); }
+  });
+
+  /* A trackpad user who sees the timeline move sideways swipes sideways —
+     which on a Mac is "back a page". */
+  for (const viewport of SIZES) {
+    test(`${viewport.width}×${viewport.height}: a jump to Career lands on the held timeline, whole`, async () => {
+      const page = await open(viewport, '#career');
+      try {
+        const r = await page.evaluate(() => ({
+          stage: document.querySelector('.edit-stage').getBoundingClientRect().top,
+          last: [...document.querySelectorAll('.edit-track')].pop().getBoundingClientRect().bottom,
+        }));
+        assert.ok(Math.abs(r.stage) <= 2 && r.last <= viewport.height + 1,
+          `stage at ${Math.round(r.stage)}, last lane ends at ${Math.round(r.last)} of ${viewport.height}`);
+      } finally { await page.close(); }
+    });
+  }
+
+  test('the timeline takes 150% of a screen to cross, and its pause', async () => {
+    const page = await open(SIZES[0]);
+    try {
+      assert.equal(await page.$eval('.edit-pin', (el) => el.offsetHeight / innerHeight), 2.85);
+    } finally { await page.close(); }
+  });
+
+  test('too short a window does not hold the timeline', async () => {
+    const page = await open({ width: 1440, height: 500 });
+    try {
+      assert.equal(await page.$eval('.edit-stage', (el) => getComputedStyle(el).position), 'static');
+    } finally { await page.close(); }
+  });
+
+  for (const height of [760, 820, 860, 900, 960]) {
+    test(`1440×${height}: no work or study clip cuts its own lines`, async () => {
+      const page = await open({ width: 1440, height });
+      try {
+        const cut = await page.$$eval('.edit-lane:is([data-lane="work"], [data-lane="study"]) .edit-clip-body', (els) => els
+          .filter((el) => el.closest('.edit-clip').offsetWidth >= 120 && el.scrollHeight > el.clientHeight + 1)
+          .map((el) => `${el.textContent.trim().slice(0, 30)} +${el.scrollHeight - el.clientHeight}`));
+        assert.deepEqual(cut, []);
+      } finally { await page.close(); }
+    });
+  }
+
+  test('a window narrowed past the pin keeps its back-to-top button', async () => {
+    const page = await open(SIZES[0]);
+    try {
+      await page.setViewportSize({ width: 1000, height: 500 });
+      await page.waitForTimeout(500);
+      await page.$eval('.edit-pin', (el) => scrollTo({ top: el.getBoundingClientRect().top + scrollY + 10, behavior: 'instant' }));
+      await page.waitForTimeout(500);
+      assert.equal(await page.$eval('.back-to-top', (el) => getComputedStyle(el).visibility), 'visible');
+    } finally { await page.close(); }
+  });
+
+  test('the back-to-top button is off the held timeline, and back after it', async () => {
+    const page = await open(SIZES[0]);
+    try {
+      const at = async (y) => {
+        await page.evaluate((to) => scrollTo({ top: to, behavior: 'instant' }), y);
+        await page.waitForTimeout(500);
+        return page.$eval('.back-to-top', (el) => getComputedStyle(el).visibility);
+      };
+      const pin = await page.$eval('.edit-pin', (el) => ({ top: el.getBoundingClientRect().top + scrollY, h: el.offsetHeight }));
+      assert.equal(await at(pin.top + 450), 'hidden');
+      assert.equal(await at(pin.top + pin.h + 200), 'visible');
+    } finally { await page.close(); }
+  });
+
+  test('a sideways swipe over the timeline scrolls the page; over the hero it does not', async () => {
+    const page = await open(SIZES[0]);
+    try {
+      const swipe = async (at) => {
+        await page.evaluate((y) => scrollTo({ top: y, behavior: 'instant' }), at);
+        await page.waitForTimeout(300);
         await page.mouse.move(720, 450);
         const y0 = await page.evaluate(() => scrollY);
-        await page.mouse.wheel(dx, 0);
+        await page.mouse.wheel(240, 0);
         await page.waitForTimeout(300);
         return (await page.evaluate(() => scrollY)) - y0;
       };
-      const editTop = await pinTop(page, '.edit-pin');
-      assert.ok(await swipe(editTop + vh * 0.5, 240) >= 200, 'a swipe left over the timeline did not move it forward');
-      assert.ok(await swipe(editTop + vh * 0.5, -240) <= -200, 'a swipe right over the timeline did not move it back');
-      const contactTop = await pinTop(page, '#contact .pan-pin');
-      assert.ok(await swipe(contactTop + vh * 0.3, 240) >= 200, 'a swipe over the places → contact pan did nothing');
-
-      assert.equal(await swipe(0, 240), 0, 'a sideways swipe over the hero scrolled the page');
-      const pos = () => page.$eval('#projects-carousel', (el) => el.querySelector('.cyl-caption')?.textContent);
-      const workTop = await pinTop(page, '#projects .pan-pin');
-      await go(page, workTop + vh * 1.2);
-      const before = await pos();
-      assert.equal(await swipe(workTop + vh * 1.2, 240), 0, 'a swipe over the carousel scrolled the page');
-      await page.waitForTimeout(1200);
-      assert.notEqual(await pos(), before, 'a swipe over the carousel no longer moves the carousel');
-    } finally { await page.close(); }
-  });
-
-  test('reduced motion: a sideways swipe is left to the browser', async () => {
-    const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop, reducedMotion: 'reduce' });
-    try {
-      await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
-      const top = await pinTop(page, '.edit-pin');
-      await go(page, top);
-      await page.mouse.move(720, 450);
-      const y0 = await page.evaluate(() => scrollY);
-      await page.mouse.wheel(240, 0);
-      await page.waitForTimeout(300);
-      assert.equal(await page.evaluate(() => scrollY), y0);
-    } finally { await page.close(); }
-  });
-
-  test('reduced motion: no pan, everything in the normal flow', async () => {
-    const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop, reducedMotion: 'reduce' });
-    try {
-      await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
-      for (const p of PAIRS) {
-        assert.equal(await page.$eval(p.stage, (el) => getComputedStyle(el).position), 'static', `${p.stage} still sticky`);
-        assert.equal(await page.$eval(p.pin, (el) => getComputedStyle(el).marginTop), '0px', `${p.pin} still pulled up`);
-      }
-    } finally { await page.close(); }
-  });
-
-  test('keyboard: focusing the carousel or a contact card cancels the pan, so focus is never off screen', async () => {
-    const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop });
-    try {
-      await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
-      /* html scrolls smoothly to focus, for as long as the distance takes. */
-      const still = async () => {
-        for (let last = -1, y; (y = await page.evaluate(() => scrollY)) !== last; last = y) await page.waitForTimeout(400);
-      };
-      for (const q of ['#projects-carousel .cyl-open', '#contact .contact-copy', '#career .title-card .inline-link']) {
-        await page.focus(q);
-        await still();
-        await page.keyboard.press('Shift+Tab');
-        await still();
-        await page.keyboard.press('Tab');
-        await still();
-        const r = await page.$eval(q, (el) => { const b = el.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, bt: b.bottom }; });
-        assert.ok(r.l >= 0 && r.r <= 1440 && r.t >= 0 && r.bt <= 900, `${q} focused off screen at ${Math.round(r.l)},${Math.round(r.t)}`);
-      }
+      const top = await page.$eval('.edit-pin', (el) => el.getBoundingClientRect().top + scrollY);
+      assert.ok(await swipe(top + 450) >= 200);
+      assert.equal(await swipe(0), 0);
     } finally { await page.close(); }
   });
 });
@@ -1453,42 +1245,6 @@ describe('travel chart', () => {
   });
 });
 
-/* Title cards (#191 review): as large as the window allows, and "story"
-   readable — Archivo's r–y pair pulls the y under the r's arm at this size. */
-describe('title cards: size and the r–y pair', () => {
-  for (const viewport of [VIEWPORTS.desktop, { width: 1920, height: 1080 }]) {
-    test(`${viewport.width}: "The story so far" spans the room to the right gutter, and its r and y do not touch`, async () => {
-      const page = await newPage(browser, server, { viewport, reducedMotion: 'reduce' });
-      try {
-        await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
-        const r = await page.$eval('#career .title-card .section-title', (h) => {
-          const range = document.createRange();
-          range.selectNodeContents(h);
-          const text = range.getBoundingClientRect();
-          const fs = parseFloat(getComputedStyle(h).fontSize);
-          /* Character boxes of "r" and "y" in "story", wherever they sit. */
-          const walker = document.createTreeWalker(h, NodeFilter.SHOW_TEXT);
-          const chars = [];
-          for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-            for (let i = 0; i < n.length; i++) {
-              const cr = document.createRange(); cr.setStart(n, i); cr.setEnd(n, i + 1);
-              chars.push([n.data[i], cr.getBoundingClientRect()]);
-            }
-          }
-          const s = chars.map(([c]) => c).join('');
-          const at = s.indexOf('story') + 3;
-          return { left: text.left, right: text.right, fs, gap: chars[at + 1][1].left - chars[at][1].right };
-        });
-        const gutter = viewport.width >= 1440 ? 48 : 0;
-        const room = viewport.width - r.left - gutter;
-        assert.ok(r.right <= viewport.width - gutter + 1, `the title runs past the gutter (${Math.round(r.right)})`);
-        assert.ok(r.right - r.left >= 0.9 * room, `the title fills ${Math.round((r.right - r.left) / room * 100)}% of the room`);
-        assert.ok(r.gap >= 0.05 * r.fs, `r and y are ${r.gap.toFixed(1)}px apart at ${Math.round(r.fs)}px`);
-      } finally { await page.close(); }
-    });
-  }
-});
-
 /* The 2D globe (reduced motion, or no WebGL): it drew a shaded ball with a
    grid and pins and no land at all, and kept spinning under
    prefers-reduced-motion — the one visitor who asked it not to. */
@@ -1533,17 +1289,16 @@ describe('papers lane tooltip', () => {
     const el = document.querySelectorAll('#career .edit-paper')[idx];
     const r = el.getBoundingClientRect();
     const cs = getComputedStyle(el, '::after');
-    const w = parseFloat(cs.width) + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + 2;
+    const w = parseFloat(cs.width) + (cs.boxSizing === 'border-box' ? 0 : parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + 2);
     let left = r.left + parseFloat(cs.left);
     if (cs.left === 'auto') left = r.right - parseFloat(cs.right) - w;
     const t = cs.translate.split(' ')[0];
     if (t.endsWith('%')) left += (parseFloat(t) / 100) * w;
     else if (t !== 'none') left += parseFloat(t);
-    const names = document.querySelector('#career .edit-lane[data-lane="papers"] .edit-lane-name').getBoundingClientRect();
-    return { left, right: left + w, namesRight: names.right, vw: innerWidth, content: cs.content };
+    return { left, right: left + w, vw: innerWidth, content: cs.content };
   }, i);
 
-  test('desktop scrub: a tooltip never opens under the lane names or off the window', async () => {
+  test('desktop scrub: a tooltip never opens off the window', async () => {
     const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop });
     try {
       await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
@@ -1551,10 +1306,9 @@ describe('papers lane tooltip', () => {
       for (const f of [0.6, 1.4]) {
         await page.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), top + VIEWPORTS.desktop.height * f);
         await page.waitForTimeout(900);
-        /* The paper just right of the names, and the one nearest the right edge. */
+        /* The leftmost paper on screen, and the one nearest the right edge. */
         const picks = await page.$$eval('#career .edit-paper', (els) => {
-          const names = document.querySelector('#career .edit-lane[data-lane="papers"] .edit-lane-name').getBoundingClientRect().right;
-          const vis = els.map((e, i) => ({ i, r: e.getBoundingClientRect() })).filter(({ r }) => r.left >= names + 2 && r.right <= innerWidth - 2);
+          const vis = els.map((e, i) => ({ i, r: e.getBoundingClientRect() })).filter(({ r }) => r.left >= 2 && r.right <= innerWidth - 2);
           return vis.length ? [vis[0].i, vis[vis.length - 1].i] : [];
         });
         assert.ok(picks.length, `no paper on screen at ${f}`);
@@ -1566,7 +1320,7 @@ describe('papers lane tooltip', () => {
           await page.waitForTimeout(150);
           const t = await tipBox(page, i);
           assert.notEqual(t.content, 'none', 'no tooltip on hover');
-          assert.ok(t.left >= t.namesRight - 1, `paper ${i}'s tooltip opens under the lane names (${Math.round(t.left)} < ${Math.round(t.namesRight)})`);
+          assert.ok(t.left >= -1, `paper ${i}'s tooltip runs off the left (${Math.round(t.left)})`);
           assert.ok(t.right <= t.vw + 1, `paper ${i}'s tooltip runs off the window (${Math.round(t.right)} > ${t.vw})`);
         }
       }
@@ -1838,7 +1592,7 @@ describe('The intro plays once a visit', () => {
       await page.goto(server.base + '/index.html', { waitUntil: 'load' });
       await page.waitForSelector('#hero.is-resolved', { timeout: 9000 });
       for (const sel of ['.nav-logo', '#back-to-top']) {
-        await page.evaluate(() => document.getElementById('career').scrollIntoView({ behavior: 'instant' }));
+        await page.evaluate(() => document.getElementById('projects').scrollIntoView({ behavior: 'instant' }));
         await page.waitForTimeout(400);
         await page.click(sel);
         await page.waitForFunction(() => { const y = scrollY; const same = y === window.__y; window.__y = y; return same && y < innerHeight * 3; }, null, { polling: 400, timeout: 9000 });
@@ -2265,25 +2019,12 @@ describe('scroll economy (A5)', () => {
     } finally { await page.close(); }
   });
 
-  test('the timeline runs straight into the "Selected work" card (no grey band, no dead stretch)', async () => {
-    const page = await newPage(browser, server, { viewport: vp });
-    try {
-      await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
-      const gap = await page.evaluate(() => {
-        const a = document.querySelector('#career .edit-pin').getBoundingClientRect().bottom;
-        const b = document.querySelector('#projects .slide-pin--title').getBoundingClientRect().top;
-        return b - a;
-      });
-      assert.ok(Math.abs(gap) <= 1, `${Math.round(gap)}px between the end of the timeline and the Selected work card`);
-    } finally { await page.close(); }
-  });
-
-  test('safety net: the whole homepage is at most 12.75 screens at 1440×900', async () => {
+  test('safety net: the whole homepage is at most 11 screens at 1440×900', async () => {
     const page = await newPage(browser, server, { viewport: vp });
     try {
       await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
       const screens = await page.evaluate(() => document.documentElement.scrollHeight / innerHeight);
-      assert.ok(screens <= 12.75, `the homepage is ${screens.toFixed(1)} screens tall`);
+      assert.ok(screens <= 11, `the homepage is ${screens.toFixed(1)} screens tall`);
     } finally { await page.close(); }
   });
 });
@@ -2341,41 +2082,14 @@ describe('end of transmission (D4)', () => {
     } finally { await page.close(); }
   });
 
-  test('Contact is whole and untouched while it holds, and the footer is reachable', async () => {
+  test('the footer is reachable', async () => {
     const page = await newPage(browser, server, { viewport: vp });
     try {
       await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
-      const pinTop = await page.$eval('#contact .pan-pin', (el) => el.getBoundingClientRect().top + scrollY);
-      const R = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('main')).getPropertyValue('--pan-run')) / 100 * innerHeight);
-      await go(page, pinTop + R + 0.25 * vp.height);
-      await page.waitForTimeout(900);
-      const r = await page.evaluate(() => ({
-        sign: document.querySelector('.signoff').getBoundingClientRect().top,
-        cards: [...document.querySelectorAll('#contact .contact-card')].every((c) => { const b = c.getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight; }),
-        vh: innerHeight }));
-      assert.ok(r.sign >= r.vh - 1, `the sign-off is already on screen (${Math.round(r.sign)}) while Contact holds`);
-      assert.ok(r.cards, 'a contact card is cut off');
       await go(page, 1e6);
       const f = await page.$eval('.site-footer', (el) => { const b = el.getBoundingClientRect(); return b.top < innerHeight && b.bottom > 0; });
       assert.ok(f, 'the footer cannot be reached');
     } finally { await page.close(); }
-  });
-
-  /* A laptop with its browser's bars leaves 600-700px. */
-  test('Contact is whole on a short laptop screen too, clear of the navbar', async () => {
-    for (const vp of [{ width: 1366, height: 700 }, { width: 1366, height: 650 }, { width: 1280, height: 600 }, { width: 1100, height: 620 }]) {
-      const page = await newPage(browser, server, { viewport: vp });
-      try {
-        await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
-        await go(page, await page.$eval('#contact .pan-pin', (el) => el.getBoundingClientRect().top + scrollY + innerHeight * 0.75));
-        await page.waitForTimeout(900); // the reveal
-        const r = await page.evaluate(() => ({
-          top: document.querySelector('#contact .section-tag').getBoundingClientRect().top - document.querySelector('#navbar').getBoundingClientRect().bottom,
-          below: innerHeight - Math.max(...[...document.querySelectorAll('#contact .contact-card')].map((c) => c.getBoundingClientRect().bottom)),
-        }));
-        assert.ok(r.top >= 8 && r.below >= 12, `${vp.width}×${vp.height}: ${Math.round(r.top)}px above, ${Math.round(r.below)}px below`);
-      } finally { await page.close(); }
-    }
   });
 
   /* Review: a tall empty band sat between Contact and the sign-off (213px at
