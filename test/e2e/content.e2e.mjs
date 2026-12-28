@@ -857,7 +857,7 @@ describe('now: the intro reads differently from the update', () => {
 describe('type roles: chrome is never set in the prose face', () => {
   const CHROME = [
     'nav', '.site-footer', '.skip-link', '#cmd-overlay', 'button', 'select', 'label', '.btn',
-    '.cv-back-link', '.section-tag', '.hero-location', '.stat-item', '.contact-card',
+    '.cv-back-link', '.hero-location', '.stat-item', '.contact-card',
     '.wm-legend-item', '.gl-item', '.post-meta', '.unesco-name', '.post h2', '.post h3',
   ].join(', ');
   /* 'Archivo Display' is not a fourth face: it is the Archivo file under a
@@ -975,6 +975,8 @@ describe('home: plain vertical scroll', () => {
           title: document.querySelector('#career h2').getBoundingClientRect().top,
           headBottom: document.querySelector('.edit-head').getBoundingClientRect().bottom,
           chip: document.querySelector('.edit-playhead-year').getBoundingClientRect().top,
+          lineBottom: document.querySelector('.edit-playhead').getBoundingClientRect().bottom,
+          rulerBottom: document.querySelector('.edit-ruler').getBoundingClientRect().bottom,
           scroller: getComputedStyle(document.querySelector('.edit-scroll')).overflowY,
           lanes: [...document.querySelectorAll('.edit-lane')].map((l) => ({
             nameBottom: l.querySelector('.edit-lane-name').getBoundingClientRect().bottom,
@@ -984,6 +986,7 @@ describe('home: plain vertical scroll', () => {
         }));
         assert.ok(r.title >= 68 && r.title < viewport.height / 3, `the title is at ${Math.round(r.title)}`);
         assert.ok(r.chip >= r.headBottom - 1, `the playhead's year is on the title (${Math.round(r.chip)} < ${Math.round(r.headBottom)})`);
+        assert.ok(r.lineBottom <= r.rulerBottom + 1, `the playhead runs over the clips (${Math.round(r.lineBottom)} > ${Math.round(r.rulerBottom)})`);
         assert.equal(r.scroller, 'clip', 'a scroller nested in the held stage');
         for (const l of r.lanes) assert.ok(l.nameBottom <= l.trackTop + 1 && l.trackBottom <= viewport.height + 1,
           `name ends ${Math.round(l.nameBottom)}, track ${Math.round(l.trackTop)}–${Math.round(l.trackBottom)}`);

@@ -23,6 +23,7 @@ material or be plain.
   tried and removed.
 - **Page text is English**, sentence case. The two dataviz pieces are in other languages and say so.
 - One palette, one dark theme, no picker.
+- One title per section, with no eyebrow label over it.
 
 ## Commands
 
@@ -132,8 +133,8 @@ inside the viewport. The navbar holds eight links and turns into a burger at 102
 
 TV → hero → About → timeline → "Selected work" + carousel → Places → Contact → sign-off. It
 scrolls straight down. Only the TV and the timeline are held, each with the same short pause
-(`--tv-hold`, `--end-hold`: 35), and only the timeline moves sideways. One title per section, no
-eyebrow, on the same screen as what it titles; one progress bar.
+(`--tv-hold`, `--end-hold`: 35), and only the timeline moves sideways. Each title is on the same
+screen as what it titles; one progress bar.
 
 - **Hero.** The `<h1>` is painted first and the canvas replaces it at the same size and baseline. The
   size is `100cqw / K`, K being the line's advance in em: another face, weight or stretch changes K,

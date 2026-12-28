@@ -363,3 +363,11 @@ test('html: the ⌘K hints for homepage sections are the sections\' titles', () 
     assert.equal(norm(hint), norm(title), `⌘K hint for #${id}`);
   }
 });
+
+/* One title per section: no eyebrow over it saying the same thing again. */
+test('no page doubles a title with an eyebrow', () => {
+  const tagged = fs.readdirSync(ROOT, { recursive: true })
+    .filter((f) => f.endsWith('.html') && !/^(node_modules|dist|drafts)\//.test(f))
+    .filter((f) => fs.readFileSync(path.join(ROOT, f), 'utf8').includes('class="section-tag"'));
+  assert.deepEqual(tagged, []);
+});

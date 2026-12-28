@@ -1200,26 +1200,6 @@ body::before,
   margin-bottom: clamp(2.25rem, 4vw, 3.25rem);
 }
 
-.section-tag {
-  /* A track label, not a tracked-out eyebrow: a colour chip and a word in
-     sentence case, the way an editing timeline names its lanes. */
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-family: var(--font-ui);
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: var(--text-muted);
-  margin-bottom: 0.5rem;
-
-  &::before {
-    content: '';
-    width: 0.7rem;
-    height: 0.7rem;
-    background: var(--accent);
-  }
-}
-
 .section-title {
   font-family: var(--font-display);
   font-size: clamp(2.75rem, 7.5vw, 7rem);
@@ -4483,8 +4463,8 @@ a.edit-clip-body:focus-visible {
 
 /* Despite the .globe-* prefix this is not a caption — both places that use it
    (the homepage Places teaser and the travel page's UNESCO section) put it
-   under a .section-tag eyebrow and a .globe-title, which is the same
-   eyebrow/title/intro structure as .section-header. So it is a section intro
+   under a .globe-title, which is the same
+   title/intro structure as .section-header. So it is a section intro
    and takes the body size like the rest; see the note on .section-subtitle.
    .globe-title is smaller than .section-title, which is what actually
    distinguishes these sections — the intro prose underneath doesn't need to
