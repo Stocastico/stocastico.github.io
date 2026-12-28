@@ -132,8 +132,8 @@ inside the viewport. The navbar holds eight links and turns into a burger at 102
 ## The homepage
 
 TV → hero → About → timeline → "Selected work" + carousel → Places → Contact → sign-off. It
-scrolls straight down. Only the TV and the timeline are held, each with the same short pause
-(`--tv-hold`, `--end-hold`: 35), and only the timeline moves sideways. Each title is on the same
+scrolls straight down. Only the TV and the timeline are held, with a short pause after each
+(`--tv-hold`: 20, a flick of the wheel; `--end-hold`: 35), and only the timeline moves sideways. Each title is on the same
 screen as what it titles; one progress bar.
 
 - **Hero.** The `<h1>` is painted first and the canvas replaces it at the same size and baseline. The
@@ -147,7 +147,8 @@ screen as what it titles; one progress bar.
 - **Timeline** (`scripts/lib/career-edit.mjs`). "Now" is the end of the last year in the data, not
   today, so the HTML does not go stale. `--edit-rows` is generated. Work projects only; one with no
   page goes in `timeline_projects:` in the CV. `places:` is where he lived, not where the employer
-  was. A long name takes a `short:`. A lane's name is a row above its track, so nothing passes under it. Pinned, `.edit-scroll`
+  was. A long name takes a `short:`. From 1100px the lane names are a first column, which scrolls away with the edit; narrower, each
+  is a row above its track. Nothing passes over or under a name. Pinned, `.edit-scroll`
   is `overflow: clip`: a scroller nested in a held stage bobbed in Safari. Under 1100px it is
   swiped, starts at the present (the scroller is `rtl`) and is wide enough that every clip shows
   its name.
