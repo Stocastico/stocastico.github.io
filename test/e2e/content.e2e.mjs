@@ -154,7 +154,20 @@ describe('content: the sections that carry the substance are populated', () => {
   test('homepage renders the project carousel, publications and the world map', async () => {
     const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop });
     try {
+      // Exercise the deferred import on a slow connection as well as a fast one.
+      let delayedCarousel = false;
+      await page.route('**/assets/cylinder-carousel-*.js', async (route) => {
+        delayedCarousel = true;
+        await new Promise((resolve) => setTimeout(resolve, 1200));
+        await route.continue();
+      });
       await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
+      // Approach the lazy section and wait for its enhancement, not for an
+      // arbitrary delay after a fast programmatic scroll through the page.
+      await page.evaluate(() => document.getElementById('projects-carousel')
+        .scrollIntoView({ behavior: 'instant', block: 'center' }));
+      await page.waitForSelector('#projects-carousel.cyl canvas', { timeout: 10_000 });
+      assert.ok(delayedCarousel, 'the slow carousel import was not exercised');
       await scrollThrough(page);
       const counts = await page.evaluate(() => ({
         carousels: document.querySelectorAll('#projects-carousel.cyl canvas').length,
