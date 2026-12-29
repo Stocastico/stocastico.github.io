@@ -48,6 +48,14 @@ async function open(viewport, opts = {}) {
     const d = x.getImageData(Math.floor(cv.width / 2), Math.floor(cv.height / 2), 1, 1).data;
     return d[3] > 200;
   }, HOST, { timeout: 8000 });
+  /* It is laid out twice: once with an empty caption, once more to fit it. */
+  await page.evaluate(async (h) => {
+    const cv = document.querySelector(`${h} canvas`);
+    for (let still = 0, last = 0; still < 10; last = cv.height) {
+      await new Promise((r) => requestAnimationFrame(r));
+      still = cv.height === last ? still + 1 : 0;
+    }
+  }, HOST);
   return { page, errors };
 }
 
