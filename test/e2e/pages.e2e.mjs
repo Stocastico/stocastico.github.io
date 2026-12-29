@@ -270,7 +270,44 @@ describe('assets: nothing 404s', () => {
    Measured against naturalWidth/naturalHeight rather than the attributes, so
    a wrong attribute pair is caught by the same assertion.
    ───────────────────────────────────────────────────────────────────────────── */
+/* Only the geometry checks need every image's intrinsic size. A vertical
+   scroll does not load off-screen horizontal carousel cards, and enhancement
+   may remove their nodes while an event-based wait is pending. Ask the
+   browser to load them for this test alone, then poll the current DOM with a
+   deadline. The production lazy-loading behaviour is tested separately. */
+async function loadImagesForGeometry(page) {
+  await page.evaluate(() => {
+    for (const img of document.images) {
+      if (!img.complete) img.loading = 'eager';
+    }
+  });
+  try {
+    await page.waitForFunction(() => [...document.images].every((img) => img.complete),
+      null, { timeout: 15_000 });
+  } catch (error) {
+    const pending = await page.evaluate(() => [...document.images]
+      .filter((img) => !img.complete).map((img) => img.getAttribute('src')));
+    throw new Error(`${page.url()}: images did not finish loading: ${pending.join(', ')}`, { cause: error });
+  }
+}
+
 describe('layout: images are not stretched', () => {
+  test('the geometry check also loads a lazy image far outside the viewport', async () => {
+    const page = await newPage(browser, server);
+    try {
+      await page.route('**/lazy-image-fixture.html', (route) => route.fulfill({
+        contentType: 'text/html',
+        body: '<!doctype html><img id="lazy-probe" loading="lazy" ' +
+          'style="position:absolute;top:20000px;left:20000px;width:640px;height:360px" ' +
+          'src="/img/thumbs/gaussian-nerf.webp">',
+      }));
+      await page.goto(server.base + '/lazy-image-fixture.html', { waitUntil: 'load' });
+      assert.equal(await page.$eval('#lazy-probe', (img) => img.complete), false);
+      await loadImagesForGeometry(page);
+      assert.ok(await page.$eval('#lazy-probe', (img) => img.complete && img.naturalWidth > 0));
+    } finally { await page.close(); }
+  });
+
   for (const [name, viewport] of Object.entries(VIEWPORTS)) {
     test(`every rendered image keeps its intrinsic ratio at ${name}`, async () => {
       const failures = [];
@@ -279,12 +316,7 @@ describe('layout: images are not stretched', () => {
         try {
           await page.goto(server.base + path, { waitUntil: 'load' });
           await scrollThrough(page);
-          await page.evaluate(() => Promise.all(
-            [...document.images].filter((i) => !i.complete).map((i) => new Promise((r) => {
-              i.addEventListener('load', r, { once: true });
-              i.addEventListener('error', r, { once: true });
-            })),
-          ));
+          await loadImagesForGeometry(page);
           const bad = await page.evaluate(() => [...document.images]
             .filter((img) => img.naturalWidth > 0 && img.getBoundingClientRect().width > 0)
             /* `object-fit` other than `fill` preserves the ratio inside the box

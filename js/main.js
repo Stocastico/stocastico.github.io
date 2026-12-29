@@ -136,6 +136,45 @@ if (typeof document !== 'undefined') {
 
   document.addEventListener('DOMContentLoaded', () => {
 
+  /* What initLifecycleCleanup() destroys. Anything that adds a document or
+     window listener, or an observer, registers here. */
+  const _disposables = [];
+  const _pushTeardown = (fn) => { if (typeof fn === 'function') _disposables.push({ destroy: fn }); };
+
+  /* Build something heavy only when its canvas is about to come into view. */
+  const _lazyOnViewport = (canvas, build, margin = '300px 0px') => {
+    if (!canvas) return;
+    if (typeof IntersectionObserver === 'undefined') { build(); return; }
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        if (e.isIntersecting) {
+          io.disconnect();
+          build();
+          return;
+        }
+      }
+    }, { rootMargin: margin });
+    io.observe(canvas);
+    _pushTeardown(() => io.disconnect());
+  };
+
+  // Initial fragment navigation must settle after the intro and fonts have
+  // changed the layout, not while the browser is still scrolling to it.
+  const initialHash = location.hash;
+  const initialTarget = document.getElementById(initialHash.slice(1));
+  const initialLoads = [];
+  let restoreAnchor = !!document.getElementById('hero') && !!initialTarget &&
+    initialTarget.id !== 'hero' && performance.getEntriesByType('navigation')[0]?.type === 'navigate';
+  const interrupt = () => { restoreAnchor = false; };
+  const gestures = ['pointerdown', 'wheel', 'touchstart', 'keydown'];
+  if (restoreAnchor) {
+    for (const type of gestures) addEventListener(type, interrupt, { passive: true });
+    _pushTeardown(() => {
+      interrupt();
+      for (const type of gestures) removeEventListener(type, interrupt);
+    });
+  }
+
   /* Every section below is server-rendered into the HTML by generate-cards,
      and test/generate-cards.test.mjs holds that markup to the same builders.
      So a section that arrives filled is adopted as it is: re-rendering it
@@ -170,22 +209,30 @@ if (typeof document !== 'undefined') {
       _disposables.push(initMasonry(projGrid));
     });
   }
-  /* The homepage carousel (#projects-carousel, index.html only). Both modules
-     are dynamic, behind the element check, so no other page fetches the
-     canvas code or the project data for it. generate-cards has already put
-     every project in the element as plain cards; the carousel replaces them
-     with itself, built from the same data, so a visitor without JavaScript
-     keeps a working row of links. */
+  /* Keep the scrollable server-rendered cards until the visitor approaches. */
   const projCarousel = document.getElementById('projects-carousel');
-  if (projCarousel) {
-    Promise.all([import('../data/projects.js'), import('./cylinder-carousel.js'), import('./render-cards.js')])
+  const buildCarousel = () => {
+    if (typeof ResizeObserver !== 'function' || typeof IntersectionObserver !== 'function') return;
+    if (!document.createElement('canvas').getContext('2d')) return;
+    return Promise.all([import('../data/projects.js'), import('./cylinder-carousel.js'), import('./render-cards.js')])
       .then(([{ PROJECTS }, { CylinderCarousel }, { carouselItems }]) => {
-        /* The canvas is shorter than the cards it replaces, so a jump to an
-           anchor below it that is still in flight would overshoot. */
-        const carousel = keepAnchor(() => new CylinderCarousel(projCarousel, carouselItems(PROJECTS)));
-        _disposables.push({ destroy: () => carousel.destroy() });
-      });
-  }
+        // Never replace a row the visitor has already begun to use.
+        if (projCarousel.contains(document.activeElement) || Math.abs(projCarousel.scrollLeft) > 1) return;
+        const build = () => {
+          projCarousel.classList.add('cyl-replacing');
+          void projCarousel.offsetWidth; // commit the scroller's final overflow before the swap
+          try { return new CylinderCarousel(projCarousel, carouselItems(PROJECTS)); }
+          finally { projCarousel.classList.remove('cyl-replacing'); }
+        };
+        const target = location.hash && document.getElementById(location.hash.slice(1));
+        const rect = target && target.getBoundingClientRect();
+        // Preserve an active anchor, not a stale hash the reader has left behind.
+        const carousel = rect && rect.top < innerHeight && rect.bottom > 0 ? keepAnchor(build) : build();
+        _disposables.push(carousel);
+      }).catch((err) => console.warn('Project carousel skipped:', err));
+  };
+  if (projCarousel && restoreAnchor && initialTarget.id === 'projects') initialLoads.push(buildCarousel());
+  else _lazyOnViewport(projCarousel, buildCarousel, '600px 0px');
   const cvTimeline = document.getElementById('cv-timeline');
   const cvSkills = document.getElementById('cv-skills');
   if ((cvTimeline && !served(cvTimeline)) || (cvSkills && !served(cvSkills))) {
@@ -197,11 +244,6 @@ if (typeof document !== 'undefined') {
     });
   }
   setFooterYear();
-
-  /* What initLifecycleCleanup() destroys. Anything that adds a document or
-     window listener, or an observer, registers here. */
-  const _disposables = [];
-  const _pushTeardown = (fn) => { if (typeof fn === 'function') _disposables.push({ destroy: fn }); };
 
   /* UI behaviours */
   _pushTeardown(initNavbar());
@@ -237,14 +279,18 @@ if (typeof document !== 'undefined') {
   /* On the TV the name's snow waits for the room to be on screen. */
   if (tvWanted) heroEl.dataset.hold = 'tv';
   if (heroEl && document.getElementById('field-canvas')) {
-    import('./hero-grid.js').then(({ HeroGrid }) => {
+    initialLoads.push(import('./hero-grid.js').then(({ HeroGrid }) => {
       _disposables.push(new HeroGrid(heroEl, () => heroEl.classList.add('is-drawn')));
-    });
+    }));
   }
 
   /* The hero on a 1960s television, zoomed into on scroll (js/tv-intro.js). */
   if (tvWanted) {
-    import('./tv-intro.js').then(({ TvIntro }) => { _disposables.push(new TvIntro(heroEl)); });
+    initialLoads.push(import('./tv-intro.js').then(({ TvIntro }) => { _disposables.push(new TvIntro(heroEl)); }).catch(() => {
+      document.documentElement.classList.add('tv-fallback');
+      heroEl.dataset.tvReady = '1';
+      heroEl.dispatchEvent(new Event('tv:ready'));
+    }));
   }
 
   /* A sideways swipe over the timeline scrolls the page rather
@@ -259,25 +305,20 @@ if (typeof document !== 'undefined') {
   const editPin = document.querySelector('.edit-pin');
   if (editPin && matchMedia('(min-width: 1100px) and (prefers-reduced-motion: no-preference)').matches
       && typeof CSS !== 'undefined' && CSS.supports?.('animation-timeline: view()')) {
-    import('./career-playhead.js').then(({ initCareerPlayhead }) => _pushTeardown(initCareerPlayhead(editPin)));
+    initialLoads.push(import('./career-playhead.js').then(({ initCareerPlayhead }) => _pushTeardown(initCareerPlayhead(editPin))));
   }
 
-  /* Build something heavy only when its canvas is about to come into view. */
-  const _lazyOnViewport = (canvas, build) => {
-    if (!canvas) return;
-    if (typeof IntersectionObserver === 'undefined') { build(); return; }
-    const io = new IntersectionObserver((entries) => {
-      for (const e of entries) {
-        if (e.isIntersecting) {
-          io.disconnect();
-          build();
-          return;
-        }
-      }
-    }, { rootMargin: '300px 0px' });
-    io.observe(canvas);
-    _pushTeardown(() => io.disconnect());
-  };
+  if (restoreAnchor) {
+    const loaded = document.readyState === 'complete' ? Promise.resolve() :
+      new Promise(resolve => addEventListener('load', resolve, { once: true }));
+    Promise.allSettled([...initialLoads, loaded, document.fonts?.ready]).then(() => {
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (restoreAnchor && location.hash === initialHash) keepAnchor(() => {});
+        for (const type of gestures) removeEventListener(type, interrupt);
+        restoreAnchor = false;
+      }));
+    });
+  }
 
   /* The globe, or its 2D version under reduced motion or without WebGL. Its
      module brings Three.js, so it waits until the canvas is near. */

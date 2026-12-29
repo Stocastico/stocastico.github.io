@@ -117,15 +117,21 @@
   translate: -50% 0;
   z-index: 3;
   max-width: none;
-  padding: 0.45rem 1.1rem 0.9rem;
-  border-radius: 10px;
+  padding: 0.4rem 0.85rem 0.65rem;
+  border: 1px solid var(--tv-edge);
+  border-radius: var(--r-sm);
   background: var(--tv-plate);
-  box-shadow: 0 0 0 2px var(--tv-edge), 0 6px 18px rgb(0 0 0 / 0.35);
+  box-shadow: 0 3px 10px rgb(0 0 0 / 0.22);
   color: #14100c;
   font-weight: 600;
   /* Clickable: goes straight to the clean hero (js/tv-intro.js). */
   pointer-events: auto;
   cursor: pointer;
+}
+
+.tv-pin > .scroll-hint:focus-visible {
+  outline: 3px solid var(--tv-plate);
+  outline-offset: 4px;
 }
 
 /* The navbar stays out of the room until the hero is reached (the class is

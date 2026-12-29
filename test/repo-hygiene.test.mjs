@@ -10,9 +10,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 
-const ROOT_SCRIPTS_ALLOWED = new Set(['vite.config.js']);
+const ROOT_SCRIPTS_ALLOWED = new Set(['vite.config.mjs']);
 
-test('repo-hygiene: no tracked script at the repository root but vite.config.js', () => {
+test('repo-hygiene: no tracked script at the repository root but vite.config.mjs', () => {
   const tracked = execFileSync('git', ['ls-files'], { encoding: 'utf8' }).split('\n');
   const stray = tracked.filter((f) => !f.includes('/') && /\.(c|m)?js$/.test(f) && !ROOT_SCRIPTS_ALLOWED.has(f));
   assert.deepEqual(stray, [], `move to scripts/ or tools/, or delete: ${stray.join(', ')}`);

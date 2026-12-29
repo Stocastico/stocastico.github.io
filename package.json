@@ -72,7 +72,7 @@
     "test:project-og": "node --test test/generate-project-og.test.mjs",
     "test:sea-chart": "node --test test/generate-sea-chart.test.mjs",
     "test:e2e": "npm run build && npm run test:e2e:ci",
-    "test:e2e:ci": "node --test --test-concurrency=2 test/e2e/*.e2e.mjs",
+    "test:e2e:ci": "node --test --test-timeout=300000 --test-concurrency=2 test/e2e/*.e2e.mjs",
     "test:e2e:content": "npm run build && node --test test/e2e/content.e2e.mjs",
     "test:e2e:pages": "npm run build && node --test test/e2e/pages.e2e.mjs",
     "test:e2e:interaction": "npm run build && node --test test/e2e/interaction.e2e.mjs",

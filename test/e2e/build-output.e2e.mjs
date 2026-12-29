@@ -58,7 +58,7 @@ describe('build output: the custom domain survives the build', () => {
 });
 
 describe('build output: the pages Vite was asked for are all present', () => {
-  /* vite.config.js lists every page as a rollup input by hand. A page dropped
+  /* vite.config.mjs lists every page as a rollup input by hand. A page dropped
      from that list still exists in the repo, still passes every static test
      that reads the source tree, and simply is not built — a 404 on a URL the
      sitemap advertises. Nothing compared the two lists. */
@@ -76,7 +76,7 @@ describe('build output: the pages Vite was asked for are all present', () => {
     assert.deepEqual(
       missing, [],
       'these pages exist in the repo but were not built — add them to the '
-      + 'rollupOptions.input map in vite.config.js',
+      + 'rollupOptions.input map in vite.config.mjs',
     );
   });
 });

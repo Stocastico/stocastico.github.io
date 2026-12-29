@@ -2,43 +2,22 @@ import { defineConfig } from 'vite';
 import { resolve, dirname } from 'node:path';
 import { readdirSync, mkdirSync, copyFileSync, existsSync, readFileSync } from 'node:fs';
 
-const projectsDir = resolve(__dirname, 'projects');
+const projectsDir = resolve(import.meta.dirname, 'projects');
 const projectPages = Object.fromEntries(
   readdirSync(projectsDir)
     .filter((f) => f.endsWith('.html'))
     .map((f) => [`projects/${f.replace(/\.html$/, '')}`, resolve(projectsDir, f)]),
 );
 
-/* Copy the PDFs the built HTML actually links to into dist/docs/. They are not
-   in the Rollup graph — an <a href> to a PDF is a navigation, not an import —
-   so Vite would otherwise drop them from the deploy entirely.
-
-   Referenced, not "every file in docs/", and that is the same lesson
-   copyReferencedImages() below records for img/: a directory sweep ships
-   whatever happens to be sitting there forever. It bit immediately. The About
-   section used to offer the defence slides twice, at two file sizes, and when
-   that became a link to the dissertation and one to the HQ slides, the 3.8 MB
-   downsampled deck stopped being referenced by anything — but a sweep would
-   have gone on copying it into every deploy, indefinitely, because nothing
-   would ever say it had become dead weight.
-
-   The file stays in docs/ deliberately: it costs nothing in a repository and
-   it is the kind of thing you want back the day someone asks for a lighter
-   download. It just stops being deployed.
-
-   The scan walks the built HTML under dist/ rather than the sources, so it
-   sees what shipped, and it accepts both `docs/x.pdf` (the pages' relative
-   links) and
-   `/docs/x.pdf` (the ⌘K palette's root-absolute one). A PDF that is linked but
-   missing from docs/ is a hard error rather than a silent 404 in the deploy. */
+/* Copy only PDFs referenced by built pages or the command palette. Missing referenced files fail the build. */
 function copyDocsPdfs() {
   return {
     name: 'copy-docs-pdfs',
     apply: 'build',
     closeBundle() {
-      const srcDir = resolve(__dirname, 'docs');
-      const outDir = resolve(__dirname, 'dist', 'docs');
-      const distRoot = resolve(__dirname, 'dist');
+      const srcDir = resolve(import.meta.dirname, 'docs');
+      const outDir = resolve(import.meta.dirname, 'dist', 'docs');
+      const distRoot = resolve(import.meta.dirname, 'dist');
       if (!existsSync(srcDir)) return;
 
       const htmlFiles = [];
@@ -86,22 +65,7 @@ function copyDocsPdfs() {
   };
 }
 
-/* Copy the data JSON that is fetched at *runtime* into dist/data/ — globe.js
-   fetches world-110m.json via fetch(), so it is not in the Rollup module graph
-   and Vite won't include it.
-
-   land-50m.json is deliberately absent: it is the build-time source of the
-   travel page's nautical chart (scripts/generate-sea-chart.mjs), which ships
-   as inline SVG. The 2D Europe map that used to fetch a reduced copy of it
-   (europe-land.json) is gone.
-
-   An explicit allowlist, not `*.json`. Copying the whole directory published
-   356 KB that nothing ever requests: cnn-model.json (237 KB of float32
-   training weights — the browser gets the int8 data/lenet-weights.js instead),
-   countries-110m.json (108 KB, consumed by generate-world-map at build time
-   and emitted as inline SVG), cnn-samples.json (Rollup already bundles it, so
-   the copy was a second unreferenced one) and the {"type":"module"} stub.
-   Adding a runtime fetch means adding its file here. */
+/* Runtime fetches are outside Vite’s static import graph. Keep this allowlist explicit. */
 const RUNTIME_DATA_JSON = ['world-110m.json'];
 
 function copyDataJson() {
@@ -109,8 +73,8 @@ function copyDataJson() {
     name: 'copy-data-json',
     apply: 'build',
     closeBundle() {
-      const srcDir = resolve(__dirname, 'data');
-      const outDir = resolve(__dirname, 'dist', 'data');
+      const srcDir = resolve(import.meta.dirname, 'data');
+      const outDir = resolve(import.meta.dirname, 'dist', 'data');
       mkdirSync(outDir, { recursive: true });
       for (const f of RUNTIME_DATA_JSON) {
         copyFileSync(resolve(srcDir, f), resolve(outDir, f));
@@ -119,38 +83,15 @@ function copyDataJson() {
   };
 }
 
-/* Copy into dist/img/ exactly the images that are referenced by an absolute
-   URL, and nothing else.
-
-   Why any copy is needed: page <img> and CSS references are hashed into
-   dist/assets/ by Rollup, but og:image / twitter:image use absolute URLs
-   (https://<site>/img/projects/...) that Vite never rewrites, so those files
-   would 404 in production.
-
-   Why it is not `walk everything`, which is what it used to do: Rollup's
-   hashed copy and this verbatim copy then both shipped. Measured by content
-   hash, 28 files were byte-identical duplicates totalling 1,378 KB, on top of
-   546 KB of images nothing referenced at all. That is the same lesson
-   RUNTIME_DATA_JSON above records — an explicit set, not a directory sweep.
-
-   The set is *derived* rather than hardcoded, by scanning the built HTML for
-   absolute /img/ URLs. A hand-written list would be one more thing to update
-   when a project page is added, and the failure mode is a 404 on someone
-   else's link preview — exactly the kind of thing nobody notices.
-
-   img/og/ is added wholesale regardless: generate-theme points og:image at the
-   *active* palette's card, so the other palettes' cards are unreferenced right
-   now but become the referenced one the moment `active:` changes in
-   data/palettes.yaml. Dropping them would turn a palette switch into a broken
-   social card. */
+/* Copy absolute image references (including social cards) left untouched by Vite; keep all theme cards available. */
 function copyReferencedImages() {
   return {
     name: 'copy-referenced-images',
     apply: 'build',
     closeBundle() {
-      const srcRoot = resolve(__dirname, 'img');
-      const outRoot = resolve(__dirname, 'dist', 'img');
-      const distRoot = resolve(__dirname, 'dist');
+      const srcRoot = resolve(import.meta.dirname, 'img');
+      const outRoot = resolve(import.meta.dirname, 'dist', 'img');
+      const distRoot = resolve(import.meta.dirname, 'dist');
       if (!existsSync(srcRoot)) return;
 
       const wanted = new Set();
@@ -213,14 +154,14 @@ export default defineConfig({
     chunkSizeWarningLimit: 700,
     rollupOptions: {
       input: {
-        index: resolve(__dirname, 'index.html'),
-        projects: resolve(__dirname, 'projects.html'),
-        publications: resolve(__dirname, 'publications.html'),
-        travel: resolve(__dirname, 'travel.html'),
-        links: resolve(__dirname, 'links.html'),
-        now: resolve(__dirname, 'now.html'),
-        cv: resolve(__dirname, 'cv.html'),
-        '404': resolve(__dirname, '404.html'),
+        index: resolve(import.meta.dirname, 'index.html'),
+        projects: resolve(import.meta.dirname, 'projects.html'),
+        publications: resolve(import.meta.dirname, 'publications.html'),
+        travel: resolve(import.meta.dirname, 'travel.html'),
+        links: resolve(import.meta.dirname, 'links.html'),
+        now: resolve(import.meta.dirname, 'now.html'),
+        cv: resolve(import.meta.dirname, 'cv.html'),
+        '404': resolve(import.meta.dirname, '404.html'),
         ...projectPages,
       },
     },

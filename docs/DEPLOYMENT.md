@@ -44,7 +44,7 @@ needs no secrets.
 - Every `*.html` page, with JS and CSS hashed into `dist/assets/`.
 - `public/` verbatim: `sitemap.xml`, `robots.txt`, `llms.txt`, `feed.xml`, `CNAME`, the icon set,
   `manifest.webmanifest`.
-- Only the images the built HTML references (`copyReferencedImages()` in `vite.config.js`), plus
+- Only the images the built HTML references (`copyReferencedImages()` in `vite.config.mjs`), plus
   `img/og/`; only the PDFs from `docs/` that a page links to (`copyDocsPdfs()`); only the
   `data/*.json` files something `fetch()`es (`RUNTIME_DATA_JSON`). Source material such as
   `drafts/`, `data/land-50m.json` and `now-archive/` is never deployed.

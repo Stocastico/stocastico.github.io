@@ -28,6 +28,10 @@ after(async () => {
 });
 
 const HOST = '#projects-carousel';
+const approachCarousel = (page) => page.evaluate(() => {
+  const box = document.querySelector('#projects-carousel').getBoundingClientRect();
+  scrollTo({ top: scrollY + box.top - innerHeight - 200, behavior: 'instant' });
+});
 
 /* Open the homepage and wait until the carousel has replaced the cards and the
    first picture is on the canvas. */
@@ -35,6 +39,7 @@ async function open(viewport, opts = {}) {
   const page = await newPage(browser, server, { viewport, ...opts });
   const errors = collectPageErrors(page);
   await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
+  await approachCarousel(page);
   await page.waitForSelector(`${HOST}.cyl canvas`);
   await page.waitForFunction((h) => {
     const cv = document.querySelector(`${h} canvas`);
@@ -135,6 +140,7 @@ describe('carousel: position and how to browse', () => {
       const page = await newPage(browser, server, { viewport: vp, hasTouch: vp === VIEWPORTS.mobile, isMobile: vp === VIEWPORTS.mobile });
       try {
         await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
+        await approachCarousel(page);
         await page.waitForSelector(`${HOST}.cyl canvas`);
         const h = await page.$eval(`${HOST} .cyl-hint`, (el) => {
           const vis = [...el.children].filter((c) => getComputedStyle(c).display !== 'none').map((c) => c.textContent).join(' ');
@@ -379,6 +385,7 @@ describe('carousel: without JavaScript, and on a phone', () => {
           })).observe({ type: 'layout-shift', buffered: true });
         });
         await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
+        await approachCarousel(page);
         await page.waitForSelector(`${HOST}.cyl canvas`);
         await page.waitForTimeout(500);
         const shifts = await page.evaluate(() => window.__cls);

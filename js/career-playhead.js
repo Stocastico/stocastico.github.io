@@ -30,6 +30,20 @@ export function initCareerPlayhead(pin) {
   stage.append(head);
   const clips = [...pin.querySelectorAll('.edit-clip')];
 
+  const jump = document.createElement('button');
+  jump.type = 'button';
+  jump.className = 'edit-jump';
+  jump.textContent = 'Recent years →';
+  jump.setAttribute('aria-label', 'Jump to recent years in the career timeline');
+  pin.querySelector('.edit-head .section-subtitle')?.append(jump);
+  const seek = () => {
+    const hold = parseFloat(getComputedStyle(pin).getPropertyValue('--end-hold')) / 100;
+    if (!Number.isFinite(hold)) return;
+    const r = pin.getBoundingClientRect();
+    scrollTo({ top: scrollY + r.top + r.height - innerHeight * (1 + hold) - 2, behavior: 'instant' });
+  };
+  jump.addEventListener('click', seek);
+
   let raf = 0;
   let visible = true;
   let lastYear = null;
@@ -43,7 +57,7 @@ export function initCareerPlayhead(pin) {
        window narrowed since load), nor when keyboard focus has dropped the
        scrub. */
     const live = r.top <= 1 && r.bottom >= vh - 1 && getComputedStyle(stage).position === 'sticky'
-      && !pin.matches(':has(:focus-visible)');
+      && !pin.matches(':has(:focus-visible:not(.edit-jump))');
     head.classList.toggle('is-live', live);
     /* The back-to-top button would sit on the last lane. */
     document.documentElement.classList.toggle('edit-live', live);
@@ -85,6 +99,8 @@ export function initCareerPlayhead(pin) {
     pin.removeEventListener('focusout', queue);
     cancelAnimationFrame(raf);
     head.remove();
+    jump.removeEventListener('click', seek);
+    jump.remove();
     document.documentElement.classList.remove('edit-live');
     for (const c of marked) c.classList.remove('is-under-head');
   };

@@ -189,6 +189,8 @@ export async function blockExternalRequests(page, origin) {
 /* Open a page that is already cut off from the network. */
 export async function newPage(browser, server, opts = {}) {
   const page = await browser.newPage(opts);
+  // A condition that never becomes true must fail, not consume the CI job.
+  page.setDefaultTimeout(30_000);
   await blockExternalRequests(page, server.base);
   return page;
 }
