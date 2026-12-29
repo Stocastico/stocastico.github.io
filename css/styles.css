@@ -2199,8 +2199,8 @@ body::before,
   }
 }
 
-/* A row of its own above its track, so nothing ever passes under it. Sticky
-   left: on a phone, swiped to 2024, it still says which lane is which. */
+/* Below the desktop, a row of its own above its track, so nothing ever passes
+   under it. Sticky left: swiped to 2024, it still says which lane is which. */
 .edit-lane-name {
   grid-column: 1;
   position: sticky;
@@ -2493,6 +2493,25 @@ a.edit-clip-body:focus-visible {
   color: var(--text-faint);
 }
 
+/* Wide: the lane names are a first column, as track headers. */
+@media (min-width: 1100px) {
+  .edit {
+    --label-w: 7.5rem;
+    grid-template-columns: var(--label-w) minmax(0, 1fr);
+  }
+
+  .edit-ruler,
+  .edit-track {
+    grid-column: 2;
+  }
+
+  .edit-lane-name {
+    position: static;
+    width: auto;
+    padding-top: 0;
+  }
+}
+
 /* Narrower than the desktop, the edit is swiped sideways, so its length costs
    nothing: long enough that a one-year clip has room for its name, on two
    lines. At 900px most clips on a phone were a coloured stub. */
@@ -2526,13 +2545,13 @@ a.edit-clip-body:focus-visible {
 /* ─── Career timeline: pinned and scrubbed (desktop) ────────
    On a wide screen with motion allowed, the timeline stops being a picture
    that fits and becomes one you travel through: .edit-stage sticks to the
-   viewport and the vertical scroll through .edit-pin drives the tracks
+   viewport and the vertical scroll through .edit-pin drives the edit
    sideways, 2000 first, the present last, then a short pause. The edit is
    three windows wide, so a one-year clip has ~150px and its name.
 
    Pure CSS: position: sticky plus a view timeline on the pin, so the
-   compositor does the work. The tracks and the ruler move together; a lane's
-   name stays put on a row of its own, so nothing passes under it.
+   compositor does the work. The whole edit moves as one, the column of lane
+   names first: it scrolls away, and nothing passes over or under it.
 
    Back to the whole-edit layout: below 1100px wide (the edit is swiped inside
    its own box) or 600px tall, under reduced motion, without scroll timelines,
@@ -2553,7 +2572,9 @@ a.edit-clip-body:focus-visible {
       --end-hold: 35;
       height: calc(250vh + var(--end-hold) * 1vh);
       margin-inline: calc(50% - 50vw);
-      view-timeline: --edit-pin block;
+      /* Inset 0, not the html scroll-padding (the navbar): the scrub starts as
+         the stage sticks, with the names still whole. */
+      view-timeline: --edit-pin block 0;
     }
 
     .edit-stage {
@@ -2593,24 +2614,30 @@ a.edit-clip-body:focus-visible {
       container-type: size;
     }
 
-    /* A row's height is what the title, ruler, five lane names, gaps and
-       padding leave, divided by the edit's row count (--edit-rows, written by
-       the generator). */
+    /* The whole grid travels, three windows wide. A row's height is what the
+       ruler and padding leave, divided by the edit's row count (--edit-rows,
+       written by the generator). */
     .edit {
-      --clip-h: calc((100cqh - 2.5rem - 5 * var(--name-h) - 1.25rem - 11 * 4px) / var(--edit-rows, 7));
-      --name-h: clamp(1.4rem, 3.4svh, 2.2rem);
+      --label-w: clamp(10rem, 12vw, 14rem);
+      --clip-h: calc((100cqh - 2.5rem - 1.25rem - var(--edit-rows, 7) * 5px) / var(--edit-rows, 7));
+      width: 300%;
       height: 100%;
       padding: 0.25rem 0 0.5rem;
       align-content: start;
+      animation: edit-scrub linear both;
+      animation-timeline: --edit-pin;
+      /* `contain` is exactly the stretch where the pin covers the viewport,
+         i.e. while the stage is stuck: the scrub starts as it pins and ends
+         as it lets go, less the pause on the present. */
+      animation-range: contain 0% contain calc(100% - var(--end-hold) * 1vh);
     }
 
     /* Bold: lane names in the display face, as large as a track header on
        a full-screen timeline would be. */
     .edit-lane-name {
-      height: var(--name-h);
-      padding: 0 clamp(1.25rem, 3vw, 3rem);
+      padding-left: clamp(1.25rem, 3vw, 3rem);
       font-family: var(--font-display);
-      font-size: clamp(1.1rem, 2.6svh, 1.7rem);
+      font-size: clamp(1.25rem, 1.9vw, 1.9rem);
       font-weight: 800;
       font-stretch: 62%;
       color: var(--text);
@@ -2628,17 +2655,6 @@ a.edit-clip-body:focus-visible {
         font-size: 0.95rem;
         color: var(--text-muted);
       }
-    }
-
-    .edit-ruler,
-    .edit-track {
-      width: 300%;
-      animation: edit-scrub linear both;
-      animation-timeline: --edit-pin;
-      /* `contain` is exactly the stretch where the pin covers the viewport,
-         i.e. while the stage is stuck: the scrub starts as it pins and ends
-         as it lets go, less the pause on the present. */
-      animation-range: contain 0% contain calc(100% - var(--end-hold) * 1vh);
     }
 
     /* A clip is ~100px tall here, so a name may take two lines instead of
@@ -2717,7 +2733,7 @@ a.edit-clip-body:focus-visible {
     }
 
     /* Keyboard focus anywhere in the edit: back to the whole-edit layout. */
-    /* The track is three screens wide here, so the bars are ~5px apart. */
+    /* The edit is three screens wide while pinned; unpinned it is one. */
     .edit-pin:has(:focus-visible) {
       height: auto;
 
@@ -2733,10 +2749,6 @@ a.edit-clip-body:focus-visible {
 
       .edit {
         --clip-h: 2.6rem;
-      }
-
-      .edit-ruler,
-      .edit-track {
         width: auto;
         animation: none;
       }

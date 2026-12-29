@@ -578,7 +578,7 @@ describe('career timeline: pinned horizontal scrub', () => {
   const state = (page) => page.evaluate(() => {
     const vw = document.documentElement.clientWidth;
     const track = document.querySelector('.edit-lane[data-lane="work"] .edit-track').getBoundingClientRect();
-    const win = document.querySelector('.edit').getBoundingClientRect();
+    const win = document.querySelector('.edit-scroll').getBoundingClientRect();
     const clips = [...document.querySelectorAll('.edit-lane[data-lane="work"] .edit-clip')]
       .map((c) => c.getBoundingClientRect());
     const first = clips.sort((a, b) => a.left - b.left)[0];
@@ -607,7 +607,7 @@ describe('career timeline: pinned horizontal scrub', () => {
       /* Bold, not boxed: mid-run the edit is the whole screen — edge to edge,
          and most of the height under the navbar. */
       const fill = await page.evaluate(() => {
-        const r = document.querySelector('.edit').getBoundingClientRect();
+        const r = document.querySelector('.edit-scroll').getBoundingClientRect();
         const nav = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')) || 68;
         return { l: r.left, r: r.right, h: r.height, vw: document.documentElement.clientWidth, avail: innerHeight - nav };
       });
@@ -965,7 +965,7 @@ describe('home: plain vertical scroll', () => {
       }
     });
 
-    test(`${size}: pinned timeline: title on screen, every row whole, names never over a track`, async () => {
+    test(`${size}: pinned timeline: title on screen, a row per lane, the names leave with the scroll`, async () => {
       const page = await open(viewport);
       try {
         const pin = await page.$eval('.edit-pin', (el) => ({ top: el.getBoundingClientRect().top + scrollY, h: el.offsetHeight }));
@@ -978,30 +978,37 @@ describe('home: plain vertical scroll', () => {
           lineBottom: document.querySelector('.edit-playhead').getBoundingClientRect().bottom,
           rulerBottom: document.querySelector('.edit-ruler').getBoundingClientRect().bottom,
           scroller: getComputedStyle(document.querySelector('.edit-scroll')).overflowY,
-          lanes: [...document.querySelectorAll('.edit-lane')].map((l) => ({
-            nameBottom: l.querySelector('.edit-lane-name').getBoundingClientRect().bottom,
-            trackTop: l.querySelector('.edit-track').getBoundingClientRect().top,
-            trackBottom: l.querySelector('.edit-track').getBoundingClientRect().bottom,
-          })),
+          nameRight: Math.max(...[...document.querySelectorAll('.edit-lane-name')].map((n) => n.getBoundingClientRect().right)),
+          trackBottom: [...document.querySelectorAll('.edit-track')].pop().getBoundingClientRect().bottom,
         }));
         assert.ok(r.title >= 68 && r.title < viewport.height / 3, `the title is at ${Math.round(r.title)}`);
         assert.ok(r.chip >= r.headBottom - 1, `the playhead's year is on the title (${Math.round(r.chip)} < ${Math.round(r.headBottom)})`);
         assert.ok(r.lineBottom <= r.rulerBottom + 1, `the playhead runs over the clips (${Math.round(r.lineBottom)} > ${Math.round(r.rulerBottom)})`);
         assert.equal(r.scroller, 'clip', 'a scroller nested in the held stage');
-        for (const l of r.lanes) assert.ok(l.nameBottom <= l.trackTop + 1 && l.trackBottom <= viewport.height + 1,
-          `name ends ${Math.round(l.nameBottom)}, track ${Math.round(l.trackTop)}–${Math.round(l.trackBottom)}`);
+        assert.ok(r.trackBottom <= viewport.height + 1, `the last lane ends at ${Math.round(r.trackBottom)}`);
+        assert.ok(r.nameRight <= 1, `the names are still on screen mid-scroll (${Math.round(r.nameRight)})`);
+
+        await page.evaluate((y) => scrollTo({ top: y, behavior: 'instant' }), pin.top);
+        await page.waitForTimeout(300);
+        const lanes = await page.$$eval('.edit-lane', (els) => els.map((l) => {
+          const n = l.querySelector('.edit-lane-name').getBoundingClientRect();
+          const k = l.querySelector('.edit-track').getBoundingClientRect();
+          return { nameL: n.left, nameR: n.right, nameT: n.top, nameB: n.bottom, trackL: k.left, trackT: k.top, trackB: k.bottom };
+        }));
+        for (const l of lanes) assert.ok(l.nameL >= -3 && l.nameR <= l.trackL + 1 && l.nameT >= l.trackT - 1 && l.nameB <= l.trackB + 1,
+          `at the start a name is not beside its track: ${JSON.stringify(l)}`);
       } finally { await page.close(); }
     });
   }
 
-  test('the two holds are the same short one: 0.35 of a screen', async () => {
+  test('the holds are short: 0.2 of a screen after the TV, 0.35 after the timeline', async () => {
     const page = await open(SIZES[0]);
     try {
       const h = await page.evaluate(() => {
         const px = (el, name) => parseFloat(getComputedStyle(el).getPropertyValue(name));
         return [px(document.querySelector('.tv-pin'), '--tv-hold'), px(document.querySelector('.edit-pin'), '--end-hold')];
       });
-      assert.deepEqual(h, [35, 35]);
+      assert.deepEqual(h, [20, 35]);
     } finally { await page.close(); }
   });
 
@@ -1509,7 +1516,7 @@ describe('TV intro: the set\'s glass is on screen at every shape', () => {
 
 describe('TV intro: the hero holds before About', () => {
   for (const viewport of [VIEWPORTS.desktop, { width: 1366, height: 650 }]) {
-    test(`${viewport.width}×${viewport.height}: clean, whole and alone for 0.3 of a screen`, async () => {
+    test(`${viewport.width}×${viewport.height}: clean and whole for a flick of the wheel, then About comes`, async () => {
       const page = await newPage(browser, server, { viewport });
       try {
         await page.goto(server.base + '/index.html', { waitUntil: 'load' });
@@ -1524,11 +1531,11 @@ describe('TV intro: the hero holds before About', () => {
           }));
         };
         const a = await look(0);
-        const b = await look(0.28);
+        const b = await look(0.11);
         assert.ok(a.about >= 0 && b.about >= -1, `About is already ${Math.round(-b.about)}px in`);
         assert.ok(Math.abs(a.hero - b.hero) <= 1, 'the hero moved');
         assert.equal(b.tv, 0);
-        assert.ok((await look(0.5)).about < 0, 'the hero never lets go');
+        assert.ok((await look(0.2)).about < 0, 'the hero holds too long');
       } finally { await page.close(); }
     });
   }
