@@ -26,7 +26,10 @@ describe('no text is cut off', () => {
         const bad = [];
         for (const p of allPages()) {
           await page.goto(server.base + p, { waitUntil: 'load' });
-          if (p === '/index.html') await page.waitForSelector('.cyl-sum:not(:empty)', { state: 'attached' });
+          if (p === '/index.html') {
+            await page.evaluate(() => document.querySelector('#projects').scrollIntoView({ behavior: 'instant' }));
+            await page.waitForSelector('.cyl-sum:not(:empty)', { state: 'attached' });
+          }
           await page.waitForTimeout(100);
           bad.push(...(await cut(page)).map((b) => `${p} ${b}`));
         }

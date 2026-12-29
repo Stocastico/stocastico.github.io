@@ -174,6 +174,9 @@ export class HeroGrid {
     this._listeners = [];
     this._timers = new Set();
     this._ro = null;
+    this._io = null;
+    this._visible = true;
+    this._burstTimers = new Set();
     if (!this.ctx) return;
 
     this._random = random;
@@ -256,7 +259,29 @@ export class HeroGrid {
        has settled, and redraw if it was not what it is now. */
     for (const ms of RESTYLE_CHECK_MS) this._later(() => this._restyle(fonts), ms);
 
-    if (!prefersReducedMotion() && !this._dn) this._schedule(BURST.firstAfterMs);
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const sync = () => {
+      this._stopBursts();
+      if (this._canBurst()) {
+        this._draw(null);
+        this._schedule(BURST.firstAfterMs);
+      }
+    };
+    if (typeof IntersectionObserver === 'function') {
+      this._io = new IntersectionObserver(([entry]) => {
+        if (this._visible === entry.isIntersecting) return;
+        this._visible = entry.isIntersecting;
+        sync();
+      });
+      this._io.observe(root);
+    }
+    document.addEventListener('visibilitychange', sync);
+    this._listeners.push({ target: document, type: 'visibilitychange', fn: sync });
+    if (motion.addEventListener) {
+      motion.addEventListener('change', sync);
+      this._listeners.push({ target: motion, type: 'change', fn: sync });
+    }
+    if (this._canBurst()) this._schedule(BURST.firstAfterMs);
   }
 
   _typeOf(cs = getComputedStyle(this.root.querySelector('h1') || this.root)) {
@@ -302,24 +327,39 @@ export class HeroGrid {
     }
   }
 
-  /* Wait, then tear — and only when the page is on screen to see it. */
+  _canBurst() {
+    return !!this.ctx && !this._dn && this._visible && !document.hidden && !prefersReducedMotion();
+  }
+
+  _stopBursts() {
+    for (const t of this._burstTimers) {
+      clearTimeout(t);
+      this._timers.delete(t);
+    }
+    this._burstTimers.clear();
+  }
+
+  _burstLater(fn, delay) {
+    const t = this._later(() => {
+      this._burstTimers.delete(t);
+      if (this._canBurst()) fn();
+    }, delay);
+    this._burstTimers.add(t);
+    return t;
+  }
+
+  /* A burst has no timer or drawing work while the hero cannot be seen. */
   _schedule(range) {
-    clearTimeout(this._next);
-    this._next = this._later(() => {
-      if (!this.ctx) return;
-      if (this._dn || (typeof document !== 'undefined' && document.hidden)) this._schedule(BURST.everyMs);
-      else this._burst();
-    }, this._between(range));
+    this._stopBursts();
+    if (this._canBurst()) this._next = this._burstLater(() => this._burst(), this._between(range));
   }
 
   _burst() {
+    if (!this._canBurst()) return;
     for (let k = 0; k < BURST.frames; k++) {
-      this._later(() => {
-        if (this.ctx && !this._dn) this._draw(glitchBands(this._random, this.cols, this.rows, this._colors));
-      }, k * BURST.stepMs);
+      this._burstLater(() => this._draw(glitchBands(this._random, this.cols, this.rows, this._colors)), k * BURST.stepMs);
     }
-    this._later(() => {
-      if (!this.ctx) return;
+    this._burstLater(() => {
       this._draw(null);
       this._schedule(BURST.everyMs);
     }, BURST.frames * BURST.stepMs);
@@ -459,6 +499,8 @@ export class HeroGrid {
     for (const t of this._timers) clearTimeout(t);
     this._timers.clear();
     if (this._ro) { this._ro.disconnect(); this._ro = null; }
+    if (this._io) { this._io.disconnect(); this._io = null; }
+    this._burstTimers.clear();
     for (const { target, type, fn, opts } of this._listeners) {
       try { target.removeEventListener(type, fn, opts); } catch (_) { /* ignore */ }
     }

@@ -1285,7 +1285,7 @@ test('HeroGrid: bursts are scheduled when motion is allowed, never under reduced
 test('HeroGrid: nothing to drag, nothing listening, and destroy() releases everything (bfcache)', () => {
   fieldEnv(({ root, listeners, observers }) => {
     const hg = new HeroGrid(root);
-    assert.deepEqual(listeners.map((l) => l.type), [], `the hero is decoration, yet it listens: ${listeners.map((l) => l.type).join(', ')}`);
+    assert.deepEqual(listeners.map((l) => l.type), ['visibilitychange'], 'only the visibility lifecycle is needed');
     hg.destroy();
     assert.equal(listeners.length, 0, 'destroy() leaves a listener behind');
     assert.ok(observers.every((o) => o.disconnected), 'destroy() disconnects the ResizeObserver');

@@ -70,7 +70,7 @@ export class TvIntro {
   }
 
   _build() {
-    if (this.pin) return;
+    if (this.pin || this.failed) return;
     this._keepPlace(() => this._buildNow());
   }
 
@@ -99,7 +99,16 @@ export class TvIntro {
     glass.innerHTML = `<div class="tv-screen" style="${box}"><div class="tv-scan"></div><div class="tv-vignette"></div><div class="tv-glare"></div></div>`;
     stage.append(art, hero, glass);
     pin.append(stage);
-    if (this.hint) pin.append(this.hint);
+    if (this.hint) {
+      this.hint.remove();
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'scroll-hint';
+      button.setAttribute('aria-label', 'Scroll — skip intro');
+      button.innerHTML = this.hint.innerHTML;
+      pin.append(button);
+      this.hintButton = button;
+    }
     this.placeholder.after(pin);
 
     this.pin = pin;
@@ -108,36 +117,55 @@ export class TvIntro {
     this.panes = [art.querySelector('.tv-screen-ground'), glass.querySelector('.tv-screen')];
     addEventListener('scroll', this._onScroll, { passive: true });
     addEventListener('resize', this._onResize);
-    /* A click on the "Scroll" plate goes straight to the clean hero. A mouse shortcut for a decoration
-       that is aria-hidden; the keyboard scrolls as it always did. */
-    if (this.hint) {
-      this._onHint = () => scrollTo({ top: this._heroTop(), behavior: 'smooth' });
-      this.hint.addEventListener('click', this._onHint);
+    if (this.hintButton) {
+      this._onHint = () => {
+        hero.setAttribute('tabindex', '-1');
+        hero.focus({ preventScroll: true });
+        scrollTo({ top: this._heroTop(), behavior: 'smooth' });
+      };
+      this.hintButton.addEventListener('click', this._onHint);
     }
     this._measure();
     this._paint();
     this._measureSnow();
 
-    /* The room arrives whole: the stage stays dark until the photograph
-       is decoded, then the set fades in and the screen comes on (hero-grid.js
-       starts its snow on `tv:ready`). It used to show the TV floating on the
-       page ground while the room painted in strips behind it. */
+    /* Reveal the room only after a successful decode. Failure or timeout
+       restores the untransformed hero and releases its snow hold. */
     document.documentElement.classList.add('tv-on');
     if (!this.land) stage.classList.add('is-loading');
     const room = art.querySelector('.tv-room');
+    const detailImage = art.querySelector('.tv-detail');
     let done = false;
-    const ready = () => {
+    const fail = () => {
       if (done || this.stage !== stage) return;
       done = true;
+      this.failed = true;
+      document.documentElement.classList.add('tv-fallback');
+      this._unbuild();
+    };
+    const ready = () => {
+      if (done || this.stage !== stage) return;
+      if (!room.naturalWidth) { fail(); return; }
+      done = true;
+      clearTimeout(this._readyT);
       stage.classList.replace('is-loading', 'is-arriving');
       this._arriveT = setTimeout(() => stage.classList.remove('is-arriving'), 700);
-      hero.dataset.tvReady = '1';
-      /* Only the zoom needs it, so it does not hold the room back. */
-      art.querySelector('.tv-detail').src = PHOTO.detail.src;
-      hero.dispatchEvent(new CustomEvent('tv:ready'));
+      detailImage.addEventListener('error', () => detailImage.remove(), { once: true });
+      detailImage.src = PHOTO.detail.src;
+      this._releaseHero();
     };
-    (room.decode?.() ?? Promise.resolve()).then(ready, ready);
-    this._readyT = setTimeout(ready, 4000);
+    this._readyT = setTimeout(fail, 4000);
+    if (room.decode) room.decode().then(ready, fail);
+    else if (room.complete) ready();
+    else {
+      room.addEventListener('load', ready, { once: true });
+      room.addEventListener('error', fail, { once: true });
+    }
+  }
+
+  _releaseHero() {
+    this.hero.dataset.tvReady = '1';
+    this.hero.dispatchEvent(new CustomEvent('tv:ready'));
   }
 
   _unbuild() {
@@ -150,7 +178,8 @@ export class TvIntro {
     removeEventListener('resize', this._onResize);
     cancelAnimationFrame(this._raf);
     this._raf = 0;
-    if (this.hint && this._onHint) this.hint.removeEventListener('click', this._onHint);
+    if (this.hintButton && this._onHint) this.hintButton.removeEventListener('click', this._onHint);
+    this.hintButton = null;
     for (const k of ['--snow-x', '--snow-y', '--snow-r', 'transform', 'clip-path']) this.hero.style.removeProperty(k);
     this.placeholder.replaceWith(this.hero);
     if (this.hint) this.hero.append(this.hint);
@@ -160,6 +189,7 @@ export class TvIntro {
     clearTimeout(this._arriveT);
     delete document.documentElement.dataset.homeTop;
     document.documentElement.classList.remove('tv-hide-nav', 'tv-on');
+    this._releaseHero();
   }
 
   /* The part of the hero the glass shows, in the hero's own pixels, for the
@@ -173,28 +203,40 @@ export class TvIntro {
 
   _measure() {
     this.top = this.pin.getBoundingClientRect().top + scrollY;
+    this.width = this.stage.clientWidth;
+    this.height = this.stage.clientHeight;
+    this.lastProgress = null;
     const hold = (parseFloat(getComputedStyle(this.pin).getPropertyValue('--tv-hold')) || 0) / 100 * innerHeight;
     this.run = Math.max(1, this.pin.offsetHeight - innerHeight - hold);
     document.documentElement.dataset.homeTop = this._heroTop();
   }
 
   _queue() {
+    if (this.lastProgress === 0.85 && scrollY >= this._heroTop()) return;
     if (!this._raf) this._raf = requestAnimationFrame(() => { this._raf = 0; this._paint(); });
   }
 
   _paint() {
     if (!this.pin) return;
-    const p = clamp01((scrollY - this.top) / this.run);
-    const f = tvFrame(p, this.stage.clientWidth, this.stage.clientHeight);
+    const p = Math.min(0.85, clamp01((scrollY - this.top) / this.run));
+    if (p === this.lastProgress) return;
+    this.lastProgress = p;
+    if (p === 0.85) {
+      this.stage.style.setProperty('--tv-o', 0);
+      this.stage.style.setProperty('--tv-scan', 0);
+      this.hero.style.transform = 'none';
+      this.hero.style.clipPath = 'none';
+      document.documentElement.classList.remove('tv-hide-nav');
+      return;
+    }
+    const f = tvFrame(p, this.width, this.height);
     this.stage.style.setProperty('--tv-o', f.tvOpacity);
     this.stage.style.setProperty('--tv-scan', f.scan);
     for (const el of this.layers) el.style.transform = `translate(${f.x}px, ${f.y}px) scale(${f.s})`;
     const glass = matrix3d(homography(BOX, f.quad));
     for (const el of this.panes) el.style.transform = glass;
-    /* Flat at the end: no matrix, so the hero's text is crisp again. */
-    const done = p >= 0.85;
-    this.hero.style.transform = done ? 'none' : matrix3d(f.hero);
-    this.hero.style.clipPath = done ? 'none' : `inset(${f.clip.y}px ${f.clip.x}px round ${f.radius}px)`;
+    this.hero.style.transform = matrix3d(f.hero);
+    this.hero.style.clipPath = `inset(${f.clip.y}px ${f.clip.x}px round ${f.radius}px)`;
     /* Back on the homepage in the same visit, the navbar stays: the room is
        no longer a surprise, and the visitor is going somewhere. */
     document.documentElement.classList.toggle('tv-hide-nav', f.hideNav && !this.seen);

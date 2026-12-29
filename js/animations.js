@@ -9,27 +9,8 @@ import { prefersReducedMotion, rafThrottle } from './utils.js';
 /* ═══════════════════════════════════════════════════════════
    SCROLL-TRIGGERED REVEAL
    ═══════════════════════════════════════════════════════════ */
-/* `[data-animate]` starts at opacity 0, so this function is not decoration —
-   it is the only thing that ever makes that content visible. Anything it fails
-   to reveal stays invisible forever, silently, with the markup present and the
-   section rendering as an empty band. That failure mode is why the whole thing
-   is built defensively:
-
-     · An element already scrolled past when the observer starts (a deep link,
-       a nav anchor jump, a browser-restored scroll position) is never
-       *entering* the viewport, so no IntersectionObserver callback is ever
-       coming for it. The initial state has to be swept, not waited on.
-     · `threshold: 0.1` cannot be met by an element taller than the viewport
-       once the negative rootMargin shrinks the root further.
-     · The sections carried `content-visibility: auto`, whose skipped subtrees
-       the observer could not see into at all — on a 390px viewport that left
-       every animated element in #contact at opacity 0 permanently. The
-       property has been removed (see css/styles.css), but the sweep below is
-       what makes the reveal robust rather than merely un-broken.
-
-   So: the observer handles the pleasant case (stagger a section in as it
-   arrives), and a sweep guarantees the invariant — nothing at or above the
-   fold stays hidden. */
+/* Only nodes registered with the observer are hidden. The sweep covers
+   deep links, restored positions and unusually tall sections. */
 /* Set by initScrollReveal() so content injected *after* it ran can still be
    revealed — see revealNewContent() below. */
 let _reveal = null;
@@ -38,7 +19,7 @@ export function initScrollReveal() {
   const targets = Array.from(document.querySelectorAll('[data-animate]'));
   if (!targets.length) return;
 
-  const showNow = (el) => el.classList.add('visible');
+  const showNow = (el) => { el.classList.add('visible'); el.classList.remove('reveal-pending'); };
 
   /* `data-delay` is baked per index by generate-cards (i * 70), which is a
      pleasant stagger for the three cards on the homepage and a pathology on
@@ -58,12 +39,13 @@ export function initScrollReveal() {
     return;
   }
 
-  const pending = new Set(targets);
+  const pending = new Set();
+  const delayed = new Map();
 
   const reveal = (el, delay) => {
     if (!pending.delete(el)) return;
     observer.unobserve(el);
-    if (delay > 0) setTimeout(() => showNow(el), delay);
+    if (delay > 0) delayed.set(el, setTimeout(() => { delayed.delete(el); showNow(el); }, delay));
     else showNow(el);
   };
 
@@ -74,7 +56,14 @@ export function initScrollReveal() {
     });
   }, { threshold: 0, rootMargin: '0px 0px -60px 0px' });
 
-  targets.forEach(el => observer.observe(el));
+  const register = (el) => {
+    try {
+      observer.observe(el);
+      pending.add(el);
+      el.classList.add('reveal-pending');
+    } catch (_) { showNow(el); }
+  };
+  targets.forEach(register);
 
   /* The safety net. Reveal anything whose top has reached the viewport
      bottom, regardless of what the observer did or did not report. Elements
@@ -131,8 +120,7 @@ export function initScrollReveal() {
     let added = false;
     for (const el of els) {
       if (el.classList && el.classList.contains('visible')) continue;
-      pending.add(el);
-      observer.observe(el);
+      register(el);
       added = true;
     }
     if (!added) return;
@@ -142,23 +130,16 @@ export function initScrollReveal() {
 
   sweep();
 
-  return () => { observer.disconnect(); detach(); _reveal = null; };
+  return () => {
+    observer.disconnect(); detach(); _reveal = null;
+    for (const el of pending) showNow(el);
+    for (const [el, timer] of delayed) { clearTimeout(timer); showNow(el); }
+    pending.clear(); delayed.clear();
+  };
 }
 
-/* Reveal (or schedule the reveal of) `[data-animate]` elements added to the
-   page after initScrollReveal() already collected its targets.
-
-   This is not hypothetical. Moving the data modules behind dynamic imports
-   made every renderer asynchronous, so renderProjects() and friends now
-   replace their container's innerHTML *after* the reveal has run. The nodes
-   they create carry data-animate — which CSS puts at opacity 0 — and nothing
-   was observing them, so all fourteen project cards and all thirty-seven
-   publications rendered as an empty band, permanently and silently. The
-   browser suite caught it; nothing in the static suite could have.
-
-   With no active reveal (reduced motion, no IntersectionObserver, or teardown
-   already run) the elements are shown outright. That is the same trade the
-   rest of this module makes: the entrance is expendable, the content is not. */
+/* Register content inserted after the initial sweep, or show it directly
+   when no reveal controller is active. */
 export function revealNewContent(root) {
   if (!root || typeof root.querySelectorAll !== 'function') return;
   const els = Array.from(root.querySelectorAll('[data-animate]'));
@@ -169,20 +150,3 @@ export function revealNewContent(root) {
   }
   _reveal(els);
 }
-
-/* The hero parallax used to live here as initScroll3D(): a scroll listener, a
-   rAF, a read of window.scrollY and #hero.offsetHeight per frame, and a
-   `ready` flag that held everything back for 1.4 s because it wrote the same
-   `transform` property the hero's entrance animation was still using.
-
-   It is now a scroll-progress timeline on .hero-content in css/styles.css,
-   which is a better fit in every direction: it runs off the main thread, it
-   animates `translate` so it composes with the entrance instead of racing it,
-   and `prefers-reduced-motion` is expressed as a media query rather than a
-   branch. It also no longer skips coarse pointers — that guard existed to
-   avoid scroll jank on phones, and a compositor-driven animation has none to
-   avoid.
-
-   Nothing replaced it in this module; the note is here so the next person
-   looking for the parallax finds where it went. */
-

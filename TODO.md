@@ -97,7 +97,7 @@ these are what is left, with the reason.
   the HQ slides (12 MB), two different documents. That leaves the 3.8 MB
   downsampled deck referenced by nothing. It stays in `docs/` because it costs
   nothing in a repository and is exactly what you want back the day someone
-  asks for a lighter download; `copyDocsPdfs()` in `vite.config.js` copies only
+  asks for a lighter download; `copyDocsPdfs()` in `vite.config.mjs` copies only
   the PDFs the built HTML links to, so it simply stops shipping. That plugin
   used to sweep the whole directory, which is the same mistake
   `copyReferencedImages()` was written to fix for `img/`.

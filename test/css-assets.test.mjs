@@ -141,43 +141,10 @@ test('css: no content-visibility on sections holding [data-animate] content', ()
     'content-visibility: auto on an animated section hides its content forever:\n' + offenders.join('\n'));
 });
 
-test('css: the [data-animate] hidden state is gated on scripting being enabled', () => {
+test('css: reveal hides only nodes explicitly registered by JS, and honors motion preferences', () => {
   const css = fs.readFileSync(path.join(ROOT, 'css/styles.css'), 'utf8');
-
-  /* Only JS ever adds `.visible`. An unhidden `opacity: 0` therefore blanks
-     the page for anyone whose JS is off or whose module failed to load —
-     including the server-rendered cards that exist precisely for them. */
-  const hidingRules = [
-    /\[data-animate\]\s*{[^}]*opacity:\s*0/,
-  ];
-
-  /* Collect the @media (scripting: enabled) blocks and check each hiding rule
-     lives inside one. Brace-matched rather than regexed, since these blocks
-     nest. */
-  const guarded = [];
-  const marker = '@media (scripting: enabled)';
-  let from = 0;
-  for (;;) {
-    const start = css.indexOf(marker, from);
-    if (start === -1) break;
-    let i = css.indexOf('{', start);
-    let depth = 0;
-    let end = i;
-    for (; end < css.length; end++) {
-      if (css[end] === '{') depth++;
-      else if (css[end] === '}' && --depth === 0) break;
-    }
-    guarded.push(css.slice(i, end));
-    from = end;
-  }
-  assert.ok(guarded.length, 'expected at least one @media (scripting: enabled) block');
-
-  for (const rule of hidingRules) {
-    assert.ok(
-      guarded.some(block => rule.test(block)),
-      `a rule matching ${rule} must sit inside @media (scripting: enabled) — ` +
-      'otherwise a no-JS visitor gets a blank page');
-  }
+  assert.doesNotMatch(css, /\[data-animate\]\s*{[^}]*opacity:\s*0/);
+  assert.match(css, /@media \(prefers-reduced-motion: no-preference\)\s*{[\s\S]*?\[data-animate\]\.reveal-pending:not\(:focus-within\)\s*{[^}]*opacity:\s*0/);
 });
 
 test('css: the print stylesheet reveals [data-animate]', () => {

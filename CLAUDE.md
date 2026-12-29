@@ -94,8 +94,9 @@ styles go in that page's own CSS file (unlayered, so it wins over `styles.css`).
 **Served HTML is the page.** Lists are in the HTML for crawlers and no-JS visitors, and the client
 adopts them; it renders only a section that arrives empty. Re-rendering makes them blink.
 
-**Reveal.** `[data-animate]` is `opacity: 0` until `initScrollReveal()` sees it, so anything missed is
-invisible with no error. Content injected later must call `revealNewContent(container)`. Never use
+**Reveal.** Content is visible by default. Only elements successfully registered with the
+observer receive `.reveal-pending`; the reveal or teardown removes this class. Content injected later
+must call `revealNewContent(container)`. Never use
 `content-visibility: auto` on these sections. What waits on an animation needs a print reset too.
 
 **Teardown.** An init that adds a document or window listener, or an observer, returns a teardown and
