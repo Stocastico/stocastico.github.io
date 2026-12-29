@@ -67,7 +67,6 @@ Edit the source on the left, run the command on the right. The drift tests will 
 | Projects | `data/projects.js` | `generate-thumbs` (if a `bg` changed), `generate-cards`, `generate-llms`, `generate-feed` |
 | Publications | `data/publications.js` | `generate-cards` |
 | Globe pins and trips | `data/locations.yaml` | `generate-locations`, then `generate-sea-chart` |
-| Homepage world map | `data/countries.yaml` | `generate-countries`, then `generate-world-map` |
 | UNESCO accordion | `data/unesco.yaml` | `generate-unesco`, then `generate-cards` |
 | Blogroll | `data/links.yaml` | `generate-links`, then `generate-cards` |
 | Colour palette | `data/palettes.yaml` | `generate-theme`, `generate-favicons`, `generate-thumbs`, then the social cards: `generate-og`, `generate-project-og`, `generate-mnist-og` |
@@ -98,7 +97,7 @@ which is the authoritative reference for flags — this table is only a map.
 | Group | Scripts |
 |---|---|
 | Build | `dev`, `build`, `preview` |
-| Content | `generate-thumbs`, `generate-cv`, `generate-locations`, `generate-countries`, `generate-world-map`, `generate-sea-chart`, `generate-unesco`, `generate-links`, `generate-cards`, `new-project` |
+| Content | `generate-thumbs`, `generate-cv`, `generate-locations`, `generate-countries`, `generate-sea-chart`, `generate-unesco`, `generate-links`, `generate-cards`, `new-project` |
 | Theme | `generate-theme`, `generate-favicons`, `generate-og`, `generate-project-og`, `generate-mnist-og` (the cards render in headless Chromium) |
 | SEO / metadata | `generate-sitemap`, `generate-llms`, `generate-feed`, `generate-project-jsonld`, `generate-csp-meta`, `generate-analytics`, `generate-speculation-rules` |
 | ML pipeline | `train-cnn`, `generate-lenet-weights` |

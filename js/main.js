@@ -215,7 +215,7 @@ if (typeof document !== 'undefined') {
     if (typeof ResizeObserver !== 'function' || typeof IntersectionObserver !== 'function') return;
     if (!document.createElement('canvas').getContext('2d')) return;
     return Promise.all([import('../data/projects.js'), import('./cylinder-carousel.js'), import('./render-cards.js')])
-      .then(([{ PROJECTS }, { CylinderCarousel }, { carouselItems }]) => {
+      .then(([{ PROJECTS }, { CylinderCarousel, holdPlace }, { carouselItems }]) => {
         // Never replace a row the visitor has already begun to use.
         if (projCarousel.contains(document.activeElement) || Math.abs(projCarousel.scrollLeft) > 1) return;
         const build = () => {
@@ -224,6 +224,7 @@ if (typeof document !== 'undefined') {
           try { return new CylinderCarousel(projCarousel, carouselItems(PROJECTS)); }
           finally { projCarousel.classList.remove('cyl-replacing'); }
         };
+        _pushTeardown(holdPlace(projCarousel));
         const target = location.hash && document.getElementById(location.hash.slice(1));
         const rect = target && target.getBoundingClientRect();
         // Preserve an active anchor, not a stale hash the reader has left behind.

@@ -123,7 +123,7 @@ export function escapeHtml(raw) {
  * jump to the URL's #anchor, if there is one. A jump on arrival is a smooth
  * scroll whose target the browser fixed when it started, so content above the
  * anchor changing height mid-flight sends it to the wrong place: the carousel
- * replacing the no-JS cards overshot #places by 266px on a phone. `skip` is
+ * replacing the no-JS cards overshot the section after them by 266px on a phone. `skip` is
  * an element whose own jump needs no redoing.
  */
 export function keepAnchor(change, skip = null) {

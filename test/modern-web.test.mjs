@@ -17,16 +17,6 @@ test('scrollbar: the standard properties, not the vendor pseudo-elements', () =>
   assert.match(css, /scrollbar-color:\s*var\(--accent\)\s+var\(--bg\)/);
 });
 
-test('.places-more links: a real underline, not a border simulating one', () => {
-  const css = read('css/styles.css');
-  const rule = css.match(/\.places-more a \{[^}]*\}/);
-  assert.ok(rule, '.places-more a rule not found');
-  assert.doesNotMatch(rule[0], /border-bottom/);
-  assert.match(rule[0], /text-decoration-thickness:\s*1px/);
-  assert.match(rule[0], /text-underline-offset/);
-  assert.doesNotMatch(rule[0], /text-decoration:\s*none/, 'the link lost its underline');
-});
-
 test('check-links: the probe timeout is AbortSignal.timeout, not a controller and a timer', () => {
   const src = read('scripts/check-links.mjs');
   assert.match(src, /AbortSignal\.timeout\(TIMEOUT_MS\)/);
@@ -44,8 +34,6 @@ test('no copy-then-sort or copy-then-reverse where the scan found one', () => {
      file spreads an iterator, which has no toSorted(), so it stays. */
   assert.doesNotMatch(read('js/cylinder-carousel.js'), /\[\.\.\.this\._frames\]\.sort\(/);
   assert.doesNotMatch(read('scripts/lib/career-edit.mjs'), /\[\.\.\.items\]\.sort\(/);
-  assert.doesNotMatch(read('scripts/generate-world-map.js'), /\.slice\(\)\.reverse\(/);
   assert.match(read('js/cylinder-carousel.js'), /\.toSorted\(/);
   assert.match(read('scripts/lib/career-edit.mjs'), /\.toSorted\(/);
-  assert.match(read('scripts/generate-world-map.js'), /\.toReversed\(\)/);
 });

@@ -50,11 +50,7 @@ const CSS_END   = '/* @theme-generated-end */';
 
    They were 0.04 / 0.07 / 0.08, which over a near-black background produced
    contrast ratios of 1.07, 1.13 and 1.16 against the page — that is, none.
-   Cards had no visible edge, and the world map's land silhouette (which used
-   the hover token) disappeared entirely on a dimmed screen, leaving only the
-   highlighted countries floating on black. `mapLand` is now its own token
-   rather than borrowing `bg-card-hov`, so the map can be tuned without
-   dragging every card with it.
+   Cards had no visible edge.
 
    test/contrast.test.mjs asserts the resulting ratios for every palette in
    both variants — change these and the thresholds there decide whether the
@@ -64,7 +60,6 @@ const SURFACE_ALPHA = {
   cardHover:   0.17,
   border:      0.20,
   borderHover: 0.45,   /* accent-tinted, already well clear of the background */
-  mapLand:     0.20,
 };
 
 /* Every flat #rrggbb key a palette must define. */
@@ -283,7 +278,6 @@ function cssVarLines(p, indent) {
     `${I}--bg-card-hov: rgb(${ch(p.text)} / ${SURFACE_ALPHA.cardHover});`,
     `${I}--border: rgb(${ch(p.text)} / ${SURFACE_ALPHA.border});`,
     `${I}--border-hov: rgb(${ch(p.accent)} / ${SURFACE_ALPHA.borderHover});`,
-    `${I}--map-land: rgb(${ch(p.text)} / ${SURFACE_ALPHA.mapLand});`,
     ``,
     `${I}--accent: ${ok(p.accent)};`,
     `${I}--accent-rgb: ${ch(p.accent)};`,

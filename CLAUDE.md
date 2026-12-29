@@ -44,7 +44,7 @@ The browser suite reads `dist/`: build first, and never rebuild while it runs. F
 1. Red test first, then the change, then `npm test`.
 2. **A CSS or layout change needs a picture**: look at 390, 768 and 1440. Several shipped bugs were
    visible in a screenshot while every assertion passed.
-3. Never hand-edit a generated file or a `<!-- generated:… -->` / `theme:` / `world-map:` block.
+3. Never hand-edit a generated file or a `<!-- generated:… -->` / `theme:` block.
    A drift test fails and names the command.
 4. **A new generator comes with a drift guard in the same commit**, seen red once. It must do
    nothing when imported (`if (… import.meta.url …) main()`): tests import it.
@@ -54,8 +54,8 @@ The browser suite reads `dist/`: build first, and never rebuild while it runs. F
 | After editing | Run |
 |---|---|
 | `data/cv.yaml` | `generate-cv`, `generate-cards`; `generate-sea-chart` if `places:` or a job changed |
-| `data/locations.yaml` | `generate-locations`, `generate-sea-chart`; for a new country also `generate-countries --refresh`, `generate-world-map` |
-| `data/countries.yaml` | `generate-countries`, `generate-world-map`, `generate-cards` |
+| `data/locations.yaml` | `generate-locations`, `generate-sea-chart`; for a new country also `generate-countries --refresh`, `generate-cards` |
+| `data/countries.yaml` | `generate-countries`, `generate-cards` |
 | `data/unesco.yaml`, `data/links.yaml` | its own generator, then `generate-cards` |
 | `data/projects.js` | `generate-thumbs`, `generate-cards`, `generate-project-og`, `generate-llms`, `generate-feed`, `generate-sitemap`; and the `ItemList` in `projects.html` by hand |
 | `data/publications.js` | `generate-cards`, `generate-llms` |
@@ -104,7 +104,8 @@ is registered with `_pushTeardown`. Nothing is destroyed on a `pagehide` with `p
 restores that page as it stood.
 
 **Height above an anchor.** Anything that changes it after load goes through `keepAnchor()`
-(`js/utils.js`), or a jump lands in the wrong place.
+(`js/utils.js`), or a jump lands in the wrong place. The carousel, built on approach and of another height
+than its row of cards, has `holdPlace()` for whoever is below it.
 
 **Fallbacks.** Every effect has a still version under `prefers-reduced-motion`, without JavaScript, in
 forced colours and in print. The print and forced-colours blocks sit outside `@layer` because the
@@ -132,15 +133,17 @@ inside the viewport. The navbar holds eight links and turns into a burger at 102
 
 ## The homepage
 
-TV → hero → About → timeline → "Selected work" + carousel → Places → Contact → sign-off. It
+TV → hero → About → timeline → "Selected work" + carousel → Contact → sign-off. It
 scrolls straight down. Only the TV and the timeline are held, with a short pause after each
-(`--tv-hold`: 20, a flick of the wheel; `--end-hold`: 35), and only the timeline moves sideways. Each title is on the same
+(`--tv-hold`: 20, a flick of the wheel; `--end-hold`: 35) and one before the timeline moves
+(`--start-hold`: 20, with air under Papers), and only the timeline moves sideways. Each title is on the same
 screen as what it titles; one progress bar.
 
-- **Hero.** The `<h1>` is painted first and the canvas replaces it at the same size and baseline. The
+- **Hero.** Its sentence is one line from 768px, and the place alone is under it: the job title is in
+  About. The `<h1>` is painted first and the canvas replaces it at the same size and baseline. The
   size is `100cqw / K`, K being the line's advance in em: another face, weight or stretch changes K,
   and the alignment test says so. Bursts are timers, none under reduced motion.
-- **TV** (≥768px). It shows the real `#hero`, moved and scaled, not a picture. `tvFrame()` is pure.
+- **TV** (≥768px; the photograph's credit in the footer shows under the same conditions). It shows the real `#hero`, moved and scaled, not a picture. `tvFrame()` is pure.
   The room is one photograph (plus a sharper close-up of the set, for the zoom), and the hero is laid on its set's glass by a homography that
   straightens with the zoom; `js/tv-scene.js` says how to replace it. It is preloaded and the snow waits for it (`data-hold="tv"`). It plays
   once a visit (`sessionStorage.intro`): after that there is no snow, and Home and back-to-top go to the
@@ -149,7 +152,8 @@ screen as what it titles; one progress bar.
   today, so the HTML does not go stale. `--edit-rows` is generated. Work projects only; one with no
   page goes in `timeline_projects:` in the CV. `places:` is where he lived, not where the employer
   was. A long name takes a `short:`. From 1100px the lane names are a first column, which scrolls away with the edit; narrower, each
-  is a row above its track. Nothing passes over or under a name. Pinned, `.edit-scroll`
+  is a row above its track. Nothing passes over or under a name. The playhead is a 1px line over the lanes; nothing marks
+  the present. Pinned, `.edit-scroll`
   is `overflow: clip`: a scroller nested in a held stage bobbed in Safari. Under 1100px it is
   swiped, starts at the present (the scroller is `rtl`) and is wide enough that every clip shows
   its name.
@@ -157,8 +161,6 @@ screen as what it titles; one progress bar.
   centre card needs `draggable="false"`. It fits its own height under the section's header and re-fits when
   the caption changes. Autoplay stays off (WCAG 2.2.2). Every project: `LEAD_PROJECT`
   (`js/render-cards.js`) opens it, the rest newest first.
-- **World map** is the one full-bleed figure. Its paths are relative and simplified to 0.1°; coarser
-  shows against the full-detail countries.
 
 ## The other pages
 

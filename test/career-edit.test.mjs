@@ -215,18 +215,12 @@ test('no project clip repeats the name of the job above it', () => {
   for (const t of titles('projects')) assert.ok(!work.has(t), `the project clip "${t}" says the same as a work clip`);
 });
 
-test('the edit ends in a short empty stretch after the present, with the playhead on the present', () => {
-  /* The edit used to end flush with the present and the playhead sat on the
-     window's edge, so the scrub stopped and the page dropped away with no
-     sign the timeline had ended (review of #191). Now the ruler runs a year
-     past the present, empty, and the red line marks where the clips stop. */
+test('the edit ends in a short empty stretch after the present, with no line drawn there', () => {
   const html = careerEditLines(DATA).join('\n');
-  const now = Number(html.match(/class="edit" style="[^"]*--now-at: ([\d.]+)/)[1]);
-  assert.ok(now < 98 && now > 90, `the present is at ${now}% of the ruler`);
-  for (const m of html.matchAll(/--clip-at: ([\d.]+); --clip-len: ([\d.]+)/g)) {
-    assert.ok(Number(m[1]) + Number(m[2]) <= now + 0.01, `a clip runs past the present (${m[1]} + ${m[2]})`);
-  }
-  assert.doesNotMatch(html, /edit-playhead/, 'the fixed playhead at the window edge is back');
+  const ends = [...html.matchAll(/--clip-at: ([\d.]+); --clip-len: ([\d.]+)/g)].map((m) => Number(m[1]) + Number(m[2]));
+  const last = Math.max(...ends);
+  assert.ok(last < 98 && last > 90, `the last clip ends at ${last}% of the ruler`);
+  assert.doesNotMatch(html, /--now-at|edit-playhead/);
 });
 
 /* Company, role, dates: the three things a reader scans a work clip for. The

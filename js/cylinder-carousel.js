@@ -650,3 +650,41 @@ export class CylinderCarousel {
     this._listeners = [];
   }
 }
+
+/* The carousel is built late and is not as tall as the cards it replaces.
+   While it settles, whoever is already past it stays where they are, and a
+   jump to an anchor below it is aimed again. Call before building. */
+export function holdPlace(host, ms = 2000) {
+  const id = decodeURIComponent(location.hash.slice(1));
+  let target = id ? document.getElementById(id) : null;
+  if (target && !(host.compareDocumentPosition(target) & 4 /* following */)) target = null;
+  const root = document.documentElement;
+  let height = host.offsetHeight;
+  let y = scrollY;
+  /* Not once the height has changed: that scroll may be the browser's own. */
+  const note = () => { if (host.offsetHeight === height) y = scrollY; };
+  const release = () => { target = null; };
+  const ro = new ResizeObserver(() => {
+    /* Still far: a smooth scroll goes on to the new place (CSS decides). */
+    if (target) target.scrollIntoView({ behavior: target.getBoundingClientRect().top < innerHeight ? 'instant' : 'auto' });
+    else if (host.getBoundingClientRect().bottom + scrollY - host.offsetHeight + height <= y) {
+      scrollTo({ top: y + host.offsetHeight - height, behavior: 'instant' });
+    }
+    height = host.offsetHeight;
+    y = scrollY;
+  });
+  const gestures = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+  root.style.overflowAnchor = 'none'; // or the browser corrects it a second time
+  addEventListener('scroll', note, { passive: true });
+  for (const g of gestures) addEventListener(g, release, { passive: true });
+  ro.observe(host);
+  const stop = () => {
+    clearTimeout(timer);
+    ro.disconnect();
+    root.style.overflowAnchor = '';
+    removeEventListener('scroll', note);
+    for (const g of gestures) removeEventListener(g, release);
+  };
+  const timer = setTimeout(stop, ms);
+  return stop;
+}

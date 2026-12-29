@@ -238,31 +238,4 @@ describe('a11y: forced colours', () => {
       '\n  these paint their text from a background (forced colours and print both remove it):\n  '
       + hits.join('\n  ') + '\n');
   });
-
-  test('the world map still distinguishes lived from visited', async () => {
-    /* Two fills that flatten to one colour is WCAG 1.4.1 — the legend stops
-       meaning anything. Under forced colours the distinction has to survive as
-       something other than hue, so the visited countries drop to a Canvas fill
-       with a CanvasText outline. */
-    const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop });
-    try {
-      await page.goto(server.base + '/index.html', { waitUntil: 'domcontentloaded' });
-      await page.emulateMedia({ forcedColors: 'active' });
-      const paint = await page.evaluate(() => {
-        const read = (sel) => {
-          const el = document.querySelector(sel);
-          if (!el) return null;
-          const cs = getComputedStyle(el);
-          return { fill: cs.fill, stroke: cs.stroke };
-        };
-        return { lived: read('.wm-lived'), visited: read('.wm-visited') };
-      });
-      assert.ok(paint.lived && paint.visited, 'world map has no .wm-lived / .wm-visited paths');
-      assert.notEqual(paint.lived.fill, paint.visited.fill,
-        'lived and visited countries paint the same fill under forced colours — '
-        + 'the legend distinguishes nothing');
-      assert.notEqual(paint.visited.stroke, 'none',
-        'visited countries need an outline to carry the distinction once fill cannot');
-    } finally { await page.close(); }
-  });
 });

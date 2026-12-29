@@ -4,9 +4,6 @@
 # rebuild data/countries.js (your edits here are preserved across runs).
 #
 #   status: lived | visited
-#   name:   must match data/countries-110m.json for the homepage map to
-#           highlight it (micro-states absent from that file stay listed
-#           here but simply will not render at world scale).
 countries:
   - name: Germany
     status: lived
