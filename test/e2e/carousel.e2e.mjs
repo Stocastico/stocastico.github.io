@@ -458,3 +458,31 @@ describe('carousel: motion', () => {
     } finally { await page.close(); }
   });
 });
+
+/* The carousel is built late, and is not as tall as the row it replaces: what
+   is below it, or a jump on its way there, must not move. */
+describe('carousel: built late, it does not move what is below it', () => {
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 1100, height: 700 }, { width: 390, height: 844 }]) {
+    test(`${viewport.width}×${viewport.height}: the menu's Contact lands on Contact, and the bottom stays the bottom`, async () => {
+      for (const how of ['contact', 'bottom']) {
+        const page = await newPage(browser, server, { viewport });
+        try {
+          await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
+          await page.evaluate((h) => {
+            if (h === 'contact') document.querySelector('.nav-links a[href="#contact"]').click();
+            else scrollTo({ top: 1e6, behavior: 'instant' });
+          }, how);
+          await page.waitForSelector('#projects-carousel canvas');
+          await page.waitForTimeout(2500);
+          const off = await page.evaluate((h) => {
+            const y = scrollY;
+            if (h === 'contact') document.getElementById('contact').scrollIntoView({ behavior: 'instant' });
+            else scrollTo({ top: 1e6, behavior: 'instant' });
+            return Math.round(scrollY - y);
+          }, how);
+          assert.ok(Math.abs(off) <= 2, `${how}: ${off}px away`);
+        } finally { await page.close(); }
+      }
+    });
+  }
+});

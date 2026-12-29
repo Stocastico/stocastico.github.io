@@ -2136,13 +2136,18 @@ describe('end of transmission (D4)', () => {
     const page = await newPage(browser, server, { viewport: vp });
     try {
       await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
-      const [top, h, pos] = await page.$eval('.signoff', (el) => [el.getBoundingClientRect().top + scrollY, el.offsetHeight, getComputedStyle(el.querySelector('.signoff-stage')).position]);
+      const [h, pos] = await page.$eval('.signoff', (el) => [el.offsetHeight, getComputedStyle(el.querySelector('.signoff-stage')).position]);
+      /* Asked each time: the carousel above is built on the way down. */
+      const topNow = () => page.$eval('.signoff', (el) => el.getBoundingClientRect().top + scrollY);
+      await go(page, await topNow());
+      await page.waitForSelector('#projects-carousel canvas');
+      await page.waitForTimeout(500);
       assert.ok(h <= 0.5 * vp.height, `the sign-off is ${(h / vp.height).toFixed(2)} screens tall, want at most half`);
       assert.notEqual(pos, 'sticky', 'the sign-off is pinned again');
-      await go(page, top - vp.height + 0.15 * h);
+      await go(page, await topNow() - vp.height + 0.15 * h);
       const a = await scaleY(page);
       assert.ok(a < 0.5, `just entering, the card is already open (scaleY ${a})`);
-      await go(page, top + h - vp.height + 2);
+      await go(page, await topNow() + h - vp.height + 2);
       const b = await scaleY(page);
       assert.ok(b > 0.99, `fully in view, the card is not open (scaleY ${b})`);
     } finally { await page.close(); }

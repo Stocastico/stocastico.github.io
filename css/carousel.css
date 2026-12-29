@@ -1,7 +1,7 @@
 /* ─── Projects carousel (js/cylinder-carousel.js) ──────────────────────────
    The homepage's projects, on a wall that bends at the edges: the card in the
    middle is flat and the ones beside it curve away. Full bleed, out of
-   .container, like the world map.
+   .container.
 
    Before the script has run — and for anyone without it — the host holds the
    server-rendered cards, which are real links: a row you can swipe. The script

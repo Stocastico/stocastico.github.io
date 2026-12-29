@@ -104,7 +104,8 @@ is registered with `_pushTeardown`. Nothing is destroyed on a `pagehide` with `p
 restores that page as it stood.
 
 **Height above an anchor.** Anything that changes it after load goes through `keepAnchor()`
-(`js/utils.js`), or a jump lands in the wrong place.
+(`js/utils.js`), or a jump lands in the wrong place. The carousel, built on approach and of another height
+than its row of cards, has `holdPlace()` for whoever is below it.
 
 **Fallbacks.** Every effect has a still version under `prefers-reduced-motion`, without JavaScript, in
 forced colours and in print. The print and forced-colours blocks sit outside `@layer` because the
