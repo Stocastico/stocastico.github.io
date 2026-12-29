@@ -133,7 +133,6 @@ test('generateCssBlock: emits markers, oklch vars, channel lists and pin vars', 
      here — the values themselves are audited by test/contrast.test.mjs, and a
      literal copy would only mean two places to edit. */
   assert.match(css, new RegExp(`--bg-card: rgb\\(232 238 229 / ${SURFACE_ALPHA.card}\\);`));
-  assert.match(css, new RegExp(`--map-land: rgb\\(232 238 229 / ${SURFACE_ALPHA.mapLand}\\);`));
   assert.match(css, new RegExp(`--border-hov: rgb\\(200 164 77 / ${SURFACE_ALPHA.borderHover}\\);`));
 });
 

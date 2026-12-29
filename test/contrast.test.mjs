@@ -102,7 +102,6 @@ function surfaces(p) {
     card:     over(text, SURFACE_ALPHA.card, bg),
     cardHover: over(text, SURFACE_ALPHA.cardHover, bg),
     border:   over(text, SURFACE_ALPHA.border, bg),
-    mapLand:  over(text, SURFACE_ALPHA.mapLand, bg),
   };
 }
 
@@ -352,7 +351,6 @@ for (const chip of ['.link-chip', '.project-chip']) {
    in all three palettes and both modes. */
 const MIN_CARD_DL   = 0.060;  /* a card must read as raised off the page      */
 const MIN_BORDER_DL = 0.100;  /* a border must be findable without hunting    */
-const MIN_LAND_DL   = 0.100;  /* the world map's land vs the page behind it   */
 const MIN_BAND_DL   = 0.025;  /* section-alt must read as a distinct band     */
 
 function stepReport(label, got, min) {
@@ -376,29 +374,6 @@ test(`surfaces: borders are visible against the page (ΔL ≥ ${MIN_BORDER_DL})`
     const s = surfaces(p);
     const got = lightnessStep(s.border, s.bg);
     assert.ok(got >= MIN_BORDER_DL, `${name} — ${stepReport('border vs bg', got, MIN_BORDER_DL)}`);
-  }
-});
-
-test(`surfaces: the world map's land silhouette is visible (ΔL ≥ ${MIN_LAND_DL})`, () => {
-  /* The reported symptom was "on the world map you only see the coloured
-     countries" — the land underneath them sat at ΔL 0.046–0.073. */
-  for (const { name, p } of variants()) {
-    const s = surfaces(p);
-    const got = lightnessStep(s.mapLand, s.bg);
-    assert.ok(got >= MIN_LAND_DL, `${name} — ${stepReport('map land vs bg', got, MIN_LAND_DL)}`);
-  }
-});
-
-test('surfaces: highlighted countries stand out from the land they sit on', () => {
-  /* The map is only readable if lived/visited read against the land, not just
-     against the page. These are meaningful graphics, so they get the WCAG
-     1.4.11 non-text floor of 3:1 rather than a perceptual step. */
-  for (const { name, p } of variants()) {
-    const s = surfaces(p);
-    for (const key of ['lived', 'holiday']) {
-      const got = contrast(channels(p.pins[key]), s.mapLand);
-      assert.ok(got >= 3, `${name} — ${report(`pin ${key} on map land`, got, 3)}`);
-    }
   }
 });
 
@@ -434,21 +409,10 @@ test('contrast: the generated stylesheet uses the audited surface alphas', () =>
     ['--bg-card:',     SURFACE_ALPHA.card],
     ['--bg-card-hov:', SURFACE_ALPHA.cardHover],
     ['--border:',      SURFACE_ALPHA.border],
-    ['--map-land:',    SURFACE_ALPHA.mapLand],
   ];
   for (const [token, alpha] of expect) {
     const re = new RegExp(`${token.replace(/[-]/g, '\\-')}\\s*rgb\\([^)]*/\\s*${String(alpha)}\\s*\\)`);
     assert.ok(re.test(css),
       `${token} in css/styles.css does not use alpha ${alpha} — run \`npm run generate-theme\``);
   }
-});
-
-test('contrast: the world map paints its land with the dedicated token', () => {
-  /* The land used to borrow --bg-card-hov, which coupled the map's legibility
-     to a card hover state. */
-  const css = fs.readFileSync(path.join(ROOT, 'css/styles.css'), 'utf8');
-  const rule = css.match(/\.world-map\s+\.wm-land\s*{[^}]*}/);
-  assert.ok(rule, 'expected a .world-map .wm-land rule');
-  assert.match(rule[0], /var\(--map-land\)/,
-    '.wm-land must fill with var(--map-land), not a card token');
 });

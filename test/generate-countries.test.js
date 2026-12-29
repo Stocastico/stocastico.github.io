@@ -96,14 +96,7 @@ test('toCountriesJs emits a valid ESM module exporting COUNTRIES', () => {
    own source and the suite stayed green — measured by renaming a country in the
    generated module and watching all 925 assertions pass.
 
-   That file feeds `npm run generate-world-map`, which paints the homepage map,
-   so the drift shows up as a country in the wrong colour on the front page: a
-   place marked lived-in that was only visited, or the reverse. It is the kind
-   of error that looks like a design decision.
-
-   CLAUDE.md's workflow rule ("after editing data/countries.yaml, run
-   generate-countries then generate-world-map") was the only thing enforcing
-   this, and a workflow rule is a note, not a gate.
+   That file feeds the "Countries" stat on the homepage (`generate-cards`).
 ──────────────────────────────────────────────────────────────────────────────*/
 const fs   = require('node:fs');
 const path = require('node:path');
@@ -121,6 +114,5 @@ test('drift: data/countries.js matches data/countries.yaml', () => {
   );
   const committed = fs.readFileSync(path.join(ROOT, 'data', 'countries.js'), 'utf8');
   assert.equal(expected, committed,
-    'data/countries.js is stale — run `npm run generate-countries`, then '
-    + '`npm run generate-world-map` (the homepage SVG is built from this file)');
+    'data/countries.js is stale — run `npm run generate-countries`, then `npm run generate-cards`');
 });

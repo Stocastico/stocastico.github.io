@@ -10,15 +10,14 @@
     - data/countries.yaml  (human-editable source of truth — created from
                             locations.yaml on first run or with --refresh;
                             otherwise preserved so manual tweaks survive)
-    - data/countries.js    (generated ESM module consumed by the homepage
-                            world-map generator and any UI legend)
+    - data/countries.js    (generated ESM module consumed by generate-cards
+                            for the homepage's Countries stat)
 
   Classification: pins of type `lived`/`current` mark a LIVED country;
   every other country that appears (pins + trip cities) is VISITED. A lived
   country is never also listed as visited.
 
-  Country names are normalised to the names used in data/countries-110m.json
-  (world-atlas TopoJSON) so the homepage choropleth can match them by name.
+  Country names are normalised, so one country is never listed under two names.
 */
 
 const fs = require('node:fs');
@@ -28,8 +27,7 @@ const { parseYaml } = require('./lib/yaml');
 const { toPosix } = require('./lib/paths');
 
 /* Map the free-form country tokens used in locations.yaml to the canonical
-   names found in data/countries-110m.json. Anything not listed passes
-   through unchanged (most names already match). */
+   names (world-atlas spelling). Anything not listed passes through unchanged. */
 const ALIASES = {
   USA: 'United States of America',
   'U.S.A.': 'United States of America',
@@ -122,9 +120,6 @@ function toCountriesYaml(classified, sourcePath) {
     '# rebuild data/countries.js (your edits here are preserved across runs).',
     '#',
     '#   status: lived | visited',
-    '#   name:   must match data/countries-110m.json for the homepage map to',
-    '#           highlight it (micro-states absent from that file stay listed',
-    '#           here but simply will not render at world scale).',
     'countries:',
   ];
   const emit = (name, status) => {

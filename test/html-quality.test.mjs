@@ -355,7 +355,7 @@ test('html: the ⌘K hints for homepage sections are the sections\' titles', () 
   const ui = fs.readFileSync(path.join(ROOT, 'js/ui.js'), 'utf8');
   const norm = (t) => t.replace(/<[^>]+>/g, '').replace(/[’']/g, "'").replace(/&amp;/g, '&').trim();
   const entries = [...ui.matchAll(/\{ id: '(\w+)',\s*label: '[^']*',\s*hint: (['"])([^'"]*)\2,(?![^}]*href)/g)];
-  assert.ok(entries.length >= 3, `found ${entries.length} homepage entries in SECTIONS`);
+  assert.ok(entries.length >= 2, `found ${entries.length} homepage entries in SECTIONS`);
   for (const [, id, , hint] of entries) {
     const at = html.indexOf(`id="${id}"`);
     assert.ok(at >= 0, `no #${id} on the homepage`);

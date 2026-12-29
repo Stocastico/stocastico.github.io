@@ -83,20 +83,6 @@ test('TV frame stops changing after zoom, and repaints on return', async () => {
   } finally { await page.close(); }
 });
 
-test('the recent years shortcut works from the keyboard without unpinning the career', async () => {
-  const page = await open();
-  try {
-    await page.evaluate(() => document.querySelector('#career').scrollIntoView({ behavior: 'instant' }));
-    const jump = page.getByRole('button', { name: /jump to recent years/i });
-    await jump.waitFor();
-    await jump.focus();
-    await page.keyboard.press('Enter');
-    await page.waitForFunction(() => Number(document.querySelector('.edit-playhead')?.dataset.year) >= 2023);
-    assert.equal(await jump.evaluate((e) => e === document.activeElement), true);
-    assert.equal(await page.$eval('.edit-stage', (e) => getComputedStyle(e).position), 'sticky');
-  } finally { await page.close(); }
-});
-
 test('HeroGrid stops drawing bursts off screen, and resumes on return', async () => {
   const page = await open((p) => p.addInitScript(() => {
     const original = CanvasRenderingContext2D.prototype.clearRect;

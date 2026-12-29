@@ -1,6 +1,6 @@
-/* The red playhead over the pinned career timeline (C1). A mark fixed in the
-   window, halfway across the screen, with the
-   year on top. The year is read off the ruler where the line actually is —
+/* The red playhead over the pinned career timeline (C1). A thin line
+   fixed in the window, halfway across the screen, from the ruler to the last
+   lane, with the year on top. The year is read off the ruler where the line actually is —
    its x in the ruler's own scale — not counted by a timer, so whatever the
    scrub has put under the line is what the chip says. The clips under it are
    marked. Desktop with motion only (js/main.js gates it); the CSS rides with
@@ -17,7 +17,8 @@ export function initCareerPlayhead(pin) {
   const stage = pin.querySelector('.edit-stage');
   const edit = pin.querySelector('.edit');
   const ruler = pin.querySelector('.edit-ruler');
-  if (!stage || !edit || !ruler) return () => {};
+  const lastTrack = [...pin.querySelectorAll('.edit-track')].at(-1);
+  if (!stage || !edit || !ruler || !lastTrack) return () => {};
   const start = parseInt(ruler.querySelector('span')?.textContent, 10);
   const span = parseFloat(getComputedStyle(edit).getPropertyValue('--years'));
   if (!start || !span) return () => {};
@@ -29,20 +30,6 @@ export function initCareerPlayhead(pin) {
   const chip = head.firstChild;
   stage.append(head);
   const clips = [...pin.querySelectorAll('.edit-clip')];
-
-  const jump = document.createElement('button');
-  jump.type = 'button';
-  jump.className = 'edit-jump';
-  jump.textContent = 'Recent years →';
-  jump.setAttribute('aria-label', 'Jump to recent years in the career timeline');
-  pin.querySelector('.edit-head .section-subtitle')?.append(jump);
-  const seek = () => {
-    const hold = parseFloat(getComputedStyle(pin).getPropertyValue('--end-hold')) / 100;
-    if (!Number.isFinite(hold)) return;
-    const r = pin.getBoundingClientRect();
-    scrollTo({ top: scrollY + r.top + r.height - innerHeight * (1 + hold) - 2, behavior: 'instant' });
-  };
-  jump.addEventListener('click', seek);
 
   let raf = 0;
   let visible = true;
@@ -57,7 +44,7 @@ export function initCareerPlayhead(pin) {
        window narrowed since load), nor when keyboard focus has dropped the
        scrub. */
     const live = r.top <= 1 && r.bottom >= vh - 1 && getComputedStyle(stage).position === 'sticky'
-      && !pin.matches(':has(:focus-visible:not(.edit-jump))');
+      && !pin.matches(':has(:focus-visible)');
     head.classList.toggle('is-live', live);
     /* The back-to-top button would sit on the last lane. */
     document.documentElement.classList.toggle('edit-live', live);
@@ -70,8 +57,9 @@ export function initCareerPlayhead(pin) {
     const sr = stage.getBoundingClientRect();
     head.style.setProperty('--head-x', `${x - sr.left}px`);
     const rr = ruler.getBoundingClientRect();
-    /* From the ruler down, clear of the title above it. */
+    /* From the ruler, clear of the title above it, to the foot of the lanes. */
     head.style.top = `${rr.top - sr.top}px`;
+    head.style.height = `${lastTrack.getBoundingClientRect().bottom - rr.top}px`;
     const year = yearAt((x - rr.left) / rr.width, start, span);
     if (year !== lastYear) { chip.textContent = year; lastYear = year; }
     const now = clips.filter((c) => { const b = c.getBoundingClientRect(); return b.left <= x && x < b.right; });
@@ -99,8 +87,6 @@ export function initCareerPlayhead(pin) {
     pin.removeEventListener('focusout', queue);
     cancelAnimationFrame(raf);
     head.remove();
-    jump.removeEventListener('click', seek);
-    jump.remove();
     document.documentElement.classList.remove('edit-live');
     for (const c of marked) c.classList.remove('is-under-head');
   };

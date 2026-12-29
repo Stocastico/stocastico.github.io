@@ -84,7 +84,7 @@ describe('reveal: nothing on screen stays invisible', () => {
 describe('reveal: landing directly on a section shows it', () => {
   /* Clicking a nav item, or opening a shared deep link. Before the fix this
      left the whole target section at opacity 0 on mobile. */
-  const ANCHORS = ['#about', '#projects', '#places', '#contact'];
+  const ANCHORS = ['#about', '#projects', '#contact'];
   for (const [label, viewport] of [['desktop', VIEWPORTS.desktop], ['mobile', VIEWPORTS.mobile]]) {
     for (const hash of ANCHORS) {
       test(`landing on ${hash} at ${label}`, async () => {
@@ -151,7 +151,7 @@ describe('reveal: degraded environments still show content', () => {
 });
 
 describe('content: the sections that carry the substance are populated', () => {
-  test('homepage renders the project carousel, publications and the world map', async () => {
+  test('homepage renders the project carousel and publications', async () => {
     const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop });
     try {
       // Exercise the deferred import on a slow connection as well as a fast one.
@@ -174,15 +174,11 @@ describe('content: the sections that carry the substance are populated', () => {
         caption: (document.querySelector('#projects-carousel .cyl-title') || {}).textContent || '',
         papers: document.querySelectorAll('#career .edit-paper').length,
         contacts: document.querySelectorAll('.contact-card').length,
-        mapCountries: document.querySelectorAll('.world-map .wm-country').length,
-        mapLand: document.querySelectorAll('.world-map .wm-land').length,
       }));
       assert.equal(counts.carousels, 1, 'the projects carousel did not replace the server-rendered cards');
       assert.ok(counts.caption.trim().length > 0, 'the carousel has no project name');
       assert.ok(counts.papers >= 30, `papers on the timeline: ${counts.papers}`);
       assert.ok(counts.contacts >= 3, `contact cards: ${counts.contacts}`);
-      assert.ok(counts.mapCountries > 10, `highlighted countries: ${counts.mapCountries}`);
-      assert.ok(counts.mapLand > 0, 'the world map has no land silhouette');
     } finally { await page.close(); }
   });
 
@@ -871,7 +867,7 @@ describe('type roles: chrome is never set in the prose face', () => {
   const CHROME = [
     'nav', '.site-footer', '.skip-link', '#cmd-overlay', 'button', 'select', 'label', '.btn',
     '.cv-back-link', '.hero-location', '.stat-item', '.contact-card',
-    '.wm-legend-item', '.gl-item', '.post-meta', '.unesco-name', '.post h2', '.post h3',
+    '.gl-item', '.post-meta', '.unesco-name', '.post h2', '.post h3',
   ].join(', ');
   /* 'Archivo Display' is not a fourth face: it is the Archivo file under a
      second @font-face with font-display: block, for the condensed display
@@ -936,7 +932,7 @@ describe('home: plain vertical scroll', () => {
     await page.waitForTimeout(1200);
     return page;
   };
-  const SECTIONS = ['about', 'career', 'projects', 'places', 'contact'];
+  const SECTIONS = ['about', 'career', 'projects', 'contact'];
 
   test('one title per section, one progress bar, nothing else held', async () => {
     const page = await open(SIZES[0]);
@@ -949,7 +945,7 @@ describe('home: plain vertical scroll', () => {
           .map((el) => el.className),
       }), SECTIONS);
       assert.equal(r.tags, 0, 'an eyebrow still doubles a title');
-      assert.deepEqual(r.heads, [1, 1, 1, 1, 1]);
+      assert.deepEqual(r.heads, [1, 1, 1, 1]);
       assert.equal(r.bars, 1, `${r.bars} progress bars`);
       assert.deepEqual(r.held.sort(), ['edit-stage', 'tv-stage']);
     } finally { await page.close(); }
@@ -968,14 +964,12 @@ describe('home: plain vertical scroll', () => {
       }
     });
 
-    test(`${size}: Selected work shares its screen with the carousel, Places with its map`, async () => {
-      for (const [hash, last] of [['#projects', '#projects-carousel .cyl-bar'], ['#places', '#places .places-more']]) {
-        const page = await open(viewport, hash);
-        try {
-          const bottom = await page.$eval(last, (el) => el.getBoundingClientRect().bottom);
-          assert.ok(bottom <= viewport.height + 1, `${hash}: ends ${Math.round(bottom - viewport.height)}px below the window`);
-        } finally { await page.close(); }
-      }
+    test(`${size}: Selected work shares its screen with the carousel`, async () => {
+      const page = await open(viewport, '#projects');
+      try {
+        const bottom = await page.$eval('#projects-carousel .cyl-bar', (el) => el.getBoundingClientRect().bottom);
+        assert.ok(bottom <= viewport.height + 1, `ends ${Math.round(bottom - viewport.height)}px below the window`);
+      } finally { await page.close(); }
     });
 
     test(`${size}: pinned timeline: title on screen, a row per lane, the names leave with the scroll`, async () => {
@@ -989,16 +983,17 @@ describe('home: plain vertical scroll', () => {
           headBottom: document.querySelector('.edit-head').getBoundingClientRect().bottom,
           chip: document.querySelector('.edit-playhead-year').getBoundingClientRect().top,
           lineBottom: document.querySelector('.edit-playhead').getBoundingClientRect().bottom,
-          rulerBottom: document.querySelector('.edit-ruler').getBoundingClientRect().bottom,
+          lineWidth: parseFloat(getComputedStyle(document.querySelector('.edit-playhead'), '::before').width),
           scroller: getComputedStyle(document.querySelector('.edit-scroll')).overflowY,
           nameRight: Math.max(...[...document.querySelectorAll('.edit-lane-name')].map((n) => n.getBoundingClientRect().right)),
           trackBottom: [...document.querySelectorAll('.edit-track')].pop().getBoundingClientRect().bottom,
         }));
         assert.ok(r.title >= 68 && r.title < viewport.height / 3, `the title is at ${Math.round(r.title)}`);
         assert.ok(r.chip >= r.headBottom - 1, `the playhead's year is on the title (${Math.round(r.chip)} < ${Math.round(r.headBottom)})`);
-        assert.ok(r.lineBottom <= r.rulerBottom + 1, `the playhead runs over the clips (${Math.round(r.lineBottom)} > ${Math.round(r.rulerBottom)})`);
+        assert.ok(Math.abs(r.lineBottom - r.trackBottom) <= 2, `the playhead ends at ${Math.round(r.lineBottom)}, the last lane at ${Math.round(r.trackBottom)}`);
+        assert.ok(r.lineWidth <= 2, `the playhead is ${r.lineWidth}px wide`);
         assert.equal(r.scroller, 'clip', 'a scroller nested in the held stage');
-        assert.ok(r.trackBottom <= viewport.height + 1, `the last lane ends at ${Math.round(r.trackBottom)}`);
+        assert.ok(r.trackBottom <= viewport.height - 24, `no space under the last lane, which ends at ${Math.round(r.trackBottom)}`);
         assert.ok(r.nameRight <= 1, `the names are still on screen mid-scroll (${Math.round(r.nameRight)})`);
 
         await page.evaluate((y) => scrollTo({ top: y, behavior: 'instant' }), pin.top);
@@ -1014,14 +1009,14 @@ describe('home: plain vertical scroll', () => {
     });
   }
 
-  test('the holds are short: 0.2 of a screen after the TV, 0.35 after the timeline', async () => {
+  test('the holds are short: 0.2 of a screen after the TV and before the timeline moves, 0.35 after it', async () => {
     const page = await open(SIZES[0]);
     try {
       const h = await page.evaluate(() => {
         const px = (el, name) => parseFloat(getComputedStyle(el).getPropertyValue(name));
-        return [px(document.querySelector('.tv-pin'), '--tv-hold'), px(document.querySelector('.edit-pin'), '--end-hold')];
+        return [px(document.querySelector('.tv-pin'), '--tv-hold'), px(document.querySelector('.edit-pin'), '--start-hold'), px(document.querySelector('.edit-pin'), '--end-hold')];
       });
-      assert.deepEqual(h, [20, 35]);
+      assert.deepEqual(h, [20, 20, 35]);
     } finally { await page.close(); }
   });
 
@@ -1041,12 +1036,63 @@ describe('home: plain vertical scroll', () => {
     });
   }
 
-  test('the timeline takes 150% of a screen to cross, and its pause', async () => {
+  test('the timeline takes 150% of a screen to cross, and its two pauses', async () => {
     const page = await open(SIZES[0]);
     try {
-      assert.equal(await page.$eval('.edit-pin', (el) => el.offsetHeight / innerHeight), 2.85);
+      assert.equal(await page.$eval('.edit-pin', (el) => el.offsetHeight / innerHeight), 3.05);
     } finally { await page.close(); }
   });
+
+  test('the timeline is whole on screen, papers included, before it moves sideways', async () => {
+    const page = await open(SIZES[0]);
+    try {
+      const top = await page.$eval('.edit-pin', (el) => el.getBoundingClientRect().top + scrollY);
+      const left = async (y) => {
+        await page.evaluate((to) => scrollTo({ top: to, behavior: 'instant' }), top + y);
+        await page.waitForTimeout(200);
+        return page.$eval('.edit', (el) => el.getBoundingClientRect().left);
+      };
+      const start = await left(0);
+      assert.ok(Math.abs(await left(0.18 * SIZES[0].height) - start) <= 1, 'it moves as soon as it is held');
+      assert.ok(await left(0.4 * SIZES[0].height) < start - 50, 'it never moves');
+    } finally { await page.close(); }
+  });
+
+  test('no red line stands at the present, at any width', async () => {
+    for (const viewport of [SIZES[0], VIEWPORTS.mobile]) {
+      const page = await open(viewport);
+      try {
+        const marks = await page.$$eval('.edit-ruler, .edit-track', (els) => els.map((el) => getComputedStyle(el, '::after').content).filter((c) => c !== 'none'));
+        assert.deepEqual(marks, []);
+      } finally { await page.close(); }
+    }
+  });
+
+  test('the photograph is credited only where the TV is shown', async () => {
+    for (const [viewport, shown] of [[SIZES[0], true], [VIEWPORTS.mobile, false]]) {
+      const page = await open(viewport);
+      try {
+        assert.equal(await page.locator('.tv-credit').isVisible(), shown, `${viewport.width}px`);
+      } finally { await page.close(); }
+    }
+  });
+
+  for (const viewport of [...SIZES, { width: 1920, height: 1080 }, { width: 768, height: 1024 }]) {
+    test(`${viewport.width}×${viewport.height}: the hero's sentence is one line, inside the window`, async () => {
+      const page = await open(viewport, '#hero');
+      try {
+        const r = await page.$eval('.hero-tagline', (el) => {
+          const k = el.getBoundingClientRect().width / el.offsetWidth; // the TV scales the hero
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          const rects = [...range.getClientRects()].filter((b) => b.width);
+          return { lines: el.offsetHeight / parseFloat(getComputedStyle(el).lineHeight), k, right: Math.max(...rects.map((b) => b.right)) };
+        });
+        assert.equal(Math.round(r.lines), 1);
+        assert.ok(r.right <= viewport.width, `ends at ${Math.round(r.right)}`);
+      } finally { await page.close(); }
+    });
+  }
 
   test('too short a window does not hold the timeline', async () => {
     const page = await open({ width: 1440, height: 500 });
