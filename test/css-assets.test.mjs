@@ -31,7 +31,7 @@ const RUNTIME_VARS = new Set([
   '--track-rows',
   '--edit-rows',
   '--at', '--route-run', // the travel chart: a home's place on the route (generator) and the time it takes to draw
-  '--years', '--cyl-h', '--cyl-hint-y', '--project-hero-pos',            //   the ruler's span in years: one gridline each
+  '--years', '--project-hero-pos',            //   the ruler's span in years: one gridline each
 ]);
 
 test('css: every var(--x) in styles.css resolves to a definition', () => {

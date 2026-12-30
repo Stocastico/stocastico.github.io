@@ -221,6 +221,11 @@ export class TvIntro {
     const p = Math.min(0.85, clamp01((scrollY - this.top) / this.run));
     if (p === this.lastProgress) return;
     this.lastProgress = p;
+    if (this.hintButton && !CSS.supports('animation-timeline: scroll()')) {
+      const fade = clamp01((scrollY - this.top) / 80);
+      this.hintButton.style.opacity = String(1 - fade);
+      this.hintButton.style.visibility = fade === 1 ? 'hidden' : '';
+    }
     if (p === 0.85) {
       this.stage.style.setProperty('--tv-o', 0);
       this.stage.style.setProperty('--tv-scan', 0);

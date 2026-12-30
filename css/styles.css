@@ -265,11 +265,14 @@ a {
   color: var(--accent2-text);
   text-decoration: underline;
   text-underline-offset: 0.2em;
-  transition: opacity var(--t-fast);
+  background: linear-gradient(currentColor, currentColor) left bottom / 0 1px no-repeat;
+  @media (prefers-reduced-motion: no-preference) { transition: background-size 160ms ease; }
 }
 
-.inline-link:hover {
-  opacity: var(--o-hover);
+.inline-link:hover,
+.inline-link:focus-visible {
+  background-size: 100% 1px;
+  text-decoration-color: transparent;
 }
 
 .btn:hover {
@@ -610,7 +613,12 @@ body::before,
   }
 }
 
+.nav-logo:hover .nav-home-icon {
+  filter: hue-rotate(35deg);
+}
+
 .nav-home-icon {
+  transition: filter 160ms ease;
   width: 1.5rem;
   height: 1.5rem;
 }
@@ -652,27 +660,13 @@ body::before,
       }
     }
 
-    &[aria-current='true'] {
+    &[aria-current='true'],
+    &[aria-current='page'] {
       color: var(--text);
 
       &::after {
         width: 100%;
         background: var(--accent2);
-      }
-
-      /* Active section dot above the link */
-      &::before {
-        content: '';
-        position: absolute;
-        top: -8px;
-        left: 50%;
-        transform: translateX(-50%);
-        width: 4px;
-        height: 4px;
-        border-radius: 50%;
-        background: var(--accent2);
-        box-shadow: 0 0 6px var(--accent2-glow);
-        transition: opacity var(--t-med);
       }
     }
   }
@@ -784,11 +778,7 @@ body::before,
   margin-inline: auto;
 }
 
-/* "Scroll ↓" at the bottom of the first screen, gone at the first scroll. A
-   scroll timeline over the first 120px rather than a listener; where scroll
-   timelines are unsupported it simply scrolls away with the hero. On the TV
-   intro (js/tv-intro.js) it is moved out of the hero onto the pin, so it is
-   not shrunk onto the TV's screen. */
+/* The TV pin takes this arrow out of the scaled hero. */
 .scroll-hint {
   position: absolute;
   left: 0;
@@ -805,20 +795,10 @@ body::before,
   pointer-events: none;
 }
 
-.scroll-hint-word {
-  margin-bottom: 0.35rem;
-}
-
-/* Two chevrons, tips only, one under the other: the arrow is drawn, not
-   typed, so it can be big without a heavy glyph. */
-.scroll-hint-chevron {
-  display: block;
-  width: 3rem;
-  height: auto;
-  overflow: visible;
+.scroll-hint svg {
   fill: none;
   stroke: currentColor;
-  stroke-width: 3.5;
+  stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -827,26 +807,19 @@ body::before,
   .scroll-hint {
     animation: scroll-hint-out linear both;
     animation-timeline: scroll(root block);
-    animation-range: 0 120px;
+    animation-range: 0 80px;
   }
 }
 @keyframes scroll-hint-out { to { opacity: 0; visibility: hidden; } }
 
-/* Each chevron slides slowly down and fades, the lower one a beat later, so
-   the pair reads as one motion pointing the way. Decoration (the hint is
-   aria-hidden), so the fade is not text being de-emphasised. */
 @media (prefers-reduced-motion: no-preference) {
-  .scroll-hint-chevron {
-    animation: scroll-hint-drift 2.4s ease-in-out infinite both;
-  }
-  .scroll-hint-chevron + .scroll-hint-chevron {
-    animation-delay: 0.3s;
+  .scroll-hint svg {
+    animation: scroll-hint-drift 2.8s ease-in-out infinite;
   }
 }
 @keyframes scroll-hint-drift {
-  0% { translate: 0 -0.4rem; opacity: 0.25; }
-  40%, 60% { opacity: 1; }
-  100% { translate: 0 0.5rem; opacity: 0.25; }
+  0%, 60%, 100% { translate: 0 -3px; }
+  30% { translate: 0 3px; }
 }
 
 /* The box the grid paints into. Its proportion is reserved up front, with the
@@ -1863,9 +1836,7 @@ body::before,
   border: 1px solid var(--border);
   border-radius: var(--r-sm);
   cursor: pointer;
-  transition: border-color var(--t-fast) var(--ease),
-              background var(--t-fast) var(--ease),
-              color var(--t-fast) var(--ease);
+  transition: border-color 220ms var(--ease), background-color 220ms var(--ease), color 220ms var(--ease);
 }
 
 .link-chip:hover,
@@ -2351,13 +2322,6 @@ a.edit-clip-body:focus-visible {
   }
 }
 
-.edit-hint {
-  display: none;
-  margin-top: 0.75rem;
-  font-size: 0.85rem;
-  color: var(--text-faint);
-}
-
 /* Wide: the lane names are a first column, as track headers. */
 @media (min-width: 1100px) {
   .edit {
@@ -2402,9 +2366,6 @@ a.edit-clip-body:focus-visible {
     padding-inline: 0.35rem;
   }
 
-  .edit-hint {
-    display: block;
-  }
 }
 
 /* ─── Career timeline: pinned and scrubbed (desktop) ────────
@@ -2859,7 +2820,7 @@ a.edit-clip-body:focus-visible {
     /* Dimmed at rest so a white diagram does not glare out of a dark page;
        full strength under the pointer, like the selected clip in a bin. */
     filter: brightness(0.82) saturate(0.85);
-    transition: filter 0.2s ease;
+    transition: filter 220ms ease, scale 320ms var(--ease);
   }
 
   &::after {
@@ -2874,6 +2835,7 @@ a.edit-clip-body:focus-visible {
 .project-card:hover .project-card__thumb img,
 .project-card:focus-visible .project-card__thumb img {
   filter: none;
+  @media (prefers-reduced-motion: no-preference) { scale: 1.02; }
 }
 
 /* Personal projects: the strip is an outline, as a personal clip is on the
@@ -3372,6 +3334,15 @@ a.edit-clip-body:focus-visible {
 /* The copy glyph is a hint, not a control — it appears on hover/focus and is
    aria-hidden either way. It stays visible where hover does not exist, since
    on a touch screen there is no state in which it could appear. */
+.contact-copy.is-copied .contact-copy-icon rect {
+  display: none;
+}
+
+.contact-copy.is-copied .contact-copy-icon path {
+  stroke: var(--accent2);
+}
+
+.contact-copy.is-copied .contact-copy-icon,
 .contact-card--email:hover .contact-copy-icon,
 .contact-copy:focus-visible .contact-copy-icon {
   opacity: 1;
@@ -5077,7 +5048,7 @@ a.edit-clip-body:focus-visible {
     margin-left: 1.25rem;
     position: relative;
     cursor: pointer;
-    transition: border-color var(--t-fast), color var(--t-fast);
+    transition: border-color 160ms, color 160ms, scale 90ms;
   }
 
   /* Hairline divider: the chip is a tool, not a ninth link. */
@@ -5089,6 +5060,10 @@ a.edit-clip-body:focus-visible {
     height: 1.25rem;
     border-left: 1px solid var(--border);
     transform: translateY(-50%);
+  }
+
+  .cmd-trigger-hint:active {
+    @media (prefers-reduced-motion: no-preference) { scale: 0.95; }
   }
 
   .cmd-trigger-hint:hover {
@@ -5198,7 +5173,7 @@ a.edit-clip-body:focus-visible {
   width: 18px;
   height: 18px;
   stroke: var(--accent2);
-  transition: stroke var(--t-fast);
+  transition: translate 160ms ease;
 }
 
 .back-to-top:hover {
@@ -5206,7 +5181,7 @@ a.edit-clip-body:focus-visible {
 }
 
 .back-to-top:hover svg {
-  stroke: var(--accent2);
+  @media (prefers-reduced-motion: no-preference) { translate: 0 -3px; }
 }
 
 .back-to-top.visible {

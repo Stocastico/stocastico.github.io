@@ -455,7 +455,8 @@ describe('contact', () => {
     try {
       await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
       await page.click('.contact-copy');
-      await page.waitForTimeout(300);
+      await page.waitForSelector('.contact-copy.is-copied');
+      assert.equal(await page.getAttribute('.contact-copy-icon path', 'd'), 'M4 12 10 18 21 6');
       const clip = await page.evaluate(() => navigator.clipboard.readText());
       assert.equal(clip, CONTACT_EMAIL, `the clipboard holds "${clip}"`);
 
@@ -464,6 +465,7 @@ describe('contact', () => {
       const toast = await page.textContent('.toast');
       assert.match(toast, /copied/i, `the confirmation reads "${toast}"`);
       assert.equal(await page.getAttribute('.toast', 'role'), 'status');
+      await page.waitForSelector('.contact-copy.is-copied', { state: 'detached' });
     } finally { await ctx.close(); }
   });
 
