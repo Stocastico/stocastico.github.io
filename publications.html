@@ -258,7 +258,6 @@
   </script>
   <!-- /generated:publications-jsonld -->
 
-  <!-- Open Graph / Twitter Card -->
   <meta property="og:type"        content="website" />
   <meta property="og:url"         content="https://stefanomasneri.com/publications.html" />
   <meta property="og:title"       content="Publications | Stefano Masneri" />
@@ -269,7 +268,6 @@
   <meta name="twitter:title"       content="Publications | Stefano Masneri" />
   <meta name="twitter:description" content="Full list of peer-reviewed publications by Stefano Masneri." />
 
-  <!-- Self-hosted fonts -->
   <link rel="preload" href="fonts/archivo-latin-wdth-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="css/fonts.css" />
 
@@ -303,15 +301,13 @@
   <link rel="alternate" type="application/atom+xml" title="Stefano Masneri — projects &amp; now" href="/feed.xml" />
   <link rel="stylesheet" href="css/styles.css" />
   <link rel="stylesheet" href="css/publications.css" />
-  <!-- Scroll-reveal elements start at opacity:0 and are revealed by JS.
-       Without JS, show them so content is never invisible. -->
+  <!-- Keep reveal content visible without JavaScript. -->
   <noscript><style>[data-animate]{opacity:1 !important;transform:none !important;}</style></noscript>
 </head>
 
 <body>
   <a class="skip-link" href="#publications-content">Skip to publications</a>
 
-  <!-- ═══════════════ NAVIGATION ═══════════════ -->
   <nav id="navbar" role="navigation" aria-label="Main navigation">
     <div class="nav-inner">
       <a href="index.html" class="nav-logo" aria-label="Home">
@@ -345,7 +341,6 @@
     </div>
   </nav>
 
-  <!-- ═══════════════ PUBLICATIONS PAGE CONTENT ═══════════════ -->
   <main id="publications-content" class="section projects-page" aria-label="Publications">
     <div class="container">
 
@@ -507,7 +502,6 @@
     </div><!-- /.container -->
   </main>
 
-  <!-- ═══════════════ FOOTER ═══════════════ -->
   <footer class="site-footer">
     <div class="container">
       <nav class="footer-social" aria-label="Profiles">
@@ -519,23 +513,12 @@
     </div>
   </footer>
 
-  <!-- Back to top button -->
   <button class="back-to-top" id="back-to-top" aria-label="Back to top">
     <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <path d="M12 19V5M5 12l7-7 7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
     </svg>
   </button>
 
-  <!-- Command palette — opened with ⌘K / Ctrl+K.
-
-       A real <dialog>, opened with showModal(). That one call replaces the
-       four things this used to hand-roll: the top layer (so no z-index race),
-       background inert, Escape-to-close, and returning focus to whatever
-       opened it. role="dialog" and aria-modal are implicit and must NOT be
-       written out — an explicit aria-modal on a modal dialog is redundant at
-       best. Visibility is the `open` attribute the browser manages, not
-       `hidden`, which is what made the old markup able to disagree with the
-       CSS. -->
   <dialog class="cmd-overlay" id="cmd-overlay" aria-label="Command palette">
     <div class="cmd-box">
       <div class="cmd-search-row">

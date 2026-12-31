@@ -753,7 +753,6 @@ ${links.map(l => `        <a href="${escapeHtml(l.url)}" target="_blank" rel="no
     </div>
   </nav>
 
-  <!-- Project title block -->
   <header class="project-hero" aria-label="${titleEsc}">
     <div class="project-hero__inner">
       <p class="post-back-row">
@@ -797,14 +796,7 @@ ${linksHtml}
     </svg>
   </button>
 
-  <!-- Command palette — opened with ⌘K / Ctrl+K.
-
-       This block is the reason the navbar's ⌘K chip does anything.
-       initCommandPalette() returns early when #cmd-overlay is absent, so a page
-       born without it advertises a shortcut in the navbar that silently does
-       nothing — the exact bug the palette was rolled out to all 21 pages to
-       fix. No generator owns this markup, so if the scaffold does not carry it,
-       nothing will put it back; test/new-project.test.js asserts it is here. -->
+  <!-- Keep #cmd-overlay on every page that exposes the keyboard shortcut. -->
   <dialog class="cmd-overlay" id="cmd-overlay" aria-label="Command palette">
     <div class="cmd-box">
       <div class="cmd-search-row">

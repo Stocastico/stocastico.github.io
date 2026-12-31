@@ -32,7 +32,6 @@
   <meta name="twitter:title"       content="Page not found | Stefano Masneri" />
   <meta name="twitter:description" content="The page you followed isn’t here. Visit stefanomasneri.com for ML, computer-vision, and AR work." />
 
-  <!-- Self-hosted fonts -->
   <link rel="preload" href="/fonts/archivo-latin-wdth-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/css/fonts.css" />
 
@@ -144,7 +143,6 @@
 <body>
   <a class="skip-link" href="#error-content">Skip to content</a>
 
-  <!-- ═══════════════ NAVIGATION ═══════════════ -->
   <nav id="navbar" role="navigation" aria-label="Main navigation">
     <div class="nav-inner">
       <a href="/" class="nav-logo" aria-label="Home">
@@ -189,16 +187,6 @@
 
   <!-- Wires the mobile menu + theme toggle; all other inits no-op when their
        target elements are absent on this minimal page. -->
-  <!-- Command palette — opened with ⌘K / Ctrl+K.
-
-       A real <dialog>, opened with showModal(). That one call replaces the
-       four things this used to hand-roll: the top layer (so no z-index race),
-       background inert, Escape-to-close, and returning focus to whatever
-       opened it. role="dialog" and aria-modal are implicit and must NOT be
-       written out — an explicit aria-modal on a modal dialog is redundant at
-       best. Visibility is the `open` attribute the browser manages, not
-       `hidden`, which is what made the old markup able to disagree with the
-       CSS. -->
   <dialog class="cmd-overlay" id="cmd-overlay" aria-label="Command palette">
     <div class="cmd-box">
       <div class="cmd-search-row">

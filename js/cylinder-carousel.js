@@ -1,26 +1,6 @@
-/* CylinderCarousel — the projects, on a wall that bends at the edges.
-
-   The card in the middle is a flat, undistorted picture; toward the edges of the
-   screen the wall curves away and the cards grow taller, hard at first sight
-   and gently near the middle. The profile and the easing are measured on the
-   reference carousel and pinned by test/cylinder.test.mjs: flat across the
-   centre card, then a hyperbola; a card moves at once at top speed and eases out
-   exponentially (tau 0.22 s), with no spring. The maths is in js/cylinder.js
-   (pure); this file is the canvas, the pointer and the loop.
-
-   Drag, flick, wheel sideways, press an arrow key or a button. Optionally it
-   advances by itself every few seconds.
-
-   Canvas2D, no Three.js. Each card is rendered once to an offscreen canvas
-   (picture, year chip, personal outline, bottom strip — the project-card frame
-   of css/styles.css) and then drawn in thin vertical strips, each snapped to
-   whole device pixels so neighbours tile with no seam. The real DOM underneath
-   is one <a> laid over the centre card and a caption, so keyboard, screen
-   reader and crawler get a link and a name, not a picture.
-
-   Still by default: nothing runs between gestures. The loop starts on input and
-   stops when the carousel comes to rest. Reduced motion: no easing and no
-   autoplay, the cards jump to where they land. */
+/* Cache each card offscreen and tile strips on device-pixel boundaries to avoid seams.
+   Keep the active link and caption in the DOM for keyboard and screen-reader access.
+   Geometry and easing live in cylinder.js. */
 import { THEME, rgba } from './theme.js';
 import {
   cylinderX,
@@ -155,8 +135,6 @@ export class CylinderCarousel {
     return { n: f.length, avg: f.reduce((s, x) => s + x, 0) / f.length, p95: f[Math.min(f.length - 1, Math.floor(f.length * 0.95))] };
   }
 
-  /* ---- autoplay ------------------------------------------------------ */
-
   _autoplay(ms) {
     clearInterval(this._auto);
     this._auto = 0;
@@ -168,8 +146,6 @@ export class CylinderCarousel {
       this.go(1);
     }, every);
   }
-
-  /* ---- DOM ---------------------------------------------------------- */
 
   _build() {
     const r = this.root;
@@ -217,8 +193,6 @@ export class CylinderCarousel {
     img.src = src;
   }
 
-  /* ---- the profile ---------------------------------------------------- */
-
   /* Height multiplier at arc length s, and screen x of that point, and back. In
      'bend' x is the arc length itself. */
   _scaleAt(s) {
@@ -232,8 +206,6 @@ export class CylinderCarousel {
   _sAt(x) {
     return this.mode === 'bend' ? x : cylinderS(x, this.R, this.F, 'equidistant');
   }
-
-  /* ---- layout ------------------------------------------------------- */
 
   /* Geometry for a centre card `cardW` wide: its height, the pitch, the curve
      and the canvas height the curve needs at the screen edge. */
@@ -289,8 +261,6 @@ export class CylinderCarousel {
     this._cards.clear();
     this._render();
   }
-
-  /* ---- the cards ----------------------------------------------------- */
 
   _card(i) {
     let c = this._cards.get(i);
@@ -362,8 +332,6 @@ export class CylinderCarousel {
     this._cards.set(i, c);
     return c;
   }
-
-  /* ---- drawing -------------------------------------------------------- */
 
   _render() {
     if (!this.W) return;
@@ -452,11 +420,10 @@ export class CylinderCarousel {
       this.link.href = it.url;
       this.link.setAttribute('aria-label', `Open ${it.title}`);
       this.title.textContent = it.title;
-      /* One line: the summary's first sentence, cut by CSS where the caption ends. */
+
       this.sum.textContent = (it.summary.match(/^.*?[.!?](?=\s|$)/) || [it.summary])[0];
       this.meta.textContent = `${it.kind === 'personal' ? 'Personal' : 'Work'} · ${it.year}`;
-      /* "04 / 15" for the eye, "Project 4 of 15" for the ear: read out as
-         digits and a slash it would be "zero four slash fifteen". */
+      /* Announce the position in words instead of reading the padded digits. */
       const k = mod(j, this.n) + 1;
       const w = Math.max(2, String(this.n).length);
       const digit = document.createElement('span');
@@ -469,8 +436,6 @@ export class CylinderCarousel {
       if (this._barH !== undefined && this.bar.offsetHeight !== this._barH) requestAnimationFrame(() => this._layout());
     }
   }
-
-  /* ---- motion --------------------------------------------------------- */
 
   _schedule() {
     if (this._raf) return;
@@ -511,8 +476,6 @@ export class CylinderCarousel {
     this.target = momentumTarget(this.pos, vel);
     this._schedule();
   }
-
-  /* ---- input ---------------------------------------------------------- */
 
   _down(e) {
     if (e.button !== 0 || e.target.closest('.cyl-bar')) return;

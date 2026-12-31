@@ -14,7 +14,6 @@
   <title>Stefano Masneri | AI that understands and creates video</title>
   <link rel="canonical" href="https://stefanomasneri.com/" />
 
-  <!-- Open Graph / Twitter Card -->
   <meta property="og:type"        content="website" />
   <meta property="og:url"         content="https://stefanomasneri.com/" />
   <meta property="og:title"       content="Stefano Masneri | AI that understands and creates video" />
@@ -25,7 +24,6 @@
   <meta name="twitter:title"       content="Stefano Masneri | AI that understands and creates video" />
   <meta name="twitter:description" content="Senior AI Engineer at Mediapro, PhD in Computer Science. Computer vision and generative AI for audiovisual production. Based in San Sebastián, Spain." />
 
-  <!-- JSON-LD structured data -->
   <script type="application/ld+json">
   [
     {
@@ -69,12 +67,7 @@
   ]
   </script>
 
-  <!-- Theme colour for browser chrome (Android, Safari PWA) -->
 
-  <!-- Self-hosted fonts (no external requests to Google) -->
-  <!-- Preload the two faces used above the fold so text doesn't re-flow when
-       fonts arrive (Source Serif 4 for prose, JetBrains Mono for the hero
-       name and every other headline). -->
   <link rel="preload" href="fonts/archivo-latin-wdth-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="/img/tv-room.webp" as="image" type="image/webp" fetchpriority="high" media="(min-width: 768px) and (prefers-reduced-motion: no-preference) and (forced-colors: none)" />
   <link rel="stylesheet" href="css/fonts.css" />
@@ -108,27 +101,15 @@
   <link rel="alternate" type="application/atom+xml" title="Stefano Masneri — projects &amp; now" href="/feed.xml" />
 
   <link rel="stylesheet" href="css/styles.css" />
-  <!-- Scroll-reveal elements start at opacity:0 and are revealed by JS.
-       Without JS, show them so content is never invisible. -->
+  <!-- Keep reveal content visible without JavaScript. -->
   <noscript><style>[data-animate]{opacity:1 !important;transform:none !important;}</style></noscript>
 </head>
 
 <body>
-  <!-- Reading progress bar. Driven by a CSS scroll-progress timeline
-       (animation-timeline: scroll(root block)), not by a scroll handler —
-       nothing in JS touches this element. See .reading-progress in
-       css/styles.css. -->
   <div class="reading-progress" id="reading-progress" aria-hidden="true"></div>
-  <!-- Points at the main landmark, which starts at the hero — not at #about.
-       Skipping to #about skipped the nav *and* the hero, and the hero is not
-       decoration: it holds the page heading, the "Download CV" button and the
-       link to the LeNet page. Everything focusable in it sits before #about in
-       the DOM, so a keyboard user who took the skip link could never reach the
-       CV download by tabbing forward — the shortcut quietly cost them the
-       page's one call to action. -->
+  <!-- Keep the hero inside the skip target. -->
   <a class="skip-link" href="#main-content">Skip to main content</a>
 
-  <!-- ═══════════════ NAVIGATION ═══════════════ -->
   <nav id="navbar" role="navigation" aria-label="Main navigation">
     <div class="nav-inner">
       <a href="#hero" class="nav-logo" aria-label="Home">
@@ -162,19 +143,10 @@
     </div>
   </nav>
 
-  <!-- The main landmark opens here rather than after the hero. The hero
-       carries the page's only top-level heading, so leaving it outside put the
-       document's primary heading in no landmark at all — and made the skip
-       link above land past it. Purely a wrapper: nothing in css/styles.css
-       selects `main`. -->
   <main id="main-content">
 
-  <!-- ═══════════════ HERO ═══════════════ -->
   <section id="hero" aria-label="Introduction">
-    <!-- The name, as an untuned television shows it (js/hero-grid.js). The h1
-         is the real text — crawlers, no-JS, print and screen readers read it —
-         and the canvas is aria-hidden decoration painted over the same box.
-         CSS hides the text only once #hero carries .is-drawn. -->
+    <!-- The h1 stays visible until the canvas paints. -->
     <div class="field">
       <h1 class="hero-name" id="hero-name">Stefano Masneri</h1>
       <canvas id="field-canvas" aria-hidden="true"></canvas>
@@ -189,26 +161,18 @@
       </div>
     </div>
 
-    <!-- A nudge to scroll, gone at the first scroll (a CSS scroll timeline).
-         Decoration: the page scrolls whether or not anyone reads it. -->
     <p class="scroll-hint" aria-hidden="true"><svg width="20" height="42" viewBox="0 0 20 42" aria-hidden="true" focusable="false"><path d="M10 2v37m-7-7 7 7 7-7"/></svg></p>
   </section>
 
-  <!-- ═══════════════ ABOUT ═══════════════ -->
   <section id="about" class="section" aria-label="About me">
     <div class="container">
       <header class="section-header" data-animate>
         <h2 class="section-title">Behind the camera</h2>
       </header>
 
-      <!-- Top: photo + stats + bio -->
       <div class="about-top">
         <div class="about-photo-col" data-animate data-delay="100">
           <div class="photo-card">
-            <!-- WebP directly, no <picture>/JPEG fallback. Every browser that
-                 can run this site's ES modules has decoded WebP since 2020, so
-                 the fallback was a 132 KB file kept in the repo and copied into
-                 dist/ for a visitor who cannot exist. -->
             <img src="img/photo.webp" alt="Stefano Masneri" class="photo-img" width="1088" height="1088" loading="lazy" />
           </div>
         </div>
@@ -238,11 +202,7 @@
         </div>
       </div>
 
-      <!-- Quick stats — plain numbers in the HTML (no count-up), so crawlers,
-           no-JS visitors and print all see the real values.
-           Sits below the photo/bio row so the three cards
-           get the full container width instead of stacking in a ~120px
-           column. -->
+      <!-- Regenerate totals with generate-cards. -->
       <div class="stats-row" data-animate data-delay="150">
         <!-- generated:about-stats -->
         <div class="stat-item"><span class="stat-number">3</span><span class="stat-label">Countries</span></div>
@@ -254,7 +214,6 @@
     </div>
   </section>
 
-  <!-- ═══════════════ CAREER ═══════════════ -->
   <section id="career" class="section section-alt" aria-label="Career">
     <div class="container">
       <!-- Server-rendered by `npm run generate-cards` from data/cv.yaml,
@@ -386,18 +345,13 @@
     </div>
   </section>
 
-  <!-- ═══════════════ PROJECTS ═══════════════ -->
   <section id="projects" class="section" aria-label="Projects">
     <div class="container">
       <header class="section-header" data-animate>
         <h2 class="section-title">Selected work</h2>
         <p class="section-subtitle">Work, research and side projects. The <a href="projects.html" class="inline-link">full list</a> has the details.</p>
       </header>
-      <!-- The projects carousel. Server-rendered by `npm run generate-cards`:
-           every project in data/projects.js, in carouselOrder(), as plain cards. That
-           is the no-JS and crawler view, a scroll-snap row of real links. On
-           load js/main.js hands this element to js/cylinder-carousel.js, which
-           replaces the cards with the carousel built from the same data. -->
+      <!-- Keep project links usable without JavaScript. -->
       <div class="cyl-host" id="projects-carousel">
         <!-- generated:project-cards -->
         <a href="projects/gaussian-nerf.html" class="project-card" data-tags="computer-vision ar-3d"><div class="project-card__thumb"><img src="/img/thumbs/gaussian-nerf.webp" width="640" height="360" loading="lazy" decoding="async" alt=""><div class="project-card__meta"><span class="project-card__year">2025</span></div></div><div class="project-card__body"><h3 class="project-card__title">3D reconstruction using Gaussian Splatting and NeRF</h3><div class="project-card__tags"><span class="project-tag">Computer Vision</span><span class="project-tag">AR &amp; 3D</span></div><p class="project-card__desc">Real locations captured as photorealistic assets for LED-volume virtual production. Gaussian Splatting and NeRF benchmarked against commercial tools, then shipped as a desktop app that reconstructs locally or on Azure.</p></div></a>
@@ -420,7 +374,6 @@
     </div>
   </section>
 
-  <!-- ═══════════════ CONTACT ═══════════════ -->
   <section id="contact" class="section section-alt" aria-label="Contact">
     <div class="container">
       <header class="section-header" data-animate>
@@ -430,7 +383,6 @@
         <p class="contact-lead" data-animate>
           Stalk my projects on GitHub, read my papers on Scholar, offer me a job on LinkedIn. Or just send me an email.
         </p>
-        <!-- Contact cards written directly in HTML; update href/value when details change -->
         <div class="contact-grid" id="contact-grid">
 
           <!-- generated:contact-email -->
@@ -503,11 +455,6 @@
     </div>
   </section>
 
-  <!-- ═══════════════ END OF TRANSMISSION ═══════════════
-       After Contact, which stays whole and untouched: the last picture
-       collapses to a line and a dot (scroll-driven, desktop only) and the test
-       pattern comes up. Everywhere else it is the static test pattern. The
-       footer follows. Decorative layers are aria-hidden; the slate is text. -->
   <section id="signoff" class="signoff" aria-label="End of transmission">
     <div class="signoff-stage">
       <div class="signoff-pattern" aria-hidden="true"></div>
@@ -517,7 +464,6 @@
 
   </main>
 
-  <!-- ═══════════════ FOOTER ═══════════════ -->
   <footer class="site-footer">
     <div class="container">
       <nav class="footer-social" aria-label="Profiles">
@@ -530,16 +476,6 @@
     </div>
   </footer>
 
-  <!-- Command palette — opened with ⌘K / Ctrl+K
-
-       A real <dialog>, opened with showModal(). That one call replaces the
-       four things this used to hand-roll: the top layer (so no z-index race),
-       background inert, Escape-to-close, and returning focus to whatever
-       opened it. role="dialog" and aria-modal are implicit and must NOT be
-       written out — an explicit aria-modal on a modal dialog is redundant at
-       best. Visibility is the `open` attribute the browser manages, not
-       `hidden`, which is what made the old markup able to disagree with the
-       CSS. -->
   <dialog class="cmd-overlay" id="cmd-overlay" aria-label="Command palette">
     <div class="cmd-box">
       <div class="cmd-search-row">
@@ -559,17 +495,12 @@
     </div>
   </dialog>
 
-  <!-- Back to top button — shown after scrolling past the hero -->
   <button class="back-to-top" id="back-to-top" aria-label="Back to top">
     <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <path d="M12 19V5M5 12l7-7 7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
     </svg>
   </button>
 
-  <!-- ES module entry point. Vite bundles js/main.js; data modules, Three.js
-       and every single-page module load via dynamic import() behind DOM-id
-       gates, so this page only downloads what it renders. Module scripts are
-       implicitly deferred — execution waits until DOM is parsed. -->
   <script type="module" src="/js/main.js"></script>
   <!-- generated:speculation-rules -->
   <script type="speculationrules">

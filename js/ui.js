@@ -1,31 +1,7 @@
-/* ═══════════════════════════════════════════════════════════
-   UI BEHAVIOURS — navigation, command palette, scroll chrome.
-
-   Pure DOM API — no Three.js, no WebGL. Covers the navbar,
-   back-to-top, mobile menu, hero tagline
-   reveal, the ⌘K command palette, and the toast it pops.
-   (The reading-progress bar is a CSS scroll timeline now —
-   see .reading-progress in the stylesheet.)
-
-   Content rendering (publications, projects, CV) and the
-   DOMContentLoaded orchestration stay in js/main.js.
-   ═══════════════════════════════════════════════════════════ */
 import { prefersReducedMotion, escapeHtml, rafThrottle } from './utils.js';
 import { CONTACT_EMAIL } from './contact.js';
 
-/* ═══════════════════════════════════════════════════════════
-   LISTENER / OBSERVER BOOKKEEPING
-
-   The page-teardown system in js/main.js (pagehide → destroy()) needs every
-   document/window-level listener and every observer registered here to be
-   releasable, otherwise they survive into the bfcache and leak across
-   navigations. Each init below builds a `bag`, registers through it, and
-   returns `bag.teardown` so main.js can dispose it like any other disposable.
-
-   `on()` mirrors the existing guards in this file (no-op when the target has
-   no addEventListener — the hand-rolled test mocks rely on that), and uses
-   optional-chained removeEventListener so teardown is safe on mocks that only
-   implement half the EventTarget surface. */
+/* Register listeners and observers with the teardown bag for page disposal. */
 function listenerBag() {
   const cleanups = [];
   return {
@@ -40,21 +16,12 @@ function listenerBag() {
   };
 }
 
-/* The light/dark toggle and the palette picker lived here (initTheme,
-   applyPalette, resolvedTheme and their live-region announcer). The site
-   ships one theme since the Montaggio redesign (#188) — see the note at the
-   top of data/palettes.yaml — so there is nothing left to switch. */
-
-/* ═══════════════════════════════════════════════════════════
-   NAVBAR SCROLL BEHAVIOUR
-   ═══════════════════════════════════════════════════════════ */
 export function initNavbar() {
   const nav = document.getElementById('navbar');
   if (!nav) return;
 
   const bag = listenerBag();
 
-  /* ── Project page: highlight "Projects" nav link ────────── */
   const isProjectPage = typeof window !== 'undefined' && window.location?.pathname?.includes('/projects/');
   if (isProjectPage) {
     const projectLink = document.querySelector('#nav-links a[href$="projects.html"]');
@@ -110,18 +77,6 @@ export function initNavbar() {
     }), { passive: true });
   }
 
-  /* The reading-progress bar used to be computed here, and it was the most
-     expensive thing in this function: scrollY over a document height, where
-     the height had to be memoised because reading scrollHeight per scroll
-     event forces a synchronous layout — which in turn needed a resize
-     listener, a load listener and a ResizeObserver on <body> to catch late
-     images and injected content, or the cache went stale and the bar stopped
-     at 80%. Roughly forty lines maintaining a ratio the compositor already
-     has. It is `animation-timeline: scroll(root block)` in css/styles.css now;
-     see the note on .reading-progress. Nothing here touches #reading-progress.
-
-     What is left is the navbar's own state, which is a class toggle at a
-     threshold rather than a continuous value, and stays in JS. */
   let _lastScrolled = false;
   const onScroll = rafThrottle(() => {
     const scrolled = window.scrollY > 20;
@@ -137,9 +92,6 @@ export function initNavbar() {
   return bag.teardown;
 }
 
-/* ═══════════════════════════════════════════════════════════
-   BACK TO TOP BUTTON
-   ═══════════════════════════════════════════════════════════ */
 export function initBackToTop() {
   const btn = document.getElementById('back-to-top');
   if (!btn) return;
@@ -192,9 +144,6 @@ export function initPaperTips() {
   return bag.teardown;
 }
 
-/* ═══════════════════════════════════════════════════════════
-   TOAST NOTIFICATION
-   ═══════════════════════════════════════════════════════════ */
 export function showToast(message) {
   let el = document.querySelector('.toast');
   if (!el) {
@@ -224,9 +173,6 @@ export function showToast(message) {
   else show();
 }
 
-/* ═══════════════════════════════════════════════════════════
-   COMMAND PALETTE  (⌘K / Ctrl+K)
-   ═══════════════════════════════════════════════════════════ */
 export function initCommandPalette() {
   const overlay  = document.getElementById('cmd-overlay');
   const input    = document.getElementById('cmd-input');
@@ -345,7 +291,6 @@ export function initCommandPalette() {
     }
   }
 
-  /* ── Build all command items ────────────────────────────── */
   const allItems = [
     ...SECTIONS.map(s => ({
       label: s.label,
@@ -415,7 +360,6 @@ export function initCommandPalette() {
   listEl.appendChild(noResultsEl);
   syncActiveDescendant();
 
-  /* Set aria-selected on item nodes (single attribute write per change). */
   function syncActiveDescendant() {
     let activeId = null;
     for (let i = 0; i < itemEls.length; i++) {
@@ -456,7 +400,6 @@ export function initCommandPalette() {
     }
     noResultsEl.hidden = visibleSet.size > 0;
 
-    /* Active row → first visible item, or -1 if none. */
     activeIdx = visibleSet.size > 0
       ? Math.min(...visibleSet)
       : -1;
@@ -474,18 +417,15 @@ export function initCommandPalette() {
     itemEls[activeIdx]?.scrollIntoView({ block: 'nearest' });
   }
 
-  /* ── Execute & close ────────────────────────────────────── */
   function execute(item) {
     close();
     item.action();
   }
 
-  /* ── Filter on input ────────────────────────────────────── */
   bag.on(input, 'input', () => {
     applyFilter(input.value.toLowerCase().trim());
   });
 
-  /* ── Keyboard navigation ────────────────────────────────── */
   bag.on(input, 'keydown', (e) => {
     if (e.key === 'ArrowDown') {
       e.preventDefault();
@@ -503,26 +443,6 @@ export function initCommandPalette() {
        Tab inside it — the hand-rolled versions of both are gone. */
   });
 
-  /* ── Open / close ───────────────────────────────────────────────────────
-     showModal() does four jobs this used to do by hand, and does them better:
-
-       · promotes the dialog to the **top layer**, so it paints above every
-         stacked context without a z-index guess;
-       · makes everything behind it **inert** — the old code walked
-         document.body.children setting .inert and aria-hidden, then had to
-         restore exactly that set, with a guard against a double-open
-         stranding the first batch permanently inert;
-       · closes on **Escape**;
-       · **returns focus** to whatever opened it.
-
-     What it does not do is stop the page behind from scrolling, so the scroll
-     lock stays — released from the dialog's own `close` event rather than
-     from close() below, because Escape closes the dialog without going
-     through our code at all.
-
-     The non-modal fallback is for the DOM stubs in test/main.node.test.mjs.
-     Every browser that can run this site's ES modules has had <dialog> for
-     years; nothing in production takes that branch. */
   const supportsModal = typeof overlay.showModal === 'function';
 
   const releaseScrollLock = () => {
@@ -567,13 +487,9 @@ export function initCommandPalette() {
      as `e.target === overlay`. */
   bag.on(overlay, 'click', (e) => { if (e.target === overlay) close(); });
 
-  /* Nav hint chip opens the palette through the same open() path as ⌘K, so it
-     gets the modal treatment and the scroll-lock too (clicking the chip used
-     to bypass both). */
   const trigger = document.getElementById('cmd-trigger');
   if (trigger) bag.on(trigger, 'click', () => open());
 
-  /* Global keyboard shortcut — ⌘K or Ctrl+K */
   bag.on(document, 'keydown', (e) => {
     /* Compare case-insensitively: with Shift or Caps Lock held, e.key is 'K'
        and the shortcut silently did nothing. */
@@ -586,9 +502,6 @@ export function initCommandPalette() {
   return bag.teardown;
 }
 
-/* ═══════════════════════════════════════════════════════════
-   STAGGERED HERO TAGLINE REVEAL
-   ═══════════════════════════════════════════════════════════ */
 export function initTaglineReveal() {
   if (prefersReducedMotion()) return;
   const tagline = document.querySelector('.hero-tagline');
@@ -634,9 +547,6 @@ export function initTaglineReveal() {
   tagline.innerHTML = spans.join(' ');
 }
 
-/* ═══════════════════════════════════════════════════════════
-   MOBILE MENU TOGGLE
-   ═══════════════════════════════════════════════════════════ */
 export function initMobileMenu() {
   const toggle = document.getElementById('nav-toggle');
   const links = document.getElementById('nav-links');
@@ -659,7 +569,6 @@ export function initMobileMenu() {
 
   bag.on(toggle, 'click', () => setMenuState(!toggle.classList.contains('open')));
 
-  /* Close on link click */
   links.querySelectorAll('a').forEach(a => {
     bag.on(a, 'click', () => setMenuState(false));
   });
@@ -693,9 +602,6 @@ export function initMobileMenu() {
   return bag.teardown;
 }
 
-/* ═══════════════════════════════════════════════════════════
-   COMMAND PALETTE TRIGGER HINT
-   ═══════════════════════════════════════════════════════════ */
 export function initCmdTriggerHint() {
   const hint = document.getElementById('cmd-trigger');
   if (!hint) return;

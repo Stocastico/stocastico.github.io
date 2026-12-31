@@ -127,7 +127,6 @@
     </div>
   </nav>
 
-  <!-- Project title block -->
   <header class="project-hero" aria-label="Multi-modal Audience Engagement Measurement System">
     <div class="project-hero__inner">
       <p class="post-back-row">
@@ -258,16 +257,6 @@ The work fed into subsequent research at Vicomtech on <strong>multi-device media
     </svg>
   </button>
 
-  <!-- Command palette — opened with ⌘K / Ctrl+K.
-
-       A real <dialog>, opened with showModal(). That one call replaces the
-       four things this used to hand-roll: the top layer (so no z-index race),
-       background inert, Escape-to-close, and returning focus to whatever
-       opened it. role="dialog" and aria-modal are implicit and must NOT be
-       written out — an explicit aria-modal on a modal dialog is redundant at
-       best. Visibility is the `open` attribute the browser manages, not
-       `hidden`, which is what made the old markup able to disagree with the
-       CSS. -->
   <dialog class="cmd-overlay" id="cmd-overlay" aria-label="Command palette">
     <div class="cmd-box">
       <div class="cmd-search-row">

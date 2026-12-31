@@ -1,10 +1,3 @@
-/* ═══════════════════════════════════════════════════════════
-   3D GLOBE + 2D fallback
-
-   Exports:
-   - Globe3D: Three.js / WebGL interactive globe.
-   - GlobeFallback2D: Canvas2D fallback when WebGL is unavailable.
-   ═══════════════════════════════════════════════════════════ */
 import { onChange } from './three-context.js';
 import {
   isLowPowerDevice,
@@ -16,8 +9,6 @@ import {
 } from './utils.js';
 import { getTheme, int, rgba } from './theme.js';
 
-/* The palette. One theme since #188, so it is read once at module load; the
-   old per-construction refresh existed for a theme switch that is gone. */
 const THEME = getTheme();
 
 /* THREE bindings — declared without an initial value; the onChange callback
@@ -188,7 +179,6 @@ export class Globe3D {
       return;
     }
 
-    /* Pin colours from the palette. */
     this.PIN_COLORS = {
       lived:    int(THEME.pins.lived),
       current:  int(THEME.pins.current),
@@ -227,9 +217,9 @@ export class Globe3D {
     this._mouseOver = false;
     /* Performance: cached bounding rect — invalidated on resize */
     this._rect = null;
-    /* RAF id for pause/resume */
+
     this._rafId = null;
-    /* Visibility flags */
+
     this._globeVisible = true;
     /* Tracks every listener registration so destroy() can remove them. */
     this._listeners = [];
@@ -247,7 +237,6 @@ export class Globe3D {
     this._minFrameTime = 1 / (this._isLowPower ? 30 : 45);
     this._lastDrawTime = 0;
 
-    /* Filtered pins — initially all types visible */
     this.visibleTypes = new Set(['lived', 'current', 'worktrip', 'holiday']);
 
     this._resize();
@@ -284,8 +273,6 @@ export class Globe3D {
     target.addEventListener(type, fn, opts);
     this._listeners.push({ target, type, fn, opts });
   }
-
-  /* ── Internals ──────────────────────────────────────────── */
 
   _resize() {
     this.w = this.parent.clientWidth || 800;
@@ -341,9 +328,6 @@ export class Globe3D {
     this.scene.add(this.pivot);
   }
 
-  /* ── TopoJSON decoder ──────────────────────────────────────────────────────
-     Converts a Natural-Earth land TopoJSON (data/world-110m.json) into an
-     array of rings, each ring being an array of [lon, lat] pairs.            */
   _decodeTopoJSON(topo) {
     const { scale, translate } = topo.transform;
 

@@ -34,12 +34,7 @@
    longer duplicates the CV's skill list, and #research went earlier.
    ============================================================ */
 
-/* ─── 0. Cascade layers ───────────────────────────────────
-   Explicit layer order: component rules sit in a later layer than the
-   reset/base layer, so they win without needing higher specificity or
-   !important. :root tokens stay unlayered — custom-property *values* are
-   layer-agnostic, and keeping them out of a layer also leaves the
-   generate-theme splice untouched. */
+/* Keep generated theme tokens outside the cascade layers. */
 @layer base, components;
 @import './carousel.css' layer(components);
 
@@ -87,17 +82,7 @@
   /* Match native UI (form controls, scrollbars, caret) to the dark theme */
   color-scheme: dark;
 
-  /* Typography — three faces, four roles (Montaggio, #190).
-     · --font-display: Archivo, set condensed (font-stretch 62%) and heavy for
-       the hero name and section titles.
-     · --font-ui: Archivo at normal width for chrome — nav, buttons, chips,
-       tags, eyebrows. It used to be the mono, which made every label on the
-       site read as code; a label is a word, not a datum.
-     · --font-mono: JetBrains Mono, kept for things that really are data —
-       years, kernel weights, keyboard keys, the MNIST lab's numbers.
-     · --font-prose: Source Serif 4 for running text, unchanged.
-     Display and UI hold the same family deliberately; they answer different
-     questions, so either can be swapped at one line. */
+  /* Archivo serves both headings and UI. Keep their width and loading strategies independent. */
   --font-prose: 'Source Serif 4', Georgia, 'Times New Roman', serif;
   /* 'Archivo Display' is the same file as 'Archivo' with font-display: block
      (css/fonts.css): a condensed line in a wide fallback is worse than a
@@ -105,10 +90,6 @@
   --font-display: 'Archivo Display', 'Archivo', 'Arial Narrow', system-ui, sans-serif;
   --font-ui: 'Archivo', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-
-  /* No spacing scale: one was defined (nine steps, 0.25-4rem) and only one
-     step was ever read, so it promised a rhythm the stylesheet did not keep.
-     Spacing is set per component; --gap is the one shared step. */
 
   --section-py: clamp(4.5rem, 8vw, 7rem);
   --container: 1180px;
@@ -120,13 +101,6 @@
 
   /* Letter-spacing (tracking) scale — replaces a dozen ad-hoc em values.
      Uppercase labels/eyebrows use the wider end. */
-  /* --tracking-display is for the mono at headline sizes. A monospace
-     gives every glyph the same advance, so at 8rem the narrow letters — i,
-     l, t — sit in visible pools of their own whitespace and the word reads
-     as spaced-out rather than set. Pulling the tracking in closes those
-     pools without touching the wide letters, which have no slack to give.
-     Metadata keeps the wider end of the scale: there the airiness is the
-     signal that says "this is data". */
   --tracking-display: -0.01em;
   --tracking-normal: 0.02em;
   --tracking-wider: 0.08em;
@@ -159,7 +133,6 @@
   /* Navbar height (used for scroll offset) */
   --nav-h: 68px;
 }
-
 
 /* ─── Higher contrast on request ──────────────────────────────
    Honour an explicit `prefers-contrast: more` user setting. The base
@@ -393,12 +366,7 @@ figcaption {
   text-wrap: pretty;
 }
 
-/* Chrome is the UI face (#190). The body inherits the prose serif, so a piece
-   of chrome with no font-family of its own quietly becomes serif — the ⌘K
-   palette, the skip link, the contact labels and both map legends all had.
-   Listed here, in one place, rather than a line in each rule, so the next one
-   is an edit to this list; test/e2e/content.e2e.mjs measures the computed
-   face on every page and fails on chrome set in the serif. */
+/* UI elements would otherwise inherit the prose serif. */
 .skip-link,
 .cmd-overlay,
 .hero-location,
@@ -673,20 +641,7 @@ body::before,
 }
 
 /* ─── Reading Progress Bar ───────────────────────────── */
-/* Driven by a scroll-progress timeline, not by JavaScript.
-
-   This used to be a rAF-throttled scroll handler that read window.scrollY,
-   divided it by a cached document height, and wrote a scaleX — and the cache
-   was the interesting part: reading scrollHeight per scroll event forces a
-   synchronous layout, so it was memoised behind a resize listener, a load
-   listener and a ResizeObserver on <body> to catch late images and injected
-   content. All of that existed to answer a question the compositor already
-   knows the answer to. `scroll(root block)` is that same ratio, maintained off
-   the main thread, and it cannot go stale.
-
-   `transform: scaleX(0)` stays as the base: where scroll-driven animations are
-   unsupported the bar simply never grows, which is the right way for a
-   progress *decoration* to fail — it conveys nothing the scrollbar doesn't. */
+/* Without scroll timelines the progress bar stays collapsed. */
 .reading-progress {
   position: fixed;
   top: 0;
@@ -747,14 +702,7 @@ body::before,
 }
 
 /* ─── 6. Hero Section ───────────────────────────────────── */
-/* The name, as an untuned television shows it (js/hero-grid.js): a full-width
-   pixel grid on top, the copy beneath. No full-viewport centring and no
-   parallax any more — both existed to stage copy over a background scene, and
-   here the scene *is* the headline.
-
-   #hero no longer clips (it used to, for the scene canvases), so nothing in it
-   can be cut off at any scroll position; the content.e2e guard for that still
-   applies and now holds trivially. */
+/* Hero layout. */
 /* The hero is the whole first screen: the content centred in it, and About
    reached by scrolling rather than peeking in under the name. It used to be
    as tall as its content (~520-570px), which on an ordinary laptop left a
@@ -1071,7 +1019,6 @@ body::before,
   animation: tagline-word-up 0.55s var(--ease) forwards;
 }
 
-/* Separator dots keep their original spacing */
 .tagline-sep {
   display: inline-block;
   opacity: 0;
@@ -1174,31 +1121,12 @@ body::before,
   color: var(--text);
 }
 
-/* The paragraph under a section title. Five classes across the site play this
-   exact role — .section-subtitle, .publications-intro (gone),
-   .links-intro,
-   .travel-intro and .globe-intro — because each section grew its own as it was
-   written, and they had drifted to three different sizes: 16.8px here and on
-   .contact-lead, 15px for the three that set colour and max-width but no
-   font-size (so they fell through to the body), and 14.4px for .globe-intro,
-   which took 0.9rem from the .globe-* family. Reading down the homepage the
-   intro went 16.8 → 15 → 14.4 and then back to 16.8 at Contact.
-
-   None of them sets a size now: they all inherit the body's
-   clamp(15px, 1.05vw, 17px), which is the size three of the five already
-   happened to be. An intro is running prose and reads as prose; the eyebrow
-   and the section title above it carry the hierarchy. .about-lead keeps its
-   1.1rem — it is the page's opening paragraph and full-contrast --text rather
-   than --text-muted, so it is a different thing wearing a similar shape.
-
-   Anything added here later gets its size from the body too. Setting one is
-   how the drift started. */
+/* Shared section introductions. */
 .section-subtitle {
   color: var(--text-muted);
   max-width: 60ch;
   margin: 1rem 0 0;
 }
-
 
 /* ─── 9. About Section ──────────────────────────────────── */
 /* Asymmetric layout: bio on the left, globe filling the right half */
@@ -1808,14 +1736,7 @@ body::before,
   color: var(--text-muted);
 }
 
-/* Filter chips — shared by the links blogroll and the project facets.
-
-   One set of rules, two class names, rather than a second copy under
-   .project-*. Everything tuned into these blocks is the kind that gets tuned
-   again: the .is-active fill is --on-accent because --bg failed AA on the
-   accent gradient in two of six variants, and the count is de-emphasised by
-   size rather than opacity because opacity composited below 4.5:1 in every
-   light palette. A duplicate ruleset would have to relearn both. */
+/* Shared filters for links and projects. */
 .links-toolbar,
 .projects-toolbar {
   display: flex;
@@ -1864,18 +1785,7 @@ body::before,
   border-color: var(--accent);
 }
 
-/* De-emphasised by size and by tabular figures, NOT by opacity.
-
-   `opacity: 0.7` over the chip's already-muted --text-muted composited to
-   below 4.5:1 in every light palette — axe flagged it on three chips at once.
-   It is the exact blind spot of the hand-written contrast harness, which pairs
-   colour tokens against surfaces: --text-muted on --bg-card is a pairing it
-   checks and passes, and an opacity applied afterwards is not a colour it
-   knows about. Anything that fades text with opacity is invisible to that test
-   by construction.
-
-   The count inherits the chip's colour instead, in both the resting and active
-   states, where --on-accent is already validated against the accent fill. */
+/* Keep counts at full opacity for contrast against the chip background. */
 .link-chip-count,
 .project-chip-count {
   font-size: 0.75rem;
@@ -1918,8 +1828,6 @@ body::before,
 .photo-card:hover {
   border-color: var(--border-hov);
 }
-
-
 
 /* Photo when you add a real image */
 /* <picture> is the flex item, so the <img> inside was resolving height: 100%
@@ -1997,7 +1905,6 @@ body::before,
   color: var(--text);
   margin-bottom: 1.5rem;
 }
-
 
 /* ─── Career timeline: the CV as an edit (#191) ─────────────
    Markup from scripts/lib/career-edit.mjs, baked into index.html. Every
@@ -2937,12 +2844,6 @@ a.edit-clip-body:focus-visible {
      js/render-cards.js. Reset the UA heading styles; the rank carries meaning
      for assistive tech and must carry none visually. */
   margin: 0;
-  /* Prose, not the display mono — deliberately, and unlike .link-card-name.
-     These titles are full sentences ("TRACTION: Opera Co-creation for Social
-     Transformation") and run to three lines inside a narrow card; a
-     monospace sets every one of those characters at the same wide advance
-     and the card stops being readable. Link cards get the mono because a
-     site name is two or three short words. Length decides, not rank. */
   font-family: var(--font-prose);
   font-size: 1.05rem;
   font-weight: 600;
@@ -3389,11 +3290,11 @@ a.edit-clip-body:focus-visible {
 }
 
 /* ─── 15. Footer ────────────────────────────────────────── */
-/* Chrome, so the UI face (#190) — it was the last chrome set in the prose serif. */
+
 .site-footer {
   position: relative;
   padding-block: 2rem;
-  /* Left, like every section above it: the page's one left edge (#194). */
+
   font-family: var(--font-ui);
   font-size: 0.8rem;
   color: var(--text-faint);
@@ -3497,14 +3398,7 @@ a.edit-clip-body:focus-visible {
 
 /* ─── 16c. Curriculum Vitae — the edit decision list ───────── */
 
-/* The CV reads like an EDL: one ruled row per job or degree, newest first,
-   when and where in a narrow left column, what in a wide right one, and the
-   lane colour of the homepage timeline (#191) down the row's edge — work in
-   yellow, study in white. It used to be a glowing gradient spine with dots
-   and rounded cards, career on the left and education on the right; half of
-   every row was empty, and the one overlap (the PhD) needed a three-column
-   block laid out with inline grid rows. No cards, no glow, no radius: rules
-   and type, like the rest of the site since the redesign. */
+/* Use the same lane colours as the homepage timeline. */
 
 /* ── Header actions (PDF button + legend) ─────────────── */
 /* Left, not centre. The eyebrow and the <h1> directly above are left-aligned —
@@ -3816,40 +3710,6 @@ a.edit-clip-body:focus-visible {
    is what created the miss, and on a page this size it was
    buying a few milliseconds. Correctness wins; it stays out.
 ──────────────────────────────────────────────────────────── */
-
-/* ─── Typographic system ─────────────────────────────────────
-   Two faces, three roles. The split is by *kind of content*, not by size:
-
-     --font-display  JetBrains Mono   the hero name, section titles, card
-                                      titles — anything that announces
-     --font-mono     JetBrains Mono   metadata: eyebrows, tags, years,
-                                      domains, stat labels, keyboard hints
-     --font-prose    Source Serif 4   everything a human reads as prose
-
-   This used to be Outfit + Inter + a mono confined to metadata. That pairing
-   was clean, and it was also the default pairing of half the modern web, so
-   it carried no signal at all — the site looked generated because its type
-   was the type every generator reaches for.
-
-   So the mono was promoted rather than merely kept. It already had the
-   strongest claim on the page: a monospace separates data from prose at a
-   glance, and on a site about computer vision it is honest about the
-   subject. Letting it set the headlines too makes that the voice instead of
-   an accent, and the hero — a LeNet-5 forward pass drawn by hand — now
-   agrees with the type instead of arguing with it.
-
-   --font-display and --font-mono are deliberately the same stack. They stay
-   separate variables because they answer different questions ("what
-   announces?" vs "what is data?"), and a future display face can be swapped
-   in at one line without dragging every tag and year along with it.
-
-   Prose is the counterweight and still never gets the mono: mono is slower
-   to read, and a page set entirely in it is a terminal, not a piece of
-   writing. Source Serif 4 carries the paragraphs — a serif reads as
-   editorial where a geometric sans reads as product, which is the whole
-   point of the change. Its real italic ships alongside the roman; see
-   css/fonts.css for why that was worth the bytes.
-   ───────────────────────────────────────────────────────────── */
 
 /* ─── 18. Responsive ────────────────────────────────────── */
 @media (max-width: 1024px) {
@@ -5019,16 +4879,7 @@ a.edit-clip-body:focus-visible {
   color: var(--text-faint);
 }
 
-/* Keyboard shortcut pill in nav.
-
-   1025px, matching the burger breakpoint above — this chip is the widest thing
-   in the bar and was the one hanging furthest off the right edge (146px at
-   681px) while the threshold here read 681. The two numbers have to move
-   together: showing the chip at any width where the burger has taken over puts
-   it back outside the viewport. It is also the first thing to go off-screen
-   when a link is added, so it is the canary for the measurement above — when
-   the eighth link landed, this chip was clipped at every width from 901 to
-   980 while every link still fitted. */
+/* Match the desktop breakpoint to keep the shortcut out of the collapsed menu. */
 .cmd-trigger-hint {
   display: none;
 }

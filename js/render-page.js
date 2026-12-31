@@ -1,36 +1,5 @@
-/* ─── Shared page-section HTML builders ───────────────────────
-   Single source of truth for the markup of the three sections that used to be
-   built only in the browser: the CV timeline, the CV skills panels, the
-   travel-page UNESCO accordion and the links-page blogroll.
-
-   Imported by BOTH the browser renderers (js/main.js) and the build-time
-   static generator (scripts/generate-cards.mjs), for the same reason
-   js/render-cards.js is: the server-rendered (no-JS / crawler) HTML and the
-   client-rendered HTML must not drift.
-
-   Why these four moved here at all: `generate-cards` was written because
-   "crawlers and no-JS visitors see real content", and that reasoning was
-   applied to project cards and publications and then not to these. The result
-   was three pages — cv.html, links.html, travel.html — shipping as empty
-   shells: 12 KB of navbar, footer and meta tags with zero career content on
-   the highest-stakes page of a site whose contact copy invites job offers.
-   Google, LinkedIn's preview fetcher and every LLM-backed search product that
-   does not execute JS saw nothing.
-
-   Each builder returns an ARRAY OF LINES (one per top-level element) rather
-   than one string, so replaceBlock() in the generator can indent them into the
-   page and the committed HTML stays readable in a diff. The browser side joins
-   them back with '\n'; the elements involved are all block-level or live in a
-   grid/flex container, so the whitespace between them creates no boxes and the
-   two paths render identically.
-
-   Pure string functions — no DOM, no browser globals — so they import cleanly
-   in Node. */
+/* Shared markup for static generation and client-side fallback. */
 import { escapeHtml } from './utils.js';
-
-/* ═══════════════════════════════════════════════════════════
-   CV — TIMELINE
-   ═══════════════════════════════════════════════════════════ */
 
 /* One row per job or degree, newest first, the way an edit decision list
    reads: when and where on the left, what on the right, and a lane colour —
@@ -105,14 +74,7 @@ export function cvTimelineLines(career, education) {
   return rows.map((r) => r.html);
 }
 
-/* ═══════════════════════════════════════════════════════════
-   CV — SKILLS PANELS
-   ═══════════════════════════════════════════════════════════ */
-
-/* Tier labels (Expert / Advanced / …), not percentage bars: a number on a
-   skill is fake precision, and as plain text the level reaches screen
-   readers for free. Same row layout as the Languages panel's CEFR labels,
-   so the three panels read as one system. */
+/* Use text labels for skill levels so they are available to screen readers. */
 function tierPanel(items, label) {
   if (!items.length) return '';
   return '<div class="skill-panel" data-animate>'
@@ -147,10 +109,6 @@ export function cvSkillsLines(skills) {
   if (!panels.length) return [];
   return [`<div class="skill-panels">${panels.join('')}</div>`];
 }
-
-/* ═══════════════════════════════════════════════════════════
-   TRAVEL — UNESCO ACCORDION
-   ═══════════════════════════════════════════════════════════ */
 
 /* Continent → country → site, as a <details> disclosure tree so it is
    keyboard-operable and degrades gracefully with no JS at all. Site URLs are
@@ -219,28 +177,7 @@ export function unescoTotalLines(data) {
   ];
 }
 
-/* ═══════════════════════════════════════════════════════════
-   ABOUT — QUICK STATS
-   ═══════════════════════════════════════════════════════════ */
-
-/* The three numbers under the About bio, derived rather than typed.
-
-   They were typed, and they drifted exactly the way the hand-typed UNESCO
-   total did: the homepage said "30+ Publications" against 37 in
-   data/publications.js, and "15+ Years Exp." against a first research post in
-   2008 — understating the pitch by seven papers and three years on the page
-   whose whole job is the pitch. public/llms.txt ended up carrying both answers
-   at once, because one of its lines is generated from the data and the other
-   was lifted from cv.html's hand-written meta description.
-
-   `now` is injected rather than read from the clock inside here so the
-   generator and its drift test can agree on one instant, and so a test can ask
-   what this renders in 2031 without waiting.
-
-   No suffixes and no count-up: the numbers are plain text in the HTML. (The
-   "+" on Years and the animation from 0 both went in the A3 review — the
-   figure is exact to the year, and an animated number is one more thing that
-   moves for no reason.) */
+/* Derive the homepage totals from the same data as the detail pages. */
 export function aboutStatsLines({ countries, publications, careerStartYear, now }) {
   const years = now.getUTCFullYear() - careerStartYear;
   const stat = (value, label) => (
@@ -266,10 +203,6 @@ export function careerStartYear(career) {
     .map((m) => Number(m[0]));
   return years.length ? Math.min(...years) : null;
 }
-
-/* ═══════════════════════════════════════════════════════════
-   LINKS — BLOGROLL
-   ═══════════════════════════════════════════════════════════ */
 
 /* Human-readable "Showing …" summary for the live count region. */
 export function linksCountLabel(shown, total, filterLabel) {

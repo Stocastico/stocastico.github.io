@@ -1,14 +1,5 @@
-/* ═══════════════════════════════════════════════════════════
-   ANIMATIONS — scroll-driven effects,
-   skill bars, timeline entrance.
-
-   Pure DOM / Canvas API — no Three.js dependency.
-   ═══════════════════════════════════════════════════════════ */
 import { prefersReducedMotion, rafThrottle } from './utils.js';
 
-/* ═══════════════════════════════════════════════════════════
-   SCROLL-TRIGGERED REVEAL
-   ═══════════════════════════════════════════════════════════ */
 /* Only nodes registered with the observer are hidden. The sweep covers
    deep links, restored positions and unusually tall sections. */
 /* Set by initScrollReveal() so content injected *after* it ran can still be

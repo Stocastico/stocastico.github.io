@@ -14,7 +14,6 @@
   <title>Projects &amp; Portfolio | Stefano Masneri</title>
   <link rel="canonical" href="https://stefanomasneri.com/projects.html" />
 
-  <!-- JSON-LD structured data: collection of project case studies. -->
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -50,7 +49,6 @@
   }
   </script>
 
-  <!-- Open Graph / Twitter Card -->
   <meta property="og:type"        content="website" />
   <meta property="og:url"         content="https://stefanomasneri.com/projects.html" />
   <meta property="og:title"       content="Projects &amp; Portfolio | Stefano Masneri" />
@@ -61,7 +59,6 @@
   <meta name="twitter:title"       content="Projects &amp; Portfolio | Stefano Masneri" />
   <meta name="twitter:description" content="Projects and portfolio of Stefano Masneri, Senior AI Engineer." />
 
-  <!-- Self-hosted fonts -->
   <link rel="preload" href="fonts/archivo-latin-wdth-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="css/fonts.css" />
 
@@ -94,15 +91,13 @@
 
   <link rel="alternate" type="application/atom+xml" title="Stefano Masneri — projects &amp; now" href="/feed.xml" />
   <link rel="stylesheet" href="css/styles.css" />
-  <!-- Scroll-reveal elements start at opacity:0 and are revealed by JS.
-       Without JS, show them so content is never invisible. -->
+  <!-- Keep reveal content visible without JavaScript. -->
   <noscript><style>[data-animate]{opacity:1 !important;transform:none !important;}</style></noscript>
 </head>
 
 <body>
   <a class="skip-link" href="#projects-content">Skip to projects</a>
 
-  <!-- ═══════════════ NAVIGATION ═══════════════ -->
   <nav id="navbar" role="navigation" aria-label="Main navigation">
     <div class="nav-inner">
       <a href="index.html" class="nav-logo" aria-label="Home">
@@ -136,7 +131,6 @@
     </div>
   </nav>
 
-  <!-- ═══════════════ PROJECTS PAGE CONTENT ═══════════════ -->
   <main id="projects-content" class="section projects-page" aria-label="Projects">
     <div class="container">
 
@@ -145,23 +139,11 @@
         <h1 class="section-title">Portfolio</h1>
       </header>
 
-      <!-- ═══════════════ FACET FILTER ═══════════════
-           Chips + live count, baked by generate-cards from
-           projectFilterLines() (js/render-page.js) and wired by
-           initProjectFilter() in main.js. Inert without JS, which is right:
-           the full list below is what a no-JS visitor should see and the
-           chips only ever remove entries from it.
-      ═══════════════════════════════════════════════════════════ -->
       <!-- generated:project-filter -->
       <div class="projects-toolbar" role="group" aria-label="Filter projects by facet"><button class="project-chip is-active" type="button" data-filter="all" data-label="All" aria-pressed="true">All <span class="project-chip-count">15</span></button><button class="project-chip" type="button" data-filter="computer-vision" data-label="Computer Vision" aria-pressed="false">Computer Vision <span class="project-chip-count">6</span></button><button class="project-chip" type="button" data-filter="ar-3d" data-label="AR &amp; 3D" aria-pressed="false">AR &amp; 3D <span class="project-chip-count">3</span></button><button class="project-chip" type="button" data-filter="llms-mlops" data-label="LLMs &amp; MLOps" aria-pressed="false">LLMs &amp; MLOps <span class="project-chip-count">2</span></button><button class="project-chip" type="button" data-filter="media-live-events" data-label="Media &amp; Live Events" aria-pressed="false">Media &amp; Live Events <span class="project-chip-count">5</span></button><button class="project-chip" type="button" data-filter="education-research" data-label="Education &amp; Research" aria-pressed="false">Education &amp; Research <span class="project-chip-count">5</span></button><button class="project-chip" type="button" data-filter="data-interactive" data-label="Data &amp; Interactive" aria-pressed="false">Data &amp; Interactive <span class="project-chip-count">3</span></button></div>
       <p class="projects-count" role="status" aria-live="polite">Showing all 15 projects</p>
       <!-- /generated:project-filter -->
 
-      <!-- ═══════════════ PROJECT CARD GRID ═══════════════
-           Populated from data/projects.js by renderProjects() in main.js.
-           The data-render="all" attribute signals the listing page so the
-           homepage cap (PROJECTS_MAX_HOMEPAGE) is bypassed.
-      ═══════════════════════════════════════════════════════════ -->
       <div class="projects-grid" id="projects-grid" data-render="all">
         <!-- generated:project-cards -->
         <a href="/brescia-dataviz/" hreflang="it" class="project-card is-personal" data-tags="data-interactive" data-animate data-delay="0"><div class="project-card__thumb"><img src="/img/thumbs/brescia-dataviz.webp" width="640" height="360" loading="lazy" decoding="async" alt=""><div class="project-card__meta"><span class="project-card__kind">Personal project</span><span class="project-card__year">2026</span></div></div><div class="project-card__body"><h2 class="project-card__title">How Brescia is changing, one comune at a time</h2><div class="project-card__tags"><span class="project-tag">Data &amp; Interactive</span></div><p class="project-card__desc">Ten data stories about the province of Brescia, one comune at a time: who is leaving, what people earn, twenty years of air and climate, house prices. Every figure is recomputed from public tables at build time. In Italian.</p></div></a>
@@ -185,7 +167,6 @@
     </div><!-- /.container -->
   </main>
 
-  <!-- ═══════════════ FOOTER ═══════════════ -->
   <footer class="site-footer">
     <div class="container">
       <nav class="footer-social" aria-label="Profiles">
@@ -197,23 +178,12 @@
     </div>
   </footer>
 
-  <!-- Back to top button -->
   <button class="back-to-top" id="back-to-top" aria-label="Back to top">
     <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <path d="M12 19V5M5 12l7-7 7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
     </svg>
   </button>
 
-  <!-- Command palette — opened with ⌘K / Ctrl+K.
-
-       A real <dialog>, opened with showModal(). That one call replaces the
-       four things this used to hand-roll: the top layer (so no z-index race),
-       background inert, Escape-to-close, and returning focus to whatever
-       opened it. role="dialog" and aria-modal are implicit and must NOT be
-       written out — an explicit aria-modal on a modal dialog is redundant at
-       best. Visibility is the `open` attribute the browser manages, not
-       `hidden`, which is what made the old markup able to disagree with the
-       CSS. -->
   <dialog class="cmd-overlay" id="cmd-overlay" aria-label="Command palette">
     <div class="cmd-box">
       <div class="cmd-search-row">
