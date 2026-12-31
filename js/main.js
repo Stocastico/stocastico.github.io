@@ -85,7 +85,19 @@ export function initContactCopy() {
   if (!button) return;
   const email = button.getAttribute('data-email') || '';
   if (!email) return;
-  button.addEventListener('click', () => { copyContactEmail(button, email); });
+  const path = button.querySelector('.contact-copy-icon path');
+  const original = path?.getAttribute('d');
+  let reset;
+  function showCopied(copied) {
+    button.classList.toggle('is-copied', copied);
+    if (original) path.setAttribute('d', copied ? 'M4 12 10 18 21 6' : original);
+  }
+  button.addEventListener('click', async () => {
+    const copied = await copyContactEmail(button, email);
+    clearTimeout(reset);
+    showCopied(copied);
+    if (copied) reset = setTimeout(() => showCopied(false), 1600);
+  });
 }
 
 /* Footer year. The HTML bakes the year current at authoring time so a no-JS

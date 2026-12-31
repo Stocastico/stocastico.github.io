@@ -45,49 +45,6 @@
   cursor: grabbing;
 }
 
-/* A faint chevron at each edge of the picture: the row goes on sideways, and
-   is browsed by dragging (the wheel scrolls the page). Decoration only —
-   aria-hidden, no pointer, gone once the visitor has browsed. */
-.cyl-cues {
-  position: absolute;
-  inset: 0 0 auto;
-  height: var(--cyl-h, 60%);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-inline: clamp(0.75rem, 2.5vw, 2.5rem);
-  pointer-events: none;
-  color: var(--text);
-  opacity: 0.3;
-  transition: opacity 0.5s ease;
-}
-
-.cyl--browsed .cyl-cues {
-  opacity: 0;
-}
-
-.cyl-cue {
-  width: clamp(10px, 0.9vw, 13px);
-  height: auto;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  filter: drop-shadow(0 1px 3px rgb(var(--shadow-rgb) / 0.6));
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .cyl-cue--prev {
-    animation: cyl-nudge-prev 2.6s ease-in-out infinite;
-  }
-  .cyl-cue--next {
-    animation: cyl-nudge-next 2.6s ease-in-out infinite;
-  }
-}
-@keyframes cyl-nudge-prev { 50% { translate: -3px 0; } }
-@keyframes cyl-nudge-next { 50% { translate: 3px 0; } }
-
 .cyl-canvas {
   display: block;
   width: 100%;
@@ -108,18 +65,16 @@
 }
 
 .cyl-bar {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 1.5rem;
+  position: relative;
   padding: 0.5rem var(--gutter) 0;
   font-family: var(--font-ui);
+  cursor: auto;
 }
 
 .cyl-caption {
   display: grid;
-  min-width: min(14rem, 50vw);
   max-width: min(44rem, 100%);
+  margin-inline: auto;
   text-align: center;
 }
 
@@ -153,102 +108,59 @@
    live region, and a visually-hidden "Project 4 of 15:" rides in it, so a
    screen reader hears the position with the title rather than the digits. */
 .cyl-count {
-  margin-bottom: 0.2rem;
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
+  font: 0.875rem/44px var(--font-mono);
   font-variant-numeric: tabular-nums;
   color: var(--text-muted);
 }
 
-/* How to browse, said once and quietly under the caption: "Drag, or use
-   ← → to browse" with a mouse, "Swipe to browse" on a touch screen. Muted
-   colour, never opacity, at rest (CLAUDE.md); gone, like the edge cues, once
-   the visitor has moved off the first card. The words for a screen reader
-   are on the link (aria-describedby), so this one is aria-hidden. */
-.cyl-hint {
-  margin: 0;
-  padding: 0.35rem var(--gutter) 0;
-  font-family: var(--font-ui);
-  font-size: 0.8rem;
-  text-align: center;
-  color: var(--text-muted);
-  transition: opacity 0.5s ease;
-}
-
-.cyl--browsed .cyl-hint {
-  opacity: 0;
-}
-
-/* On a desktop the hint is laid in the empty band under the flat centre card
-   (js/cylinder-carousel.js sets the class and the y), so the picture keeps
-   its size. pointer-events: none — a drag that starts on it is the carousel's. */
-.cyl--hint-over .cyl-hint {
-  position: absolute;
-  inset: var(--cyl-hint-y) 0 auto;
-  margin: 0;
-  pointer-events: none;
-}
-
-.cyl-hint-coarse {
-  display: none;
-}
-
-@media (pointer: coarse) {
-  .cyl-hint-fine {
-    display: none;
-  }
-
-  .cyl-hint-coarse {
-    display: inline;
-  }
+.cyl-count [aria-hidden] span {
+  display: inline-block;
+  color: var(--text);
 }
 
 .cyl-btn {
-  flex: none;
-  width: 40px;
-  height: 40px;
-  /* Quiet at rest — a hint that the row goes on, not a pair of controls
-     competing with the title — and framed only under the pointer. The 40px
-     box stays, so the target is as easy to hit as before. */
-  border: 1px solid transparent;
-  border-radius: var(--r-sm);
+  position: absolute;
+  top: 0.5rem;
+  right: calc(50% + 3rem);
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 44px;
+  padding: 0;
+  border: none;
   background: none;
   color: var(--text-muted);
-  font: inherit;
-  font-size: 1rem;
   cursor: pointer;
-  transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+.cyl-btn:last-child {
+  right: auto;
+  left: calc(50% + 3rem);
+}
+
+.cyl-btn svg {
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .cyl-btn:hover {
   color: var(--text);
-  border-color: var(--text-muted);
 }
 
-/* On a phone the arrows stand beside the count, not beside the text: between
-   them the summary had half the screen. */
+@media (prefers-reduced-motion: no-preference) {
+  .cyl-btn svg { transition: translate 160ms ease; }
+  .cyl-btn:hover svg { translate: -3px; }
+  .cyl-btn:last-child:hover svg { translate: 3px; }
+  .cyl-count [aria-hidden] span { animation: cyl-step 180ms ease-out; }
+}
+
+@keyframes cyl-step {
+  from { translate: 0 5px; opacity: 0; }
+}
+
 @media (max-width: 700px) {
-  .cyl-bar {
-    position: relative;
-    display: block;
-  }
-
-  .cyl-caption {
-    margin-inline: auto;
-  }
-
-  .cyl-sum {
-    min-height: 4lh;
-  }
-
-  .cyl-btn {
-    position: absolute;
-    top: 0;
-    left: var(--gutter);
-  }
-
-  .cyl-btn:last-child {
-    left: auto;
-    right: var(--gutter);
-  }
+  .cyl-sum { min-height: 4lh; }
 }

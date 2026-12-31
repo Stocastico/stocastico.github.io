@@ -12,7 +12,6 @@
   --tv-hold: 20svh;
   position: relative;
   height: calc(100svh + var(--tv-run) + var(--tv-hold));
-  --tv-edge: #3b1c08;
   --tv-plate: #d9c9a3;
 }
 
@@ -107,24 +106,21 @@
 .tv-vignette { box-shadow: inset 0 0 90px 30px rgb(0 0 0 / 0.65); }
 .tv-glare { background: radial-gradient(ellipse 60% 30% at 30% 12%, rgb(255 255 255 / 0.16), transparent 70%); }
 
-/* The hint belongs to the first screen of the pin, not to the shrunken hero:
-   a small cream plate near the bottom of the photograph, in black. */
 .tv-pin > .scroll-hint {
-  top: calc(100svh - 6.5rem);
+  top: calc(100svh - 5.5rem);
   bottom: auto;
   left: 50%;
   right: auto;
   translate: -50% 0;
   z-index: 3;
-  max-width: none;
-  padding: 0.4rem 0.85rem 0.65rem;
-  border: 1px solid var(--tv-edge);
-  border-radius: var(--r-sm);
-  background: var(--tv-plate);
-  box-shadow: 0 3px 10px rgb(0 0 0 / 0.22);
+  width: 52px;
+  height: 56px;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  background: transparent;
   color: #14100c;
-  font-weight: 600;
-  /* Clickable: goes straight to the clean hero (js/tv-intro.js). */
+  filter: drop-shadow(0 0 2px #fff);
   pointer-events: auto;
   cursor: pointer;
 }

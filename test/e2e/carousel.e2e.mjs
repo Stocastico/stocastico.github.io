@@ -107,10 +107,6 @@ describe('carousel: it is there, and it is not blank', () => {
   });
 });
 
-/* Where you are in the row, and how to move along it. The picture alone said
-   neither: nothing told a visitor there were fifteen projects or that the row
-   is dragged (review: "make the selected project and total clearly visible",
-   "a subtle hint that users can drag, swipe or use the arrow keys"). */
 describe('carousel: position and how to browse', () => {
   const pad = (k) => String(k).padStart(2, '0');
   const count = (page) => page.$eval(`${HOST} .cyl-count`, (el) => el.textContent.replace(/\s+/g, ' ').trim());
@@ -143,26 +139,30 @@ describe('carousel: position and how to browse', () => {
     } finally { await page.close(); }
   });
 
-  test('a quiet hint says how to browse, in words that fit the device', async () => {
-    for (const [vp, want, not] of [[VIEWPORTS.desktop, /drag/i, /swipe/i], [VIEWPORTS.mobile, /swipe/i, /drag/i]]) {
-      const page = await newPage(browser, server, { viewport: vp, hasTouch: vp === VIEWPORTS.mobile, isMobile: vp === VIEWPORTS.mobile });
+  for (const viewport of [VIEWPORTS.mobile, VIEWPORTS.desktop]) {
+    test(`one pair of controls flanks the count at ${viewport.width}px`, async () => {
+      const { page } = await open(viewport);
       try {
-        await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
-        await approachCarousel(page);
-        await page.waitForSelector(`${HOST}.cyl canvas`);
-        const h = await page.$eval(`${HOST} .cyl-hint`, (el) => {
-          const vis = [...el.children].filter((c) => getComputedStyle(c).display !== 'none').map((c) => c.textContent).join(' ');
-          const cs = getComputedStyle(el);
-          return { vis, hidden: el.getAttribute('aria-hidden'), size: parseFloat(cs.fontSize), color: cs.color, opacity: +cs.opacity };
+        const geometry = await page.$eval(HOST, (host) => {
+          const box = el => el.getBoundingClientRect().toJSON();
+          return {
+            hints: host.querySelectorAll('.cyl-hint, .cyl-cue').length,
+            buttons: [...host.querySelectorAll('button')].map(box),
+            count: box(host.querySelector('.cyl-count [aria-hidden]')),
+            title: box(host.querySelector('.cyl-title')),
+          };
         });
-        assert.match(h.vis, want, `the hint at ${vp.width}px reads "${h.vis}"`);
-        assert.doesNotMatch(h.vis, not, `the hint at ${vp.width}px reads "${h.vis}"`);
-        assert.equal(h.hidden, 'true', 'the visible hint duplicates the described-by text; it should be hidden from AT');
-        assert.ok(h.size <= 14, `the hint is ${h.size}px: it should be quiet`);
-        assert.equal(h.opacity, 1, 'never de-emphasise text with opacity (CLAUDE.md); use a colour token');
+        const { hints, buttons, count, title } = geometry;
+        assert.equal(hints, 0);
+        assert.equal(buttons.length, 2);
+        assert.ok(buttons[0].right < count.left && buttons[1].left > count.right);
+        for (const b of buttons) {
+          assert.ok(b.width >= 44 && b.height >= 44);
+          assert.ok(b.top <= count.top && b.bottom >= count.bottom && b.bottom <= title.top + 1);
+        }
       } finally { await page.close(); }
-    }
-  });
+    });
+  }
 
   test('the link and the buttons say what they do, and the arrow keys are announced', async () => {
     const { page } = await open(VIEWPORTS.desktop);
@@ -182,16 +182,6 @@ describe('carousel: position and how to browse', () => {
     } finally { await page.close(); }
   });
 
-  test('the hint fades once the visitor has browsed, like the edge cues', async () => {
-    const { page } = await open(VIEWPORTS.desktop);
-    try {
-      await hold(page);
-      await page.click(`${HOST} .cyl-btn >> nth=1`);
-      await page.waitForTimeout(900);
-      const o = await page.$eval(`${HOST} .cyl-hint`, (el) => +getComputedStyle(el).opacity);
-      assert.ok(o < 0.05, `the hint still shows after browsing (${o})`);
-    } finally { await page.close(); }
-  });
 });
 
 describe('carousel: flat in the middle, curved at the edges', () => {
@@ -254,52 +244,6 @@ describe('carousel: keyboard, pointer, wheel', () => {
       assert.equal(await page.$eval(`${HOST} .cyl-btn >> nth=0`, (b) => b.getAttribute('aria-label')), 'Previous project');
       await page.click(`${HOST} .cyl-btn >> nth=1`);
       await page.waitForFunction((t) => document.querySelector('#projects-carousel .cyl-title').textContent.trim() === t, PROJECTS[1].title);
-    } finally { await page.close(); }
-  });
-
-  /* A faint cue that the row goes on sideways (review: "the user has to
-     swipe to browse them. Maybe add a faint hint for left right"): a chevron
-     at each edge of the picture, never in the way of a click, gone once the
-     visitor has browsed. */
-  test('a faint left/right cue sits at the edges until the visitor browses', async () => {
-    const { page } = await open(VIEWPORTS.desktop);
-    try {
-      await hold(page);
-      const cues = () => page.evaluate((h) => {
-        const cv = document.querySelector(`${h} canvas`).getBoundingClientRect();
-        return [...document.querySelectorAll(`${h} .cyl-cue`)].map((el) => {
-          const r = el.getBoundingClientRect();
-          const cs = getComputedStyle(el);
-          let o = 1;
-          for (let n = el; n && n.nodeType === 1; n = n.parentElement) o *= +getComputedStyle(n).opacity;
-          return { x: (r.left + r.right) / 2 - cv.left, y: (r.top + r.bottom) / 2 - cv.top, w: cv.width, h: cv.height,
-            o, cw: r.width, pe: cs.pointerEvents, hidden: el.closest('[aria-hidden="true"]') !== null };
-        });
-      }, HOST);
-      const a = await cues();
-      assert.equal(a.length, 2, `${a.length} cues`);
-      assert.ok(a[0].x < a[0].w * 0.2 && a[1].x > a[1].w * 0.8, `cues not at the edges: ${a.map((c) => Math.round(c.x))}`);
-      for (const c of a) {
-        assert.ok(Math.abs(c.y - c.h / 2) < c.h * 0.15, 'a cue is not at the middle of the picture');
-        // A hint, not a control: the review found 0.55 and 20px "too prominent".
-        assert.ok(c.o > 0.15 && c.o <= 0.35, `a cue at opacity ${c.o}: it should be faint, not absent`);
-        assert.ok(c.cw <= 14, `a cue ${c.cw}px wide: it should be small`);
-        assert.equal(c.pe, 'none', 'a cue takes the pointer');
-        assert.ok(c.hidden, 'a cue is not aria-hidden');
-      }
-      // The prev/next buttons are quiet too: no frame and a muted arrow at rest.
-      const btn = await page.$eval(`${HOST} .cyl-btn`, (b) => {
-        const cs = getComputedStyle(b);
-        const muted = getComputedStyle(document.documentElement).getPropertyValue('--text-muted').trim();
-        const probe = document.createElement('span'); probe.style.color = muted; document.body.append(probe);
-        const mutedRgb = getComputedStyle(probe).color; probe.remove();
-        return { border: cs.borderTopColor, width: parseFloat(cs.borderTopWidth), color: cs.color, mutedRgb };
-      });
-      assert.ok(btn.width === 0 || /, 0\)$|transparent/.test(btn.border), `the buttons have a frame at rest (${btn.border})`);
-      assert.equal(btn.color, btn.mutedRgb, 'the button arrows are not muted at rest');
-      await page.click(`${HOST} .cyl-btn >> nth=1`);
-      await page.waitForTimeout(900);
-      for (const c of await cues()) assert.ok(c.o < 0.05, `the cue is still showing after browsing (${c.o})`);
     } finally { await page.close(); }
   });
 
