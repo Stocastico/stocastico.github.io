@@ -1150,15 +1150,6 @@ body::before,
 }
 
 /* ─── Travel page ───────────────────────────────────────────────────────── */
-.travel-intro {
-  max-width: 62ch;
-  color: var(--text-muted);
-}
-
-.travel-intro {
-  margin-top: 1rem;
-}
-
 .travel-globe .globe-scene {
   height: clamp(340px, 48vw, 560px);
 }
@@ -1544,10 +1535,6 @@ body::before,
 
   .sea-chart-cartouche .section-title {
     font-size: 3.25rem;
-  }
-
-  .sea-chart-cartouche .travel-intro {
-    font-size: 0.95rem;
   }
 
   .sea-chart-key {
@@ -3873,6 +3860,10 @@ a.edit-clip-body:focus-visible {
   letter-spacing: 0.07em;
   margin-top: 0.75rem;
   margin-bottom: 0.75rem;
+}
+
+.travel-globe:has(.globe-explored) .globe-subtitle {
+  visibility: hidden;
 }
 
 /* Show mouse hint by default, touch hint on coarse pointers */

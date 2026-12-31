@@ -204,11 +204,11 @@ export function careerStartYear(career) {
   return years.length ? Math.min(...years) : null;
 }
 
-/* Human-readable "Showing …" summary for the live count region. */
+/* The live region includes the active filter name. */
 export function linksCountLabel(shown, total, filterLabel) {
   const noun = total === 1 ? 'site' : 'sites';
-  if (!filterLabel) return `Showing all ${total} ${noun}`;
-  return `Showing ${shown} ${shown === 1 ? 'site' : 'sites'} in ${filterLabel}`;
+  if (!filterLabel) return `${total} ${noun}`;
+  return `${shown} ${shown === 1 ? 'site' : 'sites'} in ${filterLabel}`;
 }
 
 /* ─── Contact card (index.html) ────────────────────────────────────────────
@@ -274,8 +274,8 @@ export function contactEmailLines(email) {
    as linksCountLabel() below, and for the same reason: two copies of a
    sentence eventually disagree about a plural. */
 export function projectsCountLabel(shown, total, filterLabel) {
-  if (!filterLabel) return `Showing all ${total} projects`;
-  return `Showing ${shown} ${shown === 1 ? 'project' : 'projects'} in ${filterLabel}`;
+  if (!filterLabel) return `${total} ${total === 1 ? 'project' : 'projects'}`;
+  return `${shown} ${shown === 1 ? 'project' : 'projects'} in ${filterLabel}`;
 }
 
 export function projectFilterLines(projects, tags) {

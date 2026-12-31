@@ -122,7 +122,7 @@ const EXPECTED = [
   { label: 'Projects',     href: 'projects.html' },
   { label: 'Publications', href: 'publications.html' },
   { label: 'Travel',       href: 'travel.html' },
-  { label: 'Links',        href: 'links.html' },
+  { label: 'Bookmarks',        href: 'links.html' },
   { label: 'Contact',      href: 'index.html#contact' },
 ];
 

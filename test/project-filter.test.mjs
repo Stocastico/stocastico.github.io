@@ -115,7 +115,7 @@ test('project-filter: tagSlugsFor maps labels to slugs and drops strays', () => 
 });
 
 test('project-filter: the count label reads the same server-side and client-side', () => {
-  assert.equal(projectsCountLabel(14, 14, ''), 'Showing all 14 projects');
+  assert.equal(projectsCountLabel(14, 14, ''), '14 projects');
   assert.match(projectsCountLabel(6, 14, 'Computer Vision'), /6 projects in Computer Vision/);
   assert.match(projectsCountLabel(1, 14, 'Computer Vision'), /1 project in Computer Vision/,
     'singular for one result');

@@ -93,7 +93,7 @@ test('index.html: the section copy no longer describes the old three random work
   const sec = html.slice(html.indexOf('id="projects"'), html.indexOf('id="contact"'));
   assert.doesNotMatch(sec, /picked at random|Three projects|random/i);
   assert.doesNotMatch(sec, /work only|kind: 'work'/i, 'a comment still says the homepage is work only');
-  assert.match(sec, /<p class="section-subtitle">[^<]*projects/i, 'the subtitle should say what the carousel holds');
+  assert.match(sec, /<a href="projects\.html"[^>]*>All projects\b/, 'the project archive needs a descriptive link');
   assert.match(sec, /href="projects\.html"/, 'the full list must stay linked from the section');
 });
 

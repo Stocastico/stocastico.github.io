@@ -26,12 +26,10 @@ career:
     company: Mediapro
     location: "San Sebastián, ES"
     description: >
-      Building an agentic platform for the automated creation of AI-generated
-      commercials. Designed and deployed GenAI solutions for audiovisual
-      production, including automatic detection of commercials in live sports
-      events. Developed computer vision pipelines for 3D reconstruction using
-      NeRFs and Gaussian Splats, later adopted by Virtual Production to cut
-      shooting costs. Transitioned research PoCs into production workflows.
+      I'm building a platform that uses AI agents to produce commercials.
+      I deployed a system to detect ads during live sports broadcasts and built
+      3D reconstruction pipelines using NeRFs and Gaussian Splatting.
+      The Virtual Production team adopted them to cut location shooting costs.
     links:
       - label: 3D reconstruction with Gaussian Splatting and NeRF
         url: /projects/gaussian-nerf.html
@@ -50,12 +48,10 @@ career:
     company: NTT DATA
     location: "Bilbao, ES"
     description: >
-      Technical project management for generative AI. Led a 9-person team of
-      data engineers, data scientists, MLOps engineers and AI strategists
-      delivering projects for banking, media and energy sector clients.
-      Architected enterprise RAG systems using Azure OpenAI, wrote project
-      proposals, and gave commercial support to clients and partners. Mentored
-      the team in GenAI technologies through weekly technical sessions.
+      Led a team of nine across data engineering, data science, MLOps and AI
+      strategy for clients in banking, media and energy. Designed RAG systems
+      with Azure OpenAI, wrote proposals and supported sales discussions with
+      clients and partners. Ran weekly technical sessions on generative AI.
     links:
       - label: RAG Document Assistant for Financial Services
         url: /projects/rag-document-qa.html
@@ -73,10 +69,10 @@ career:
     company: Vicomtech
     location: "San Sebastián, ES"
     description: >
-      Coordinated H2020/Horizon Europe projects with international partners,
-      securing 600k€ in funding. Developed a collaborative AR platform using
-      computer vision and web technologies for educational applications, and
-      completed a PhD cum laude on that architecture while working.
+      Coordinated Horizon 2020 and Horizon Europe projects with international
+      partners and secured €600,000 in funding. Built a collaborative AR platform
+      for education using computer vision and web technologies. Earned a PhD
+      cum laude for my research on the platform while working at Vicomtech.
     links:
       - label: "ARoundTheWorld: collaborative AR for education"
         url: /projects/aroundtheworld.html
@@ -97,10 +93,10 @@ career:
     short: AGT
     location: "Darmstadt, DE"
     description: >
-      Product owner for the video analytics department. Built computer vision
-      and deep learning algorithms for sports video — including instrumenting a
-      UFC octagon with multi-modal sensors to track fighters. Handled technology
-      transfer, productisation and patenting of internal research software.
+      As product owner for video analytics, I developed computer vision and
+      deep learning algorithms for sports. We equipped a UFC octagon with
+      multiple types of sensors to track fighters. I also worked on technology
+      transfer, product development and patent applications for our research software.
     links:
       - label: "UFC fighter tracking: multi-modal sensing in the octagon"
         url: /projects/ufc-fighter-tracking.html
@@ -115,9 +111,8 @@ career:
     company: MPI for Brain Research
     location: "Frankfurt, DE"
     description: >
-      Built computer vision, machine learning and image/video processing tools
-      for neuroscientists studying reptilian brains, and owned the software and
-      its technical documentation.
+      Built and maintained machine learning and image processing tools for
+      neuroscientists studying reptile brains. Wrote the technical documentation.
     links:
       - label: Software for reptilian neuroscience
         url: /projects/mpi-brain-research.html
@@ -132,10 +127,9 @@ career:
     company: Fraunhofer Heinrich Hertz Institut
     location: "Berlin, DE"
     description: >
-      Six years on the FP7 European project inEvent and the national projects
-      AVATecH and AUVIS, developing computer vision, machine learning and video
+      Spent six years developing computer vision, machine learning and video
       processing algorithms for multimedia archives and humanities research.
-      Most of the publication record starts here.
+      Worked on the EU's inEvent project (FP7) and two German projects, AVATecH and AUVIS.
     links:
       - label: "inEvent: structuring multimedia archives of lectures and meetings"
         url: /projects/inevent.html
@@ -152,10 +146,9 @@ career:
     company: CNIT
     location: "Brescia, IT"
     description: >
-      First research post: the FP6 European project RUSHES and a Digital-TV
-      project with Telecom Italia, writing image processing and pattern
-      recognition software. Also where the medical-imaging compression work
-      came from.
+      Wrote image processing and pattern recognition software for RUSHES
+      (EU FP6) and a digital TV project with Telecom Italia. I also worked on
+      medical image compression.
     tags:
       - Telecommunications
       - Image Processing
