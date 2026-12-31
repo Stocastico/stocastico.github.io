@@ -219,7 +219,7 @@ export function initCommandPalette() {
     { id: 'publications', label: 'Publications',  hint: 'Full paper list', href: '/publications.html', icon: ICONS.paper },
     { id: 'cv',           label: 'CV',            hint: 'Experience & Education', href: '/cv.html', icon: ICONS.cv },
     { id: 'travel',       label: 'Travel',        hint: 'Where I’ve been', href: '/travel.html', icon: ICONS.places },
-    { id: 'links',        label: 'Links',         hint: 'Blogs & sites I follow', href: '/links.html', icon: ICONS.links },
+    { id: 'links',        label: 'Bookmarks',         hint: 'Blogs & sites I follow', href: '/links.html', icon: ICONS.links },
     { id: 'contact',      label: 'Contact',       hint: "Let’s talk", icon: ICONS.contact },
   ];
 

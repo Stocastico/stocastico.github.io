@@ -47,7 +47,7 @@ const PAGES = [
   { rel: 'publications.html', loc: '/publications.html', label: 'Publications' },
   { rel: 'now.html', loc: '/now.html', label: 'Now' },
   { rel: 'travel.html', loc: '/travel.html', label: 'Travel' },
-  { rel: 'links.html', loc: '/links.html', label: 'Links' },
+  { rel: 'links.html', loc: '/links.html', label: 'Bookmarks' },
 ];
 
 /* The <meta name="description"> a browser is served. The attribute is

@@ -320,6 +320,7 @@ if (typeof document !== 'undefined') {
     if (a11yList) renderGlobeA11yList(a11yList, LOCATIONS);
   }).catch((err) => { console.warn('Globe build skipped:', err); });
   if (globeCanvas) {
+    globeCanvas.addEventListener('pointerdown', () => globeCanvas.classList.add('globe-explored'), { once: true });
     _lazyOnViewport(globeCanvas, buildGlobe);
   }
 
