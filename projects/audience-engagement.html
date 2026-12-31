@@ -153,10 +153,10 @@
     <div class="post-lead">A multi-modal system that measures audience engagement at live events by fusing computer vision with WiFi/Bluetooth signal analysis. Designed, implemented, and validated at Vicomtech in 2020, and released as open-source software.</div>
 
     <p>
-How do you know whether an audience is actually paying attention? For a conference organiser, a museum curator, or a retail-space operator, the question matters: did people show up and engage, or did they walk past? Existing answers relied on either expensive, intrusive sensors or proxy metrics (ticket sales, post-event surveys) that say nothing about what happened in the room.
+A ticket count tells you how many people came. What I wanted to know was how many stopped to watch, and for how long.
 </p>
 <p>
-This project, carried out at <strong>Vicomtech</strong> in <strong>2020</strong> and published at <strong>ICAART 2020</strong> (Sanz-Narrillos, Masneri, Zorrilla: <em>&quot;A Multi-modal Audience Engagement Measurement System&quot;</em>), proposed a different answer: combine two cheap, complementary sensing modalities (<strong>computer vision</strong> and <strong>wireless signal strength</strong>) and use each to cover the weaknesses of the other. The complete system was released as open source and is available on <a href="https://github.com/tv-vicomtech/AudienceEngagement" target="_blank" rel="noopener">GitHub</a>.
+At <strong>Vicomtech</strong> we combined camera footage with wireless signal strength. We published the work at <strong>ICAART 2020</strong> (Sanz-Narrillos, Masneri, Zorrilla, <em>&quot;A Multi-modal Audience Engagement Measurement System&quot;</em>) and released the code on <a href="https://github.com/tv-vicomtech/AudienceEngagement" target="_blank" rel="noopener noreferrer">GitHub</a>.
 </p>
 <h2>The two modalities</h2>
 <p>
@@ -219,7 +219,7 @@ Three things made this project interesting beyond the engagement-metric angle:
   <li><strong>Privacy-aware by design.</strong> The wireless channel uses <strong>MAC addresses as transient identifiers only</strong>, and all personal identifiers are dropped before aggregation. The visual channel produces only zone-level statistics, not per-person records. This was a deliberate response to the GDPR landscape that was crystallising in Europe in 2019–2020.</li>
 </ol>
 <p>
-The work fed into subsequent research at Vicomtech on <strong>multi-device media services</strong> (IEEE Transactions on Broadcasting, <strong>2021</strong>) and shaped the broader thinking about <strong>adaptive, context-aware media delivery</strong> that I worked on throughout my time there.
+We later drew on this work at Vicomtech for a paper on <strong>multi-device media services</strong> (IEEE Transactions on Broadcasting, 2021).
 </p>
 
       <div class="project-links">

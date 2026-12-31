@@ -10,16 +10,16 @@ summary: "How long is each sponsor on screen during a football match? A detector
 description: "Measures how much screen time each brand gets in a football broadcast. A YOLO detector finds the boards, a DenseNet201 sorts them into 52 brands, despite motion blur, a 40× class imbalance, and LED ads that change weekly. In production on Azure."
 ---
 
-## Measuring brand exposure in football footage with computer vision
-We've been building a computer vision system that detects and classifies advertising holders in football footage (the perimeter boards, banners, and signage you see around a pitch) so we can measure how much exposure each brand actually gets during a match. It's a deceptively hard problem, and we wanted to share where it's landed.
+## What makes it onto TV?
+A sponsor can have a board right next to the pitch and barely appear on TV. We wanted to measure how long each brand was actually visible in the broadcast.
 
 ## The setup
 
-The pipeline is a two-stage stack. A **[YOLO](https://docs.ultralytics.com/) detector** finds the advertising holders in each frame, and a **DenseNet201 classifier** then assigns each detected crop to one of 52 brand classes. The whole thing runs on [PyTorch Lightning](https://lightning.ai/), with [MLflow](https://mlflow.org/) handling experiment tracking and [Roboflow](https://roboflow.com/) managing the dataset. Training happens on a single T4 GPU.
+A **[YOLO](https://docs.ultralytics.com/) detector** finds the advertising holders in each frame, and a **DenseNet201 classifier** then assigns each detected crop to one of 52 brand classes. The whole thing runs on [PyTorch Lightning](https://lightning.ai/), with [MLflow](https://mlflow.org/) handling experiment tracking and [Roboflow](https://roboflow.com/) managing the dataset. Training happens on a single T4 GPU.
 
 !svg(drafts/diagrams/brand-stadium-pipeline.svg)
 
-The data is the real challenge here. We're working with ~13k crops per game that are small, noisy, and frequently motion-blurred: exactly the kind of footage you'd expect from a moving broadcast camera tracking play. On top of that, the class distribution is brutally imbalanced: roughly **40× between the most and least represented classes**. Some brands appear constantly, others only flash by a handful of times.
+A match gives us around 13,000 crops. Many are tiny or blurred as the camera follows the ball. We also get **40 times as many examples of the most common brand as of the rarest**.
 
 There's also a structural split in the ads themselves. **Static ads** stay fixed across matches (the same board, the same brand, week after week), so once the model learns them they're stable. **Dynamic ads** are the harder case: the LED boards rotate their content and the brands on them change every week. That means we can't treat them as a fixed set of classes. Dynamic ads need their own training pipeline that can be re-fit as new brands cycle in, rather than relying on a model trained once and frozen.
 

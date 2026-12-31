@@ -12,9 +12,9 @@ link_paper:  "https://ieeexplore.ieee.org/abstract/document/9828558"
 link_demo:   "https://www.traction-project.eu/"
 ---
 
-TRACTION (*Opera co-creation for a social transformation*) was a three-year EU [Horizon 2020](https://research-and-innovation.ec.europa.eu/funding/funding-opportunities/funding-programmes-and-open-calls/horizon-2020_en) research and innovation action that ran from **January 2020 to December 2022**, coordinated by **[Vicomtech](https://www.vicomtech.org/en)** and with a total budget of roughly **€3.75M**. The project set out to do something deceptively simple: take opera, an art form often perceived as elitist and inaccessible, and turn it back into a vehicle for social and cultural inclusion, by giving marginalised communities the tools to **co-create** opera performances alongside professional artists.
+TRACTION (*Opera co-creation for a social transformation*) was a three-year EU [Horizon 2020](https://research-and-innovation.ec.europa.eu/funding/funding-opportunities/funding-programmes-and-open-calls/horizon-2020_en) research and innovation action that ran from **January 2020 to December 2022**, coordinated by **[Vicomtech](https://www.vicomtech.org/en)** and with a total budget of roughly **€3.75M**. People from marginalised communities worked with professional artists to create and perform operas.
 
-That ambition was tested in three very different places: the inner-city neighbourhoods of **Barcelona** (Raval), a youth prison in **Leiria, Portugal**, and the rural communities of **Ireland**. The technological backbone of the project was a pair of digital platforms developed at Vicomtech and [CWI](https://www.cwi.nl/en/): the **Co-creation Space** and the **Co-creation Stage**.
+The three pilots took place in the inner-city neighbourhoods of **Barcelona** (Raval), a youth prison in **Leiria, Portugal**, and the rural communities of **Ireland**. The technological backbone of the project was a pair of digital platforms developed at Vicomtech and [CWI](https://www.cwi.nl/en/): the **Co-creation Space** and the **Co-creation Stage**.
 
 ## My role
 My main contribution was to the **Co-creation Stage**: the real-time distributed performance tool that allowed a single opera to be staged simultaneously across multiple co-located venues, synchronising live video, audio and interaction between stages. I was involved across the full lifecycle, in a role that combined technical development with research and partnership activities:
@@ -46,6 +46,6 @@ By the end of the project, the two tools had supported three full community oper
 Survey data from participants reported that 94% felt actively involved, 89% learned from others, and 75% reported improved well-being.
 
 ## Social implications
-What stayed with me long after the project finished is what the technology *enabled* rather than what the technology *was*. A platform for sharing videos, comments and audio clips is, in pure software terms, not a remarkable thing. But put it in the hands of a teenager in a juvenile detention centre who has spent years being told their voice does not matter, and the same software becomes a way to record a song that ends up performed at the Gulbenkian concert hall in front of their family. Put it in the hands of a migrant choir in Raval, and it becomes the connective tissue of an opera that fills the Liceu.
+What stayed with me was that a teenager could record a song inside a detention centre in Leiria and have it performed in front of their family at the Gulbenkian in Lisbon.
 
-That is also where the responsibility of the technical role becomes very tangible: every design choice (what is private and what is shared, who can comment on what, how reliable the upload is on a tablet on a slow connection inside a prison) has consequences that go far beyond a usability metric. Building software that is going to be used in those settings requires a different kind of attention than building software for a generic "user".
+Could someone upload a recording from a tablet on a slow connection inside a prison? Who could see it, and who could comment? Those were design decisions we had to get right.

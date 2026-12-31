@@ -11,9 +11,9 @@ description: "ARoundTheWorld is a multiplatform collaborative AR geography appli
 link_paper:  "https://link.springer.com/article/10.1007/s10055-024-00952-x"
 ---
 
-ARoundTheWorld is the culmination of my PhD research. Where the [cleAR architecture](clear-architecture.html) paper established the infrastructure for building collaborative augmented reality applications in schools, this work demonstrates that infrastructure in a complete, evaluated product, tested with real students in real classrooms. It was published in *Virtual Reality* (Springer, 2024) and the findings were presented as part of my doctoral thesis defence in March 2024.
+For the last paper of my PhD, we took [cleAR](clear-architecture.html) into three schools. We published the results in *Virtual Reality* (Springer, 2024) and I presented them at my thesis defence in March 2024.
 
-The application is a collaborative geography quiz. Once the teacher starts a session, the first student receives a question (for example, *"Where is Kyoto?"*) and must place a pin on a 3D globe of the Earth rendered in the augmented space. Other students participate in two ways: they can suggest a continent to help the active user, or place a semi-transparent hint marker directly on the globe. The student with the most correct answers wins. The quiz design deliberately mixes individual performance with group collaboration, giving every participant a meaningful role throughout the session.
+*"Where is Kyoto?"* One student places a pin on a globe in augmented reality. Classmates can suggest a continent or leave a translucent hint on the globe. Then it's the next student's turn. Whoever gets the most answers right wins.
 
 ## Implementation
 
@@ -60,4 +60,4 @@ Post-study teacher interviews confirmed that the collaborative capabilities and 
 ## Context and impact
 The work was conducted as part of the ARETE project (Augmented Reality Interactive Educational System), funded under the EU [Horizon 2020](https://research-and-innovation.ec.europa.eu/funding/funding-opportunities/funding-programmes-and-open-calls/horizon-2020_en) programme (grant agreement No 856533). The evaluation results show that an application built on the cleAR architecture can fulfil all the design objectives identified by teachers, receive strong approval from students, and integrate into existing school infrastructure with minimal friction.
 
-If there is one thing I took from this work, it is that the bottleneck for AR in schools is rarely the technology itself; it is the time teachers don't have to rebuild the same plumbing for every new application. Shared infrastructure that just works lets them focus on teaching instead.
+Teachers rarely have time to set up a new AR system for every lesson. That's where sharing the same infrastructure across applications pays off.

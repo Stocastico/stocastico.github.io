@@ -11,9 +11,9 @@ description: "cleAR is a modular, interoperable architecture for building multi-
 link_paper:  "https://link.springer.com/article/10.1007/s10055-023-00764-5"
 ---
 
-cleAR is a modular, interoperable software architecture for building multi-user augmented reality (AR) applications tailored to educational settings. It was the **core contribution of my PhD research**, developed in collaboration with the University of the Basque Country (UPV/EHU) and [Vicomtech](https://www.vicomtech.org/en). The work was published in the *Virtual Reality* journal (Springer, 2023).
+I developed cleAR with the University of the Basque Country (UPV/EHU) and [Vicomtech](https://www.vicomtech.org/en). We published the architecture in *Virtual Reality* (Springer, 2023).
 
-Despite the well-documented benefits of AR in learning (improved motivation, better concept assimilation, easier knowledge transfer), its adoption in classrooms remains remarkably limited. Two barriers stand out: the difficulty of implementing collaborative, multi-user scenarios and the challenge of integrating AR tools into existing school infrastructure and curricula. cleAR was designed to address both.
+We wanted students on different devices to work together in the same AR scene. Teachers also needed a way to fit those activities into their lessons using the equipment the school already had.
 
 ## Design objectives
 The architecture was built around six design objectives (DOs) derived from a systematic survey of 47 primary and secondary school teachers and an extensive review of the literature.

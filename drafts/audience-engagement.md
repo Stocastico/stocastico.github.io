@@ -12,9 +12,9 @@ link_paper:  "https://link.springer.com/chapter/10.1007/978-3-030-71158-0_17"
 link_github: "https://github.com/tv-vicomtech/AudienceEngagement"
 ---
 
-How do you know whether an audience is actually paying attention? For a conference organiser, a museum curator, or a retail-space operator, the question matters: did people show up and engage, or did they walk past? Existing answers relied on either expensive, intrusive sensors or proxy metrics (ticket sales, post-event surveys) that say nothing about what happened in the room.
+A ticket count tells you how many people came. What I wanted to know was how many stopped to watch, and for how long.
 
-This project, carried out at **Vicomtech** in **2020** and published at **ICAART 2020** (Sanz-Narrillos, Masneri, Zorrilla: *"A Multi-modal Audience Engagement Measurement System"*), proposed a different answer: combine two cheap, complementary sensing modalities (**computer vision** and **wireless signal strength**) and use each to cover the weaknesses of the other. The complete system was released as open source and is available on [GitHub](https://github.com/tv-vicomtech/AudienceEngagement).
+At **Vicomtech** we combined camera footage with wireless signal strength. We published the work at **ICAART 2020** (Sanz-Narrillos, Masneri, Zorrilla, *"A Multi-modal Audience Engagement Measurement System"*) and released the code on [GitHub](https://github.com/tv-vicomtech/AudienceEngagement).
 
 ## The two modalities
 **Visual channel.** Standard RGB cameras feed a pipeline built on **[TensorFlow](https://www.tensorflow.org/)** and **[OpenCV](https://opencv.org/)**. For each frame the system runs, in sequence:
@@ -66,4 +66,4 @@ Three things made this project interesting beyond the engagement-metric angle:
 
 3. **Privacy-aware by design.** The wireless channel uses **MAC addresses as transient identifiers only**, and all personal identifiers are dropped before aggregation. The visual channel produces only zone-level statistics, not per-person records. This was a deliberate response to the GDPR landscape that was crystallising in Europe in 2019–2020.
 
-The work fed into subsequent research at Vicomtech on **multi-device media services** (IEEE Transactions on Broadcasting, **2021**) and shaped the broader thinking about **adaptive, context-aware media delivery** that I worked on throughout my time there.
+We later drew on this work at Vicomtech for a paper on **multi-device media services** (IEEE Transactions on Broadcasting, 2021).
