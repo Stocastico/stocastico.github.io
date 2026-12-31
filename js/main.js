@@ -1,12 +1,4 @@
-/* The entry of every page: it boots the shared behaviour (js/ui.js,
-   js/animations.js) and, behind a check for the element each one needs,
-   loads everything else.
-
-   Two rules keep the shared bundle small (test/e2e/budget.e2e.mjs):
-   - what serves one page is a dynamic import() at its gate, never an import
-     up here, which would ship it to every page;
-   - the same for data/*.js, so the renderers take their data as a required
-     argument: a default would have to name the module at the top. */
+/* Keep page-specific modules and data behind dynamic imports (see budget.e2e.mjs). */
 
 import { prefersReducedMotion, hasWebGLSupport, keepAnchor } from './utils.js';
 
@@ -42,9 +34,7 @@ function formatIsoDate(iso) {
   });
 }
 
-/* Select the address, for when the clipboard cannot be written: it is absent
-   on insecure origins and writeText() rejects on an unfocused document. A
-   toast that says "copied" then would be a lie. */
+/* Select the address for manual copying when clipboard access fails. */
 function selectEmailText(button) {
   if (typeof window === 'undefined' || typeof window.getSelection !== 'function') return false;
   const text = (button.querySelector && button.querySelector('.contact-email-text')) || button;
@@ -100,8 +90,6 @@ export function initContactCopy() {
   });
 }
 
-/* Footer year. The HTML bakes the year current at authoring time so a no-JS
-   visitor never sees an empty "©  Stefano Masneri"; this only refreshes it. */
 function setFooterYear() {
   const el = document.getElementById('footer-year');
   if (el) el.textContent = new Date().getFullYear();
@@ -139,7 +127,7 @@ export {
 };
 
 if (typeof document !== 'undefined') {
-  /* Catch unhandled promise rejections (e.g. failed fetches, WebGL errors) */
+
   if (typeof window !== 'undefined') {
     window.addEventListener('unhandledrejection', (e) => {
       console.error('[Unhandled rejection]', e.reason);
@@ -187,13 +175,7 @@ if (typeof document !== 'undefined') {
     });
   }
 
-  /* Every section below is server-rendered into the HTML by generate-cards,
-     and test/generate-cards.test.mjs holds that markup to the same builders.
-     So a section that arrives filled is adopted as it is: re-rendering it
-     replaced the served nodes with identical ones at opacity 0, which on a
-     slow connection was a visible blink (shown, gone, faded in again), moved
-     LCP to the copy and fetched data nothing needed (test/e2e/ssr-adopt).
-     The client render remains only for a section that arrives empty. */
+  /* Reuse server-rendered nodes to avoid fetching data twice and restarting reveal animations. */
   const served = (el) => el && el.childElementCount > 0;
   const pubList = document.getElementById('publications-list');
   if (pubList && !served(pubList)) {
@@ -209,14 +191,12 @@ if (typeof document !== 'undefined') {
     Promise.all([import('../data/projects.js'), import('./page-sections.js')]).then(([{ PROJECTS }, { renderProjects, initProjectFilter }]) => {
       renderProjects(PROJECTS);
       revealNewContent(projGrid);
-      /* After the render, so the chips filter the cards that are actually
-         on the page. */
+
       initProjectFilter();
     });
   }
   if (projGrid) {
-    /* Pack the cards under each other (a few hundred bytes, only where
-       there are cards). Observes the grid, so it follows the re-render. */
+
     import('./masonry.js').then(({ initMasonry }) => {
       _disposables.push(initMasonry(projGrid));
     });
@@ -258,7 +238,6 @@ if (typeof document !== 'undefined') {
   }
   setFooterYear();
 
-  /* UI behaviours */
   _pushTeardown(initNavbar());
   _pushTeardown(initMobileMenu());
   initContactCopy();
@@ -271,8 +250,6 @@ if (typeof document !== 'undefined') {
   /* Scroll reveals (must come after content injection) */
   _pushTeardown(initScrollReveal());
 
-  /* The hero (js/hero-grid.js), at once rather than at idle: until it paints,
-     the plain <h1> stands in its place. */
   const heroEl = document.getElementById('hero');
   const tvWanted = !!heroEl && matchMedia('(min-width: 768px) and (prefers-reduced-motion: no-preference) and (forced-colors: none)').matches;
   /* The intro plays once a visit. Coming back to the homepage in the same tab,
@@ -297,7 +274,6 @@ if (typeof document !== 'undefined') {
     }));
   }
 
-  /* The hero on a 1960s television, zoomed into on scroll (js/tv-intro.js). */
   if (tvWanted) {
     initialLoads.push(import('./tv-intro.js').then(({ TvIntro }) => { _disposables.push(new TvIntro(heroEl)); }).catch(() => {
       document.documentElement.classList.add('tv-fallback');
@@ -313,8 +289,6 @@ if (typeof document !== 'undefined') {
     import('./sideways-wheel.js').then(({ initSidewaysWheel }) => _pushTeardown(initSidewaysWheel()));
   }
 
-  /* The red playhead over the pinned timeline (js/career-playhead.js): where
-     the scrub is a scroll-driven animation, so the same gates as the pin. */
   const editPin = document.querySelector('.edit-pin');
   if (editPin && matchMedia('(min-width: 1100px) and (prefers-reduced-motion: no-preference)').matches
       && typeof CSS !== 'undefined' && CSS.supports?.('animation-timeline: view()')) {
@@ -333,8 +307,7 @@ if (typeof document !== 'undefined') {
     });
   }
 
-  /* The globe, or its 2D version under reduced motion or without WebGL. Its
-     module brings Three.js, so it waits until the canvas is near. */
+  /* Use the 2D globe for reduced motion or when WebGL is unavailable. */
   const globeCanvas = document.getElementById('globe-canvas');
   const buildGlobe = () => Promise.all([
     import('./globe.js'),
@@ -350,8 +323,6 @@ if (typeof document !== 'undefined') {
     _lazyOnViewport(globeCanvas, buildGlobe);
   }
 
-  /* Travel chart tooltips (travel page only): a few hundred bytes the other
-     pages never fetch. */
   const seaChart = document.querySelector('.sea-chart-svg');
   if (seaChart) {
     import('./sea-chart.js').then(({ initSeaChartTips }) => {
@@ -359,8 +330,6 @@ if (typeof document !== 'undefined') {
     });
   }
 
-  /* UNESCO World Heritage accordion (travel page only) — 20 KB of tree that
-     the other 20 pages have no use for. */
   const unescoAccordion = document.getElementById('unesco-accordion');
   if (unescoAccordion && !served(unescoAccordion)) {
     Promise.all([import('../data/unesco.js'), import('./page-sections.js')]).then(([{ UNESCO }, { renderUnescoAccordion }]) => {
@@ -369,7 +338,6 @@ if (typeof document !== 'undefined') {
     });
   }
 
-  /* Curated blogroll (links page only) */
   const linksGrid = document.getElementById('links-grid');
   if (linksGrid && served(linksGrid)) {
     import('./page-sections.js').then(({ wireLinksFilter }) => wireLinksFilter(linksGrid));
@@ -380,10 +348,6 @@ if (typeof document !== 'undefined') {
     });
   }
 
-  /* Interactive MNIST lab (projects/mnist-lenet.html only).
-     Dynamically imported behind the element check, so the int8 weights
-     (data/lenet-weights.js, ~44 KB gzip) and the forward pass never reach
-     any other page. */
   const mnistLab = document.getElementById('mnist-lab');
   if (mnistLab) {
     import('./mnist-lab.js')

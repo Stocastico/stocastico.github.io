@@ -1,14 +1,4 @@
-/* The TV intro: the homepage opens on a 1960s television in a room, with the
-   live hero on its screen, and the scroll zooms into the screen until the TV
-   is gone and the hero fills the window. Then the page scrolls on.
-
-   The hero is the real #hero, not a picture of it: it is moved into a sticky
-   stage and laid on the set's glass, in perspective, every frame, so the grid's
-   static bursts play on the TV and the name is the page's heading all along.
-   The room is a photograph built in here (aria-hidden), so no-JS visitors,
-   phones (under 768px), reduced motion and forced colours never get it and
-   keep the plain hero. Loaded lazily from js/main.js; css/tv-intro.css rides
-   with this chunk. */
+/* Project the live hero onto the TV glass so the original heading stays in the document. */
 import '../css/tv-intro.css';
 import { keepAnchor } from './utils.js';
 import { SCREEN, clamp01, homography, matrix3d, tvFrame } from './tv-frame.js';
@@ -242,8 +232,7 @@ export class TvIntro {
     for (const el of this.panes) el.style.transform = glass;
     this.hero.style.transform = matrix3d(f.hero);
     this.hero.style.clipPath = `inset(${f.clip.y}px ${f.clip.x}px round ${f.radius}px)`;
-    /* Back on the homepage in the same visit, the navbar stays: the room is
-       no longer a surprise, and the visitor is going somewhere. */
+
     document.documentElement.classList.toggle('tv-hide-nav', f.hideNav && !this.seen);
   }
 

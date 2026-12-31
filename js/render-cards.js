@@ -1,30 +1,8 @@
-/* ─── Shared card / list-item HTML builders ───────────────────
-   Single source of truth for the markup of project cards and publication
-   items. Imported by BOTH the browser renderer (js/main.js) and the
-   build-time static generator (scripts/generate-cards.mjs), so the
-   server-rendered (no-JS / crawler) HTML and the client-rendered HTML never
-   drift. Pure string functions — no DOM, no browser globals — so they import
-   cleanly in Node. */
+/* Build and browser fallback must use the same card markup. */
 import { escapeHtml } from './utils.js';
 import { tagSlugsFor } from './project-tags.js';
 
-/* ─── Project kind ─────────────────────────────────────────────
-   Every entry in data/projects.js declares a `kind`:
-
-     'work'     — professional or research work (Vicomtech, Fraunhofer, MPI,
-                  the PhD).
-     'personal' — built for its own sake, on my own time.
-
-   Both kinds are shown everywhere a project is listed: the homepage carousel
-   and projects.html. Only the exception is marked — a personal project carries
-   a badge, a work project none, since thirteen "work" labels would say nothing.
-   (The homepage used to be work only, three cards at random. It is every
-   project now, so nothing is filtered by kind any more.)
-
-   The field is REQUIRED and deliberately has no default: the badge is how a
-   reader tells the two apart, and a default would make a forgotten `kind`
-   silently read as 'work'. assertProjectKinds() turns that into a loud build
-   error instead. */
+/* Research and professional projects share the work category. */
 export const PROJECT_KINDS = ['work', 'personal'];
 
 /* The project the homepage opens on: what the owner does now, with a picture
@@ -75,25 +53,7 @@ export function assertProjectKinds(projects) {
   return projects;
 }
 
-/* ─── The media-bin frame (#192) ──────────────────────────────
-   Every card opens on a 16:9 frame, the way an editor's bin shows a clip:
-   a picture, the year where the clip's duration would sit, and a strip in the
-   timeline's projects-lane colour along the bottom.
-
-   The picture is a thumbnail made from `project.bg` by
-   scripts/generate-thumbs.mjs, never `bg` itself. `bg` is the detail page's
-   hero banner — up to 130 KB, sized for a 1440px viewport — and projects.html
-   would otherwise fetch fifteen of them to paint frames a few hundred pixels
-   wide. (Cards once used `bg` as a background *behind* the body copy, where it
-   was illegible: faint enough not to fight the text meant faint enough to be
-   invisible. A frame above the text has neither problem.)
-
-   The files live in public/img/thumbs/, which Vite copies verbatim, so the
-   URL below is served exactly as written — by the static HTML and by the
-   homepage's client-side reshuffle alike. (Under img/ the build hashed the
-   srcs in the HTML but could not see the same URLs built in JS.) A
-   project without `bg` gets the colour bars instead — the test card a bin
-   shows for a clip with no picture — drawn by CSS from palette tokens. */
+/* Use the same frame and kind markers as the canvas carousel. */
 export const THUMB_W = 640;
 export const THUMB_H = 360;
 

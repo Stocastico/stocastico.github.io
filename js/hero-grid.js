@@ -1,32 +1,5 @@
-/* ═══════════════════════════════════════════════════════════
-   HERO GRID — the name, as an untuned television shows it
-
-   The homepage hero. "Stefano Masneri" is rasterised into a grid of cells and
-   painted in black and white: ink where the letters are, a faint cell where
-   they are not. Now and then, for a third of a second, broadcast static tears
-   across it — a few horizontal bands slip sideways, and on one or two of them
-   the edges split into two colours taken from the palette's colour bars.
-   Then the picture settles back to the plain name.
-
-   Three decisions worth keeping straight:
-
-   · **Still by default, drawn in bursts.** Between bursts nothing runs: no
-     animation loop, no observers beyond the resize one, and no listeners but
-     the one that waits for the TV room at the start. A burst
-     is five frames at ~16 fps (a TV tear should look stepped, not smooth),
-     re-rolled each frame, followed by a clean frame. Under reduced motion
-     there are no bursts at all and the hero is the plain picture.
-
-   · **The maths are pure** (glitchBands, sampleShifted) and take their random
-     source as a parameter, so test/hero-grid.test.mjs can hold them to the
-     invariants that keep the name legible: bands stay inside the grid, never
-     overlap, never slip by zero and never cover more than half the rows.
-
-   · **The <h1> stays the text.** The canvas is aria-hidden decoration laid
-     over it, and the CSS only hides the text once the canvas has painted
-     (`.is-drawn` on the hero), so no-JS, print, forced colours and crawlers
-     keep the name.
-   ═══════════════════════════════════════════════════════════ */
+/* Keep the h1 readable until the canvas has painted. No continuous animation loop between bursts.
+   Inject randomness so tests can check band bounds and overlap. */
 
 import { getTheme, rgba } from './theme.js';
 import { prefersReducedMotion } from './utils.js';
@@ -51,8 +24,6 @@ export const BURST = {
    like the bursts. On the TV it waits for the room to be on screen
    (`tv:ready`), or it would play out while nobody can see it. */
 export const DENOISE = { ms: 2800, stepMs: 50, snow: 0.7, hold: 0.2 };
-
-/* ── Pure maths (unit-tested in Node) ──────────────────────────────────── */
 
 /* One cell of the denoise: the noise at t = 0, the mask (the letter's
    coverage) from t = T on, an eased mix between. Every value stays in [0, 1]
@@ -154,8 +125,6 @@ export function stretchKeyword(value) {
   for (const st of steps) if (Math.abs(st[0] - pct) < Math.abs(best[0] - pct)) best = st;
   return best[1];
 }
-
-/* ── Renderer ──────────────────────────────────────────────────────────── */
 
 /* Longest the first paint waits for the display face before drawing anyway. */
 const FONT_WAIT_MS = 2500;

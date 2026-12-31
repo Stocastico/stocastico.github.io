@@ -1,15 +1,4 @@
-/* ═══════════════════════════════════════════════════════════
-   PAGE SECTIONS — the renderers and the filter wiring for the sections
-   generate-cards bakes into the HTML: the project grid, the publication list,
-   the CV, the UNESCO accordion, the blogroll, and the globe's accessible list.
-
-   Not part of js/main.js on purpose. The client adopts a section that
-   arrives server-rendered (test/e2e/ssr-adopt.e2e.mjs), so the builders run
-   on no page in production; imported statically they were ~4 KB gzip, a third
-   of the chunk all 21 pages download. main.js reaches this module through a
-   dynamic import() at the gates of the pages that have one of these sections
-   (test/main.node.test.mjs: "imports no section builder statically").
-   ═══════════════════════════════════════════════════════════ */
+/* Load renderers on demand. Pages with server-rendered content only need the matching controls. */
 import { escapeHtml } from './utils.js';
 import { projectCardHtml, publicationsListLines } from './render-cards.js';
 import {
@@ -17,8 +6,6 @@ import {
   projectsCountLabel,
 } from './render-page.js';
 
-/* Publication items — data source: PUBLICATIONS (data/publications.js).
-   Tests pass a mock array as the first argument. */
 export function renderPublications(publications) {
   const list = document.getElementById('publications-list');
   if (!list) return;
@@ -28,11 +15,6 @@ export function renderPublications(publications) {
   list.innerHTML = publicationsListLines(publications, { grouped: true }).join('');
 }
 
-/* Project cards — data source: PROJECTS (data/projects.js). Used by
-   projects.html, which lists every project; the homepage has a carousel
-   instead (initProjectCarousel below). */
-
-/* Thin wrapper around the shared builder (kept for the public test surface). */
 export function renderProjectCard(project, i, opts) {
   return projectCardHtml(project, i, opts);
 }
@@ -128,14 +110,6 @@ export function initProjectFilter() {
   wireProjectFilter(document);
 }
 
-/* ═══════════════════════════════════════════════════════════
-   CURRICULUM VITAE — TIMELINE RENDERING
-   Tests pass mocked career/education arrays as arguments.
-
-   The markup itself lives in js/render-page.js, which generate-cards also
-   imports — cv.html now ships the timeline server-rendered, and re-rendering
-   it here from the same builder is what keeps the two from drifting.
-   ═══════════════════════════════════════════════════════════ */
 export function renderCV(career, education) {
   if (typeof document === 'undefined') return;
   const timeline = document.getElementById('cv-timeline');
@@ -143,10 +117,6 @@ export function renderCV(career, education) {
   timeline.innerHTML = cvTimelineLines(career, education).join('\n');
 }
 
-/* ═══════════════════════════════════════════════════════════
-   CURRICULUM VITAE — SKILLS PANELS
-   Tests pass a mocked CV_SKILLS object as the first argument.
-   ═══════════════════════════════════════════════════════════ */
 export function renderSkills(skills) {
   if (typeof document === 'undefined') return;
   const container = document.getElementById('cv-skills');
@@ -228,9 +198,6 @@ export function linkMatchesFilter(categories, filter) {
   if (filter === 'all' || !filter) return true;
   return Array.isArray(categories) && categories.indexOf(filter) !== -1;
 }
-
-/* linksCountLabel() lives in js/render-page.js — the server-rendered count and
-   the one this file rewrites on every filter click must read identically. */
 
 /* Wire up the category filter chips: clicking a chip shows only the cards in
    that category (or all). Single-select, accessible (aria-pressed + a polite

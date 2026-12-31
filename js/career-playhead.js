@@ -1,14 +1,6 @@
-/* The red playhead over the pinned career timeline (C1). A thin line
-   fixed in the window, halfway across the screen, from the ruler to the last
-   lane, with the year on top. The year is read off the ruler where the line actually is —
-   its x in the ruler's own scale — not counted by a timer, so whatever the
-   scrub has put under the line is what the chip says. The clips under it are
-   marked. Desktop with motion only (js/main.js gates it); the CSS rides with
-   this chunk. */
+/* Read the year from ruler geometry to keep the playhead aligned during scrubbing. */
 import '../css/career-playhead.css';
 
-/* Pure: the calendar year at fraction f (0..1) of a ruler that starts at
-   `start` and runs `span` years. */
 export function yearAt(f, start, span) {
   return start + Math.min(span - 1, Math.max(0, Math.floor(f * span)));
 }
