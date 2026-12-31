@@ -153,22 +153,18 @@
 
     <div class="post-lead">Capturing real locations as photorealistic assets for LED-volume virtual production. Benchmarked nerfacto, splatfacto and MCMC against RealityCapture and Postshot, and shipped a desktop app that runs COLMAP pose estimation and reconstructs either locally or on Azure.</div>
 
+
+<h2>From location to LED wall</h2>
 <p>
-Turning real-world locations into photorealistic 3D assets for virtual production, using neural radiance fields and Gaussian splatting, with a cloud-backed desktop app that makes large-scale reconstruction practical.
-</p>
-<h2>Why a media company cares about 3D reconstruction</h2>
-<p>
-Virtual production has changed how films, commercials, and sports content are made. Instead of filming an entire scene on location, productions can now shoot actors or presenters in front of a large <strong>LED volume</strong> (a curved wall of high-resolution LED panels displaying a photorealistic background in real time), achieving in-camera compositing without a green screen or post-production keying.
+In a virtual production studio, actors perform in front of a curved LED wall. If the scene takes place in a real location, how much of it do we need to rebuild by hand?
 </p>
 <p>
-The challenge is the background itself. Traditionally these are CG environments built by hand, which is expensive and slow. <strong>3D reconstruction from real footage</strong> offers a different path: you send a crew to a location for a fraction of the time a full shoot would require, capture the scene with cameras, and reconstruct a photorealistic 3D asset that can then be loaded into the LED volume back in the studio. You get the authenticity of a real place at a fraction of the logistical cost.
+A small crew can photograph the location in a fraction of the time a full shoot takes. We wanted to know how well a 3D reconstruction from those photos would hold up on camera.
 </p>
 <h2>What we investigated</h2>
+
 <p>
-Making sure that we could reconstruct scenes with a quality good enough for production required working through the problem from several angles simultaneously.
-</p>
-<p>
-<strong>Cameras and capture conditions.</strong> The quality of the reconstruction depends heavily on the input data. We evaluated how different camera hardware, lens choices, and movement patterns affected results, and just as importantly, what kinds of lighting conditions, surface types, and scene complexity cause algorithms to fail.
+<strong>Cameras and capture conditions.</strong> We varied the camera, lens and path through the scene, then looked at where the reconstruction broke down under different lighting and on different surfaces.
 </p>
 <p>
 <strong>Algorithms.</strong> The field splits broadly into two families. <a href="https://www.matthewtancik.com/nerf" target="_blank" rel="noopener noreferrer">Neural Radiance Fields (NeRF)</a> represent a scene as a continuous volumetric function learned by a neural network: computationally expensive but capable of impressive novel-view synthesis. <a href="https://repo-sam.inria.fr/fungraph/3d-gaussian-splatting/" target="_blank" rel="noopener noreferrer">3D Gaussian Splatting</a> takes a different approach, representing the scene as millions of explicit 3D Gaussians that can be rendered in real time via rasterisation: much faster at inference time and increasingly competitive in quality. Within each family we tested several variants: <a href="https://docs.nerf.studio/nerfology/methods/nerfacto.html" target="_blank" rel="noopener noreferrer">nerfacto</a> and <a href="https://nvlabs.github.io/instant-ngp/" target="_blank" rel="noopener noreferrer">Instant NGP</a> on the NeRF side; <a href="https://docs.nerf.studio/nerfology/methods/splat.html" target="_blank" rel="noopener noreferrer">splatfacto</a>, <a href="https://ubc-vision.github.io/3dgs-mcmc/" target="_blank" rel="noopener noreferrer">MCMC</a> and others on the Gaussian side.
@@ -202,11 +198,9 @@ Purely image-based reconstruction has an inherent weakness: textureless or refle
 </p>
 <h2>What's next</h2>
 <p>
-The research field is moving fast. New methods keep narrowing the gap between reconstruction quality and real-time usability: <a href="https://surfsplatting.github.io/" target="_blank" rel="noopener noreferrer">2D Gaussian Splatting</a>, <a href="https://niujinshuchong.github.io/mip-splatting/" target="_blank" rel="noopener noreferrer">Mip-Splatting</a>, and feed-forward reconstruction models like <a href="https://dust3r.europe.naverlabs.com/" target="_blank" rel="noopener noreferrer">DUST3R</a> and <a href="https://europe.naverlabs.com/blog/mast3r-matching-and-stereo-3d-reconstruction/" target="_blank" rel="noopener noreferrer">MASt3R</a> are among the directions we're actively tracking. The app is designed to absorb new algorithms as they mature: the modular pipeline means plugging in a new reconstruction backend doesn't require rebuilding everything around it.
+We can swap out the reconstruction backend without rewriting the app. We're following <a href="https://surfsplatting.github.io/" target="_blank" rel="noopener noreferrer">2D Gaussian Splatting</a>, <a href="https://niujinshuchong.github.io/mip-splatting/" target="_blank" rel="noopener noreferrer">Mip-Splatting</a>, and feed-forward models such as <a href="https://dust3r.europe.naverlabs.com/" target="_blank" rel="noopener noreferrer">DUST3R</a> and <a href="https://europe.naverlabs.com/blog/mast3r-matching-and-stereo-3d-reconstruction/" target="_blank" rel="noopener noreferrer">MASt3R</a>.
 </p>
-<p>
-This is still an open problem. The goal is to keep the gap between what state-of-the-art research can do and what a production team can actually use as small as possible.
-</p>
+
 
 
 

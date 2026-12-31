@@ -11,9 +11,9 @@ description: "Two years as a scientific software developer in Gilles Laurent's d
 link_paper:  "https://www.science.org/doi/10.1126/science.aaf3621"
 ---
 
-Between **2015 and 2017** I worked as a **Scientific Software Developer** at the **[Max Planck Institute for Brain Research](https://brain.mpg.de/)** in Frankfurt, in the department led by **Prof. Gilles Laurent**. I want to be precise about my role from the start: I was **not a researcher** there. I did not run experiments, design studies, or co-author the papers that came out of the lab. I was the engineer who sat next to the people doing all of that, and helped them turn their data into something they could actually look at.
+Between **2015 and 2017** I worked as a **Scientific Software Developer** at the **[Max Planck Institute for Brain Research](https://brain.mpg.de/)** in Frankfurt, in the department led by **Prof. Gilles Laurent**. I built tools to help the researchers explore their data. They designed and ran the experiments and wrote the papers.
 
-What made the place extraordinary was the science the researchers were doing around me. The Laurent lab studies the function and dynamics of neuronal circuits, with a particular interest in **non-mammalian vertebrates** (reptiles and cephalopods) as windows into the deep evolutionary origins of the brain. In the two years I was there, I had a front-row seat to two projects that I still describe to people whenever the conversation turns to "the most interesting thing you've ever worked on".
+Two projects from the lab still come up when people ask me about the most interesting things I've worked on.
 
 ## Sleep in bearded dragons
 The first was the Pogona sleep work. *Pogona vitticeps*, the **Australian central bearded dragon**, was the unlikely star of the lab. For decades, the textbook story had been that the two sleep states familiar to us, **slow-wave sleep** and **REM sleep**, were a mammalian (and avian) invention. Reptiles slept, but they did not have those characteristic alternating brain rhythms. Or so it was thought.
@@ -37,6 +37,6 @@ My job description was much more mundane than the science, but it was indispensa
 - **Development best practices.** As an expert developer I was tasked with providing training and teaching how to write clean code and apply DevOps practices that guarantee reproducibility and simplify maintenance of the codebase.
 
 ## Personal reflection
-It was the only stretch of my career spent embedded in an academic neuroscience environment, and it shaped me more than the line on my CV suggests. Watching the researchers **frame questions, design experiments, argue at lab meetings, and refuse to overinterpret a clean-looking plot** was a quiet education in scientific taste, the kind of taste that does not transfer to engineering directly but informs it permanently.
+I learned a lot listening to the researchers argue in lab meetings. Even with a beautifully clean plot, they were careful about what they could conclude from it.
 
-It also clarified something about my own preferences. I love being close to research. I also love shipping things that other people use. The role of *scientific software developer* (not a PI, not a postdoc, but the engineer who makes the science move faster) is a genuinely good (and difficult!) role, and one that I think research institutes generally underinvest in.
+I liked being close to the science and writing software for people who sat right next to me. I wish more research institutes hired engineers for that role.

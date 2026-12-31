@@ -157,7 +157,7 @@
 <strong>inEvent</strong> (<em>Accessing Dynamic Networked Multimedia Events</em>, FP7 grant agreement <strong>287872</strong>) was a three-year European research project running from <strong>November 2011 to November 2014</strong>, coordinated by the <strong><a href="https://www.idiap.ch/en" target="_blank" rel="noopener noreferrer">Idiap Research Institute</a></strong> in Switzerland. The consortium brought together six partners (three industrial and three research), including <strong>Idiap</strong>, <strong><a href="https://www.epfl.ch/en/" target="_blank" rel="noopener noreferrer">EPFL</a></strong>, the <strong><a href="https://www.ed.ac.uk/" target="_blank" rel="noopener noreferrer">University of Edinburgh</a></strong>, <strong><a href="https://research.ibm.com/" target="_blank" rel="noopener noreferrer">IBM Research</a></strong>, the Swiss webcasting company <strong>Klewel</strong>, and <strong><a href="https://www.hhi.fraunhofer.de/en/index.html" target="_blank" rel="noopener noreferrer">Fraunhofer HHI</a></strong>, where I worked during the entire run of the project.
 </p>
 <p>
-The premise was straightforward to state and substantially harder to deliver. Universities, conference organisers and large enterprises were sitting on growing archives of long-form video (lecture recordings, all-hands meetings, panel sessions, video-conferences) and had almost no way of using them. A four-hour recording with no internal structure is, for practical purposes, opaque: nobody is going to scrub through it to find the three minutes that matter. inEvent's goal was to break recordings of this kind into rich, interconnected <strong>hyper-events</strong>: segments that carry their own metadata, link to one another across recordings, and become searchable, browsable and recommendable.
+Somewhere in a four-hour recording are the three minutes you need. How do you find them? With inEvent we split lectures and meetings into searchable segments. We called groups of related segments <strong>hyper-events</strong>.
 </p>
 <h2>My role</h2>
 <p>
@@ -207,7 +207,7 @@ The practical constraints were as instructive as the algorithms. The target depl
 By the end of the project, the video analysis modules I worked on were integrated into the broader inEvent processing chain and contributed to demos shown to the EC reviewers and to industrial visitors at HHI and Idiap. The lecture-segmentation work fed directly into the <strong>Klewel</strong> webcasting backend, the kind of &quot;research transferred into a product&quot; outcome that EU framework projects optimise for and rarely actually achieve. On the academic side, the work was disseminated through VISAPP and the ACM MM Grand Challenge as outlined above.
 </p>
 <p>
-What I took away from inEvent, beyond the algorithms, was the experience of working at the boundary between <strong>video analysis</strong> and <strong>multimodal indexing</strong>. The video side does not stand alone: the boundaries we detected only became <em>meaningful</em> events once they were aligned with the speech-side cues from Idiap and Edinburgh, and the linking layer that EPFL and IBM built on top. That collaboration shape (domain experts on each modality, a thin coherent meeting point in the middle) is the one I have come back to in every project since.
+A cut in the video alone told us very little. Our detections became useful when we lined them up with speech cues from Idiap and Edinburgh. EPFL and IBM then linked the events across recordings.
 </p>
 
       <div class="project-links">

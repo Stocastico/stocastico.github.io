@@ -157,10 +157,10 @@
 AVATecH (<strong>A</strong>udio-<strong>V</strong>isual <strong>T</strong>echnology for <strong>H</strong>umanities Research) was a multi-year research project I worked on at <strong><a href="https://www.hhi.fraunhofer.de/en/index.html" target="_blank" rel="noopener noreferrer">Fraunhofer Heinrich-Hertz-Institut</a> (HHI)</strong> between <strong>2009 and 2013</strong>, in collaboration with the <strong><a href="https://www.mpi.nl/" target="_blank" rel="noopener noreferrer">Max Planck Institute for Psycholinguistics</a> (MPI Nijmegen)</strong> and <strong><a href="https://www.iais.fraunhofer.de/en.html" target="_blank" rel="noopener noreferrer">Fraunhofer IAIS</a></strong>. It was my first major research contribution after joining HHI, and it defined the direction of my early career: applying computer vision and audio analysis to problems outside the traditional media-tech industry.
 </p>
 <p>
-The problem was simple to state and painful to live with. Researchers in linguistics, sign-language studies, child-development psychology, and anthropology depend on annotated audio-visual recordings: transcriptions of speech, boundaries of gestures, phases of interaction, participant labels. Creating those annotations by hand takes between <strong>50 and 100 times the length of the media itself</strong>. A single one-hour field recording could take a PhD student two full weeks to annotate. Corpora of hundreds of hours were common, and every new study needed fresh annotations.
+Annotating an hour of field recordings by hand can take <strong>50 to 100 hours</strong>. A researcher might have to transcribe speech, mark where each gesture starts and ends, and identify the participants. Some collections ran to hundreds of hours.
 </p>
 <p>
-AVATecH set out to reduce that burden by automating the most mechanical parts of the annotation pipeline: not to replace the researcher, but to pre-annotate the material so the human expert could focus on correction and semantic judgement rather than clicking through silent segments of video.
+We wanted researchers to open a recording in ELAN with a first pass already done. They could then correct the annotations and interpret what they saw.
 </p>
 <h2>Approach</h2>
 <p>
@@ -288,7 +288,7 @@ The recognizers shipped as part of <strong>ELAN</strong> and remained part of th
 </p>
 <h2>Personal reflection</h2>
 <p>
-AVATecH shaped my approach to every project that followed. The constraints of the problem are the same ones I have met again and again, in AR for education and later in GenAI for enterprise: messy real-world data, domain experts who are not programmers, a tool ecosystem that already exists, and evaluation metrics that must reflect real usefulness rather than benchmark performance. The specific algorithms have aged (a modern version of almost every recognizer would be built on transformer-based models in a tenth of the code), but the engineering discipline of the project has not.
+I'd use different recognizers today. I'd still put them inside ELAN. The people doing the annotation already worked there, and they needed to be able to correct our mistakes.
 </p>
 
       <div class="project-links">

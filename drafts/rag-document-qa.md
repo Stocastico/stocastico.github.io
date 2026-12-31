@@ -10,7 +10,7 @@ summary: "A conversational assistant for a large European bank that replaced Sha
 description: "A retrieval-augmented generation system built for a large European bank, replacing manual SharePoint search with a conversational assistant that answers questions and cites the exact document and page where each answer was found."
 ---
 
-While working at **[NTT DATA](https://www.nttdata.com/global/en/)**, I designed and built a document question-answering system for a large European bank. The client held an extensive knowledge base (internal policies, compliance guidelines, product documentation, procedural manuals) stored as PDFs scattered across their SharePoint environment. Finding relevant information required employees to know which document to look for, navigate the folder structure, open the file, and search within it. The goal was to replace that process with a chatbot that could answer questions directly and, critically, point the user to the exact document and page containing the answer.
+At **[NTT DATA](https://www.nttdata.com/global/en/)** I built a search assistant for a European bank. Staff often had to know which policy manual to open before they could even start looking for an answer. The manuals were PDFs scattered across SharePoint.
 
 The solution was a **[Retrieval-Augmented Generation (RAG)](https://arxiv.org/abs/2005.11401)** pipeline, combining semantic search over a vector database with a large language model for answer synthesis.
 
@@ -35,9 +35,7 @@ When a user submits a question, the system answers in real time through a two-st
 4. **Citations**: because each retrieved chunk carries its source filename and page number in the metadata, the system can append precise references to every answer, letting the user verify the information directly in the original document.
 
 ## What the user sees
-From the employee's perspective, the interaction is a standard chat interface. They type a question in natural language, such as "What is the escalation procedure for tier-2 complaints?" or "Which products are covered under the cross-border exemption?", and receive a direct answer with one or more citations of the form *Document name, page N*. Clicking a citation opens the relevant page of the source PDF.
-
-No need to know which folder anything lives in; you just ask, and you get an answer with a pointer back to the source so you can verify it yourself.
+"What is the escalation procedure for tier-2 complaints?" The answer includes citations in the form *Document name, page N*. Clicking one opens the PDF at that page.
 
 ## Technical notes
 - The same embedding model must be used for both ingestion and query time; any change to the model requires a full re-embedding of the corpus.
