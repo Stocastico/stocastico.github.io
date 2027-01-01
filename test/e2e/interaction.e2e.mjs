@@ -721,3 +721,122 @@ describe('page transition: the cut', () => {
     assert.ok(ms < 100, `the cut ran ${ms} ms under reduced motion`);
   });
 });
+
+/* ─── Details of the phone, and Back to the homepage ─────────────────────── */
+
+describe('navbar: the burger sits on the logo\'s line and on the page\'s edge', () => {
+  for (const width of [320, 390, 768, 1000]) {
+    test(`${width}px`, async () => {
+      for (const isMobile of [true, false]) {
+        const page = await newPage(browser, server, { viewport: { width, height: 800 }, isMobile, hasTouch: isMobile });
+        try {
+          await page.goto(server.base + '/cv.html', { waitUntil: 'load' });
+          const r = await page.evaluate(() => {
+            const button = document.querySelector('.nav-toggle');
+            const bars = [...button.children].map((s) => s.getBoundingClientRect());
+            const logo = document.querySelector('.nav-logo').getBoundingClientRect();
+            const box = button.getBoundingClientRect();
+            return {
+              off: (bars[0].top + bars.at(-1).bottom) / 2 - (logo.top + logo.height / 2),
+              left: logo.left, right: document.documentElement.clientWidth - bars[0].right,
+              w: box.width, h: box.height,
+            };
+          });
+          assert.ok(Math.abs(r.off) <= 1, `the bars are ${r.off}px off the logo's middle`);
+          assert.ok(Math.abs(r.left - r.right) <= 1, `logo ${r.left}px from the left, bars ${r.right}px from the right`);
+          assert.ok(r.w >= 44 && r.h >= 44, `the target is ${r.w}×${r.h}`);
+        } finally { await page.close(); }
+      }
+    });
+  }
+});
+
+describe('back to top: not over the text someone is reading', () => {
+  const at = async (page, y) => {
+    await page.evaluate((top) => scrollTo({ top, behavior: 'instant' }), y);
+    await page.waitForTimeout(150);
+    return page.$eval('#back-to-top', (b) => b.classList.contains('visible'));
+  };
+  test('phone: hidden going down, there going up and at the end', async () => {
+    const page = await newPage(browser, server, { viewport: VIEWPORTS.mobile });
+    try {
+      await page.goto(server.base + '/cv.html', { waitUntil: 'load' });
+      assert.equal(await at(page, 1500), false, 'over the text on the way down');
+      assert.equal(await at(page, 1300), true, 'missing on the way up');
+      assert.equal(await at(page, 1700), false, 'still there on the way down again');
+      assert.equal(await at(page, 1e6), true, 'missing at the end of the page');
+    } finally { await page.close(); }
+  });
+  test('desktop: beside the content, it stays', async () => {
+    const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop });
+    try {
+      await page.goto(server.base + '/cv.html', { waitUntil: 'load' });
+      assert.equal(await at(page, 1500), true);
+    } finally { await page.close(); }
+  });
+});
+
+/* The fallback faces have the widths of the real ones (css/fonts.css), so the
+   lines break in the same places before and after the fonts arrive. */
+describe('fonts: their arrival does not move the page', () => {
+  for (const path of ['/publications.html', '/cv.html', '/index.html', '/projects/traction.html']) {
+    test(`phone: ${path}`, async () => {
+      const page = await newPage(browser, server, { viewport: VIEWPORTS.mobile });
+      try {
+        await page.route('**/*.woff2', async (route) => { await new Promise((r) => setTimeout(r, 1000)); await route.continue(); });
+        await page.addInitScript(() => {
+          window.__cls = 0;
+          new PerformanceObserver((l) => l.getEntries().forEach((e) => { window.__cls += e.value; })).observe({ type: 'layout-shift', buffered: true });
+        });
+        await page.goto(server.base + path, { waitUntil: 'load' });
+        await page.waitForFunction(() => document.fonts.status === 'loaded' && document.fonts.check('16px "Source Serif 4"'));
+        await page.waitForTimeout(600);
+        const cls = await page.evaluate(() => window.__cls);
+        assert.ok(cls < 0.05, `layout shift ${cls.toFixed(3)}`);
+      } finally { await page.close(); }
+    });
+  }
+});
+
+/* This browser keeps no page in memory, so Back loads the homepage again: the
+   browser restores its scroll before the TV adds its screens above. */
+describe('homepage, desktop: Back, Forward and a reload return to the same place', () => {
+  const where = (page) => page.evaluate(() => ({
+    y: Math.round(scrollY),
+    ...Object.fromEntries(['hero', 'about', 'career', 'projects', 'contact'].map((id) => [id, Math.round(document.getElementById(id).getBoundingClientRect().top)])),
+  }));
+  const cases = {
+    'the hero': ['', null, 'hero'],
+    'a link to About': ['#about', null, 'about'],
+    'past the link it came from': ['#about', 'contact', 'contact'],
+    'halfway through the timeline': ['', 'career', 'career', 900],
+  };
+  for (const [name, [hash, goTo, ref, more = 0]] of Object.entries(cases)) {
+    test(name, async () => {
+      const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop });
+      const settle = async () => { await page.waitForSelector('.tv-stage:not(.is-loading)'); await page.waitForTimeout(900); };
+      try {
+        await page.goto(server.base + '/index.html', { waitUntil: 'load' });
+        await page.goto(server.base + '/now.html', { waitUntil: 'load' });
+        await page.goto(`${server.base}/index.html${hash}`, { waitUntil: 'load' });
+        await settle();
+        if (goTo) {
+          await page.evaluate(([id, d]) => scrollTo({ top: document.getElementById(id).getBoundingClientRect().top + scrollY + d, behavior: 'instant' }), [goTo, more]);
+          await page.waitForTimeout(900);
+        }
+        const before = await where(page);
+        for (const way of ['Reload', 'Back', 'Forward and Back']) {
+          if (way === 'Reload') await page.reload({ waitUntil: 'load' });
+          else {
+            if (way === 'Back') await page.goto(server.base + '/cv.html', { waitUntil: 'load' });
+            else await page.goForward({ waitUntil: 'load' });
+            await page.goBack({ waitUntil: 'load' });
+          }
+          await settle();
+          const after = await where(page);
+          assert.ok(Math.abs(after[ref] - before[ref]) <= 8, `${way}: ${JSON.stringify({ before, after })}`);
+        }
+      } finally { await page.close(); }
+    });
+  }
+});

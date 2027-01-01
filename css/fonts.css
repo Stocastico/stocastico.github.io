@@ -120,3 +120,51 @@
   src: url(../fonts/jetbrains-mono-latin-wght-normal.woff2) format('woff2-variations');
   unicode-range: U+0000-00FF,U+0131,U+2000-206F,U+20AC,U+2192,U+2212;
 }
+
+/* What stands in until the fonts arrive: faces the device already has, scaled
+   to the width of ours, so the lines break in the same places and nothing
+   moves when they are swapped. Times (Apple, Windows; Liberation is its Linux
+   twin) and Arial were measured on this site's text; Noto Serif (Android)
+   comes from the two fonts' published average widths. No name here may start with a generic such as
+   `serif`: the build drops the quotes, and the browser then drops the rule. */
+@font-face {
+  font-family: 'Prose Fallback';
+  src: local('Times New Roman'), local('Liberation Serif');
+  size-adjust: 116.9%;
+  ascent-override: 88.6%;
+  descent-override: 28.7%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Prose Fallback';
+  font-weight: 600 700;
+  src: local('Times New Roman Bold'), local('Liberation Serif Bold');
+  size-adjust: 112.6%;
+  ascent-override: 92.0%;
+  descent-override: 29.8%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Prose Fallback';
+  font-style: italic;
+  src: local('Times New Roman Italic'), local('Liberation Serif Italic');
+  size-adjust: 106.4%;
+  ascent-override: 97.4%;
+  descent-override: 31.5%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Prose Fallback Android';
+  src: local('Noto Serif');
+  size-adjust: 99.6%;
+  ascent-override: 104.0%;
+  descent-override: 33.6%;
+  line-gap-override: 0%;
+}
+/* Archivo at 62% and weight 800, the cut of every title. */
+@font-face {
+  font-family: 'Archivo Fallback';
+  font-weight: 300 800;
+  src: local('Arial Bold'), local('Arial-BoldMT'), local('Roboto Bold'), local('Roboto'), local('Liberation Sans Bold');
+  size-adjust: 69.3%;
+}
