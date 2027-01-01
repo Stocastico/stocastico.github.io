@@ -117,7 +117,8 @@ Never fade text with `opacity`: the contrast test cannot see it.
 
 **Type.** Archivo is display (62% wide, 800) and UI; JetBrains Mono only for data (years, numbers,
 keys, code); Source Serif 4 for prose. The body is serif, so new chrome must ask for `--font-ui`. No
-uppercase labels, no gradient text. No external fonts.
+uppercase labels, no gradient text. No external fonts. The fallback faces at the end of `css/fonts.css`
+have the widths of ours, so the page does not move when they arrive: a font changed means measuring again.
 
 **Shape.** `--container` is the content width and the gutter sits outside it. Corners: `--r-sm`
 controls, `--r-md` surfaces, `--r-lg` the ⌘K dialog. No pills, no lift, no glow.
@@ -147,7 +148,8 @@ screen as what it titles; one progress bar.
   The room is one photograph (plus a sharper close-up of the set, for the zoom), and the hero is laid on its set's glass by a homography that
   straightens with the zoom; `js/tv-scene.js` says how to replace it. It is preloaded and the snow waits for it (`data-hold="tv"`). It plays
   once a visit (`sessionStorage.intro`): after that there is no snow, and Home and back-to-top go to the
-  hero, with the TV above for whoever scrolls up (`data-home-top`). A reload stays where it was.
+  hero, with the TV above for whoever scrolls up (`data-home-top`). A reload and Back stay where they were: each history
+  entry remembers its section (`_keepEntry`), because the browser restores before the TV is there.
 - **Timeline** (`scripts/lib/career-edit.mjs`). "Now" is the end of the last year in the data, not
   today, so the HTML does not go stale. `--edit-rows` is generated. Work projects only; one with no
   page goes in `timeline_projects:` in the CV. `places:` is where he lived, not where the employer
