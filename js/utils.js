@@ -118,6 +118,15 @@ export function escapeHtml(raw) {
     .replaceAll("'", '&#39;');
 }
 
+export function fragmentTarget() {
+  const raw = location.hash.slice(1);
+  if (!raw) return null;
+  let id;
+  try { id = decodeURIComponent(raw); }
+  catch { id = raw; }
+  return document.getElementById(id);
+}
+
 /**
  * Run `change` (something that moves the page's layout) and then redo the
  * jump to the URL's #anchor, if there is one. A jump on arrival is a smooth
@@ -127,8 +136,7 @@ export function escapeHtml(raw) {
  * an element whose own jump needs no redoing.
  */
 export function keepAnchor(change, skip = null) {
-  const id = location.hash.length > 1 && decodeURIComponent(location.hash.slice(1));
-  const target = id && document.getElementById(id);
+  const target = fragmentTarget();
   const out = change();
   if (target && target !== skip) target.scrollIntoView({ behavior: 'instant' });
   return out;

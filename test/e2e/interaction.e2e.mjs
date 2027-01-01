@@ -83,6 +83,81 @@ after(async () => {
 
 /* ─── Navigation ─────────────────────────────────────────────────────────── */
 
+describe('navigation regressions', () => {
+  const visit = async (path, viewport = VIEWPORTS.desktop, setup) => {
+    const page = await newPage(browser, server, { viewport, reducedMotion: 'reduce' });
+    if (setup) await page.addInitScript(setup);
+    await page.goto(server.base + path, { waitUntil: 'networkidle' });
+    return page;
+  };
+
+  test('the first and last menu links are reachable in landscape', async () => {
+    const page = await visit('/cv.html', { width: 844, height: 390 });
+    try {
+      await page.click('#nav-toggle');
+      for (const selector of ['#nav-links li:last-child a', '#nav-links li:first-child a']) {
+        await page.locator(selector).scrollIntoViewIfNeeded();
+        assert.ok(await page.$eval(selector, a => {
+          const r = a.getBoundingClientRect();
+          return a.contains(document.elementFromPoint(r.x + 5, r.y + r.height / 2));
+        }), selector);
+      }
+    } finally { await page.close(); }
+  });
+
+  test('switching to desktop releases menu scroll lock and focus trap', async () => {
+    const page = await visit('/cv.html', VIEWPORTS.mobile);
+    try {
+      await page.click('#nav-toggle');
+      await page.setViewportSize(VIEWPORTS.desktop);
+      await page.waitForSelector('#nav-toggle[aria-expanded="false"]', { state: 'attached', timeout: 2000 });
+      assert.equal(await page.locator('body.menu-open, #nav-links.open').count(), 0);
+    } finally { await page.close(); }
+  });
+
+  test('Escape returns focus to the mobile toggle', async () => {
+    const page = await visit('/cv.html', VIEWPORTS.mobile);
+    try {
+      await page.click('#nav-toggle');
+      await page.focus('#nav-links a');
+      await page.keyboard.press('Escape');
+      assert.equal(await page.evaluate(() => document.activeElement.id), 'nav-toggle');
+    } finally { await page.close(); }
+  });
+
+  test('copy email in the palette gives the address without clipboard support', async () => {
+    const page = await visit('/cv.html', VIEWPORTS.desktop, () => {
+      Object.defineProperty(navigator, 'clipboard', { value: undefined });
+    });
+    try {
+      await page.keyboard.press('Control+k');
+      await page.fill('#cmd-input', 'Copy email');
+      await page.keyboard.press('Enter');
+      await page.waitForSelector('.toast.visible', { timeout: 2000 });
+      assert.ok((await page.textContent('.toast')).includes(CONTACT_EMAIL));
+    } finally { await page.close(); }
+  });
+
+  test('a malformed fragment does not prevent carousel setup', async () => {
+    const page = await visit('/index.html#%');
+    try {
+      await page.locator('#projects-carousel').scrollIntoViewIfNeeded();
+      await page.waitForSelector('#projects-carousel canvas', { timeout: 3500 });
+    } finally { await page.close(); }
+  });
+
+  test('the current section is underlined and clears on returning to the hero', async () => {
+    const page = await visit('/index.html#about');
+    try {
+      await page.waitForSelector('#nav-links [href="#about"][aria-current="location"]', { timeout: 2500 });
+      const width = await page.$eval('#nav-links a[href="#about"]', a => parseFloat(getComputedStyle(a, '::after').width));
+      assert.ok(width > 0, 'missing underline');
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+      await page.waitForSelector('#nav-links [aria-current="location"]', { state: 'detached', timeout: 2000 });
+    } finally { await page.close(); }
+  });
+});
+
 describe('navigation', () => {
   test('every internal link resolves to a real page', async () => {
     const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop });

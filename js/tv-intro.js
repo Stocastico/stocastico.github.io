@@ -1,6 +1,6 @@
 /* Project the live hero onto the TV glass so the original heading stays in the document. */
 import '../css/tv-intro.css';
-import { keepAnchor } from './utils.js';
+import { fragmentTarget, keepAnchor } from './utils.js';
 import { SCREEN, clamp01, homography, matrix3d, tvFrame } from './tv-frame.js';
 import { PHOTO } from './tv-scene.js';
 
@@ -88,7 +88,7 @@ export class TvIntro {
      everything else. Landed on /#contact, or reloaded halfway down, the page
      has already scrolled; keep what was on screen where it was. */
   _keepPlace(change) {
-    const jump = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    const jump = fragmentTarget();
     const ref = !jump && scrollY > 0 ? document.getElementById('about') : null;
     const before = ref?.getBoundingClientRect().top;
     /* A jump to an anchor is redone from scratch (it may still be in flight,
