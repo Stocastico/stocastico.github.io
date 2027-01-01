@@ -278,6 +278,8 @@ if (typeof document !== 'undefined') {
   }
   /* On the TV the name's snow waits for the room to be on screen. */
   if (tvWanted) heroEl.dataset.hold = 'tv';
+  // Rotating a phone can trigger the desktop wait styles without loading the TV.
+  else if (heroEl) document.documentElement.classList.add('tv-fallback');
   if (heroEl && document.getElementById('field-canvas')) {
     initialLoads.push(import('./hero-grid.js').then(({ HeroGrid }) => {
       _disposables.push(new HeroGrid(heroEl, () => heroEl.classList.add('is-drawn')));

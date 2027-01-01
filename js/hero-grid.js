@@ -231,6 +231,11 @@ export class HeroGrid {
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const sync = () => {
       this._stopBursts();
+      if (motion.matches) {
+        this._finishDenoise();
+        this._draw(null);
+        return;
+      }
       if (this._canBurst()) {
         this._draw(null);
         this._schedule(BURST.firstAfterMs);
@@ -282,13 +287,17 @@ export class HeroGrid {
     return lo + this._random() * (hi - lo);
   }
 
+  _finishDenoise() {
+    this._dn = null;
+    this._paintSnow(0);
+    this.root.classList.add('is-resolved');
+  }
+
   _denoiseStep() {
     if (!this.ctx || !this._dn) return;
     if (performance.now() - this._dn.start >= DENOISE.ms) {
-      this._dn = null;
-      this._paintSnow(0);
+      this._finishDenoise();
       this._draw(null);
-      this.root.classList.add('is-resolved');
       this._schedule(BURST.firstAfterMs);
     } else {
       this._draw(null);
@@ -397,6 +406,11 @@ export class HeroGrid {
     const rand = this._random;
 
     /* The denoise is the plain frame with every cell pulled from snow. */
+    // Check at first paint, since the fallback can appear during the font wait.
+    if (this._dn && this._dn.start == null && !this._held) {
+      const style = getComputedStyle(this.root);
+      if (style.animationName === 'mobile-hero-fallback' && style.opacity === '1') this._finishDenoise();
+    }
     let dnT = null;
     if (!bands && this._dn) {
       if (this._dn.start == null && !this._held) {
