@@ -394,6 +394,7 @@ export function initCommandPalette() {
   /* Apply the filter: toggle `hidden` on items + group labels, recompute
      the visible set, and reset the active row to the first match. */
   function applyFilter(q) {
+    listEl.scrollTop = 0;
     if (q) {
       visibleSet = new Set();
       for (let i = 0; i < allItems.length; i++) {
@@ -467,9 +468,11 @@ export function initCommandPalette() {
   function open() {
     if (overlay.open) return;
     const burger = document.getElementById('nav-toggle');
-    if (burger?.classList?.contains('open')) burger.click();
+    if (burger?.classList?.contains('open')) {
+      burger.click();
+      burger.focus({ preventScroll: true });
+    }
     input.value = '';
-    applyFilter('');
     if (supportsModal) {
       overlay.showModal();
     } else {
@@ -477,6 +480,7 @@ export function initCommandPalette() {
       _previouslyFocused = (typeof document !== 'undefined' && document.activeElement) || null;
       overlay.open = true;
     }
+    applyFilter('');
     /* showModal() already focuses the first focusable descendant, which is
        this input. Setting it explicitly costs nothing and keeps the stub path
        behaving the same. */

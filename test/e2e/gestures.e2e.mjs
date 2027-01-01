@@ -255,3 +255,50 @@ describe('small screens', () => {
     } finally { await page.close(); }
   });
 });
+
+describe('interrupted interactions', () => {
+  test('releasing outside the carousel cannot start a drag on re-entry', async () => {
+    const page = await openCarousel(DESK);
+    try {
+      const root = page.locator('#projects-carousel');
+      const box = await root.boundingBox();
+      const x = box.x + box.width / 2;
+      const y = box.y + 30;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x, box.y - 10);
+      await page.mouse.up();
+      await page.mouse.move(x + 220, y);
+      assert.equal(await root.evaluate(el => el.classList.contains('is-dragging')), false);
+    } finally { await page.close(); }
+  });
+
+  test('Escape from the palette restores focus to the visible menu toggle', async () => {
+    const page = await open('/now.html', { viewport: { width: 800, height: 900 } });
+    try {
+      await page.click('#nav-toggle');
+      await page.keyboard.press('Tab');
+      assert.ok(await page.locator('#nav-links a:focus').count());
+      await page.keyboard.press('Control+k');
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('#cmd-overlay', { state: 'hidden' });
+      assert.equal(await page.evaluate(() => document.activeElement.id), 'nav-toggle');
+    } finally { await page.close(); }
+  });
+
+  test('the first selected command is visible when reopening a scrolled palette', async () => {
+    const page = await open('/now.html');
+    try {
+      await page.keyboard.press('Control+k');
+      await page.waitForSelector('#cmd-input:focus');
+      for (let i = 0; i < 10; i++) await page.keyboard.press('ArrowDown');
+      const offset = () => page.locator('#cmd-list').evaluate(el => el.scrollTop);
+      assert.ok(await offset() > 0);
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('#cmd-overlay', { state: 'hidden' });
+      await page.keyboard.press('Control+k');
+      await page.waitForSelector('#cmd-input:focus');
+      assert.equal(await offset(), 0);
+    } finally { await page.close(); }
+  });
+});

@@ -479,7 +479,7 @@ export class CylinderCarousel {
   }
 
   _down(e) {
-    if (e.button !== 0 || e.target.closest('.cyl-bar')) return;
+    if (e.isPrimary === false || e.button !== 0 || e.target.closest('.cyl-bar')) return;
     this._touched = performance.now();
     this._dragged = false;
     this._press = { id: e.pointerId, x: e.clientX, pos: this.pos };
@@ -488,6 +488,8 @@ export class CylinderCarousel {
   _move(e) {
     const p = this._press;
     if (!p || e.pointerId !== p.id) return;
+    // Before capture, a mouse release outside the carousel never reaches _up.
+    if (e.pointerType === 'mouse' && e.buttons === 0) return this._up(e, true);
     if (!this._drag) {
       if (Math.abs(e.clientX - p.x) < DRAG_SLOP) return;
       this._drag = true;
