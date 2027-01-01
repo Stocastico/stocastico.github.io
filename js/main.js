@@ -1,6 +1,6 @@
 /* Keep page-specific modules and data behind dynamic imports (see budget.e2e.mjs). */
 
-import { prefersReducedMotion, hasWebGLSupport, keepAnchor } from './utils.js';
+import { prefersReducedMotion, hasWebGLSupport, fragmentTarget, keepAnchor } from './utils.js';
 
 import {
   initScrollReveal,
@@ -161,7 +161,7 @@ if (typeof document !== 'undefined') {
   // Initial fragment navigation must settle after the intro and fonts have
   // changed the layout, not while the browser is still scrolling to it.
   const initialHash = location.hash;
-  const initialTarget = document.getElementById(initialHash.slice(1));
+  const initialTarget = fragmentTarget();
   const initialLoads = [];
   let restoreAnchor = !!document.getElementById('hero') && !!initialTarget &&
     initialTarget.id !== 'hero' && performance.getEntriesByType('navigation')[0]?.type === 'navigate';
@@ -227,7 +227,7 @@ if (typeof document !== 'undefined') {
           finally { projCarousel.classList.remove('cyl-replacing'); }
         };
         _pushTeardown(holdPlace(projCarousel));
-        const target = location.hash && document.getElementById(location.hash.slice(1));
+        const target = fragmentTarget();
         const rect = target && target.getBoundingClientRect();
         // Preserve an active anchor, not a stale hash the reader has left behind.
         const carousel = rect && rect.top < innerHeight && rect.bottom > 0 ? keepAnchor(build) : build();

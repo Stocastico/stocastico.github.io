@@ -1,6 +1,7 @@
 /* Cache each card offscreen and tile strips on device-pixel boundaries to avoid seams.
    Keep the active link and caption in the DOM for keyboard and screen-reader access.
    Geometry and easing live in cylinder.js. */
+import { fragmentTarget } from './utils.js';
 import { THEME, rgba } from './theme.js';
 import {
   cylinderX,
@@ -592,8 +593,7 @@ export class CylinderCarousel {
    While it settles, whoever is already past it stays where they are, and a
    jump to an anchor below it is aimed again. Call before building. */
 export function holdPlace(host, ms = 2000) {
-  const id = decodeURIComponent(location.hash.slice(1));
-  let target = id ? document.getElementById(id) : null;
+  let target = fragmentTarget();
   if (target && !(host.compareDocumentPosition(target) & 4 /* following */)) target = null;
   const root = document.documentElement;
   let height = host.offsetHeight;

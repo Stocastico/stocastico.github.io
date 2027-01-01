@@ -58,20 +58,20 @@ export function initNavbar() {
   if (targets.length && 'IntersectionObserver' in window) {
     const observer = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          activeId = entry.target.id;
-          setActiveLink();
-        }
+        if (entry.isIntersecting) activeId = entry.target.id;
+        else if (activeId === entry.target.id) activeId = '';
       });
-    }, { rootMargin: '-35% 0px -65% 0px' });
+      setActiveLink();
+    }, { rootMargin: '-35% 0px -64% 0px' });
     targets.forEach((t) => observer.observe(t));
     bag.add(() => observer.disconnect());
   } else if (targets.length) {
     /* Fallback for browsers without IntersectionObserver */
     bag.on(window, 'scroll', rafThrottle(() => {
+      activeId = '';
       const checkpoint = window.scrollY + (window.innerHeight * 0.35);
       targets.forEach((section) => {
-        if (checkpoint >= section.offsetTop) activeId = section.id;
+        if (checkpoint >= section.offsetTop && checkpoint < section.offsetTop + section.offsetHeight) activeId = section.id;
       });
       setActiveLink();
     }), { passive: true });
@@ -243,7 +243,7 @@ export function initCommandPalette() {
       label: 'Copy email address',
       hint: 'To clipboard',
       icon: `<svg viewBox="0 0 24 24" fill="none"><rect x="8" y="8" width="13" height="13" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M3 16V5a2 2 0 0 1 2-2h11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`,
-      action() {
+      async action() {
         /* Straight from the constant, not from the DOM. The old code read a
            base64 pair off the overlay because the address was not in the
            markup — and that fallback was doing the real work on twenty of the
@@ -251,9 +251,12 @@ export function initCommandPalette() {
            Replacing it with a `a[href^="mailto:"]` lookup would have quietly
            broken this action everywhere else; importing the constant is both
            simpler and correct on every page. */
-        navigator.clipboard?.writeText(CONTACT_EMAIL)
-          .then(() => showToast('Email copied!'))
-          .catch(() => showToast('Copy it by hand: ' + CONTACT_EMAIL));
+        try {
+          await navigator.clipboard.writeText(CONTACT_EMAIL);
+          showToast('Email copied!');
+        } catch {
+          showToast('Copy it by hand: ' + CONTACT_EMAIL);
+        }
       },
     },
     {
@@ -576,6 +579,13 @@ export function initMobileMenu() {
     toggle.setAttribute('aria-expanded', String(open));
   };
 
+  if (typeof window !== 'undefined' && window.matchMedia) {
+    const mobile = window.matchMedia('(max-width: 1024px)');
+    bag.on(mobile, 'change', () => {
+      if (!mobile.matches && toggle.classList.contains('open')) setMenuState(false);
+    });
+  }
+
   bag.on(toggle, 'click', () => setMenuState(!toggle.classList.contains('open')));
 
   links.querySelectorAll('a').forEach(a => {
@@ -585,7 +595,10 @@ export function initMobileMenu() {
   /* document-level listeners — bag.on() no-ops when the (mock) document has no
      addEventListener, matching the previous explicit guard. */
   bag.on(document, 'keydown', (e) => {
-    if (e.key === 'Escape' && toggle.classList.contains('open')) setMenuState(false);
+    if (e.key === 'Escape' && toggle.classList.contains('open')) {
+      setMenuState(false);
+      toggle.focus();
+    }
 
     /* Focus trapping when mobile menu is open: the burger and the links. The
        ⌘K chip is display:none at the width at which the burger takes over,
