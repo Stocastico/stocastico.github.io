@@ -13,7 +13,7 @@ import assert from 'node:assert/strict';
 import test, { after, before, describe } from 'node:test';
 
 import { PROJECTS as DATA } from '../../data/projects.js';
-import { carouselOrder } from '../../js/render-cards.js';
+import { homeProjects } from '../../js/render-cards.js';
 import { VIEWPORTS, collectPageErrors, launchBrowser, newPage, startServer } from './harness.mjs';
 
 let server, browser;
@@ -74,7 +74,7 @@ const columnExtent = (page, xFraction) => page.evaluate(([h, f]) => {
 }, [HOST, xFraction]);
 
 /* In the order the carousel shows them. */
-const PROJECTS = carouselOrder(DATA);
+const PROJECTS = homeProjects(DATA);
 const caption = (page) => page.$eval(`${HOST} .cyl-title`, (el) => el.textContent.trim());
 
 /* A pointer test starts where the whole section is on screen. */
@@ -84,7 +84,7 @@ const hold = async (page) => {
 };
 
 describe('carousel: it is there, and it is not blank', () => {
-  test('the canvas replaces the cards, starts on the lead project and links to it', async () => {
+  test('the canvas replaces the cards, starts on the first project and links to it', async () => {
     const { page, errors } = await open(VIEWPORTS.desktop);
     try {
       assert.equal(await page.$$eval(`${HOST} .project-card`, (els) => els.length), 0,
@@ -306,7 +306,7 @@ describe('carousel: the pinned screen', () => {
 });
 
 describe('carousel: without JavaScript, and on a phone', () => {
-  test('no script: every project is a visible link in a row you can swipe', async () => {
+  test('no script: every one of them is a visible link in a row you can swipe', async () => {
     const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop, javaScriptEnabled: false });
     try {
       await page.goto(server.base + '/index.html', { waitUntil: 'load' });

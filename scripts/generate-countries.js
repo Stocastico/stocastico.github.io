@@ -11,7 +11,7 @@
                             locations.yaml on first run or with --refresh;
                             otherwise preserved so manual tweaks survive)
     - data/countries.js    (generated ESM module consumed by generate-cards
-                            for the homepage's Countries stat)
+                            which no page reads at the moment)
 
   Classification: pins of type `lived`/`current` mark a LIVED country;
   every other country that appears (pins + trip cities) is VISITED. A lived

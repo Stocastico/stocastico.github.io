@@ -175,8 +175,7 @@ Highlighted discs: `name` (geocoded), `radius` (degrees, default 1), `info`, `co
 
 ## `data/countries.yaml`
 
-**Generator:** `npm run generate-countries` → `data/countries.js`, then `npm run generate-cards`
-(the homepage's Countries stat counts the `lived` ones).
+**Generator:** `npm run generate-countries` → `data/countries.js`. No page reads it at the moment.
 
 Derived from `locations.yaml` on first run, then **hand-editable**; your edits survive later runs
 (`--refresh` re-derives). One entry per country:

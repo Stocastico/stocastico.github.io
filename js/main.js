@@ -217,13 +217,13 @@ if (typeof document !== 'undefined') {
     if (typeof ResizeObserver !== 'function' || typeof IntersectionObserver !== 'function') return;
     if (!document.createElement('canvas').getContext('2d')) return;
     return Promise.all([import('../data/projects.js'), import('./cylinder-carousel.js'), import('./render-cards.js')])
-      .then(([{ PROJECTS }, { CylinderCarousel, holdPlace }, { carouselItems }]) => {
+      .then(([{ PROJECTS }, { CylinderCarousel, holdPlace }, { carouselItems, homeProjects }]) => {
         // Never replace a row the visitor has already begun to use.
         if (projCarousel.contains(document.activeElement) || Math.abs(projCarousel.scrollLeft) > 1) return;
         const build = () => {
           projCarousel.classList.add('cyl-replacing');
           void projCarousel.offsetWidth; // commit the scroller's final overflow before the swap
-          try { return new CylinderCarousel(projCarousel, carouselItems(PROJECTS)); }
+          try { return new CylinderCarousel(projCarousel, carouselItems(homeProjects(PROJECTS))); }
           finally { projCarousel.classList.remove('cyl-replacing'); }
         };
         _pushTeardown(holdPlace(projCarousel));

@@ -177,33 +177,6 @@ export function unescoTotalLines(data) {
   ];
 }
 
-/* Derive the homepage totals from the same data as the detail pages. */
-export function aboutStatsLines({ countries, publications, careerStartYear, now }) {
-  const years = now.getUTCFullYear() - careerStartYear;
-  const stat = (value, label) => (
-    '<div class="stat-item">'
-    + `<span class="stat-number">${value}</span>`
-    + `<span class="stat-label">${escapeHtml(label)}</span>`
-    + '</div>'
-  );
-  return [
-    stat(countries, 'Countries'),
-    stat(publications, 'Publications'),
-    stat(years, 'Years Exp.'),
-  ];
-}
-
-/* The earliest year mentioned in the career list — "2008 – 2009" -> 2008.
-   Reads the generated data/cv.js rather than the YAML so it cannot disagree
-   with the timeline rendered from the same array two functions up. */
-export function careerStartYear(career) {
-  const years = (career || [])
-    .map((c) => String(c && c.year || '').match(/\d{4}/))
-    .filter(Boolean)
-    .map((m) => Number(m[0]));
-  return years.length ? Math.min(...years) : null;
-}
-
 /* The live region includes the active filter name. */
 export function linksCountLabel(shown, total, filterLabel) {
   const noun = total === 1 ? 'site' : 'sites';

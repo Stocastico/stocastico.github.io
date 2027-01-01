@@ -12,72 +12,30 @@ import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 
 import { renderAll, TARGETS } from '../scripts/generate-cards.mjs';
-import { PROJECT_KINDS, assertProjectKinds } from '../js/render-cards.js';
+import { PROJECT_KINDS, assertProjectKinds, homeProjects } from '../js/render-cards.js';
 import { PROJECTS } from '../data/projects.js';
 import { PUBLICATIONS } from '../data/publications.js';
 import { CV_CAREER, CV_EDUCATION, CV_SKILLS } from '../data/cv.js';
 import { UNESCO } from '../data/unesco.js';
 import { LINKS } from '../data/links.js';
 import { escapeHtml } from '../js/utils.js';
-import { COUNTRIES } from '../data/countries.js';
-import { careerStartYear } from '../js/render-page.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 
-/* The one generated number on the site that moves without anyone editing
-   anything: `Years Exp.` is (this year - 2008), so on 1 January the committed
-   HTML goes a year stale on its own. Comparing bytes would red the build that
-   morning over a figure that is still true, and this test gates the deploy.
-
-   So the years figure is blanked on both sides before the byte comparison and
-   checked separately below with a one-year tolerance. The tolerance is the
-   whole design: an exact check fails every January, and a looser "never
-   overstates" check would have happily passed the hand-typed "15+" this
-   replaced, which was three years light. One year is the largest gap that can
-   open without anyone touching the repository. */
-const YEARS_STAT = /(<span class="stat-number">)\d+(<\/span><span class="stat-label">Years Exp\.)/;
-const blankYears = (html) => html.replace(YEARS_STAT, '$1N$2');
-
 test('generate-cards: committed HTML is in sync with the data (no drift)', () => {
   const rendered = renderAll();
   for (const rel of Object.keys(TARGETS)) {
-    assert.equal(blankYears(rendered[rel]), blankYears(read(rel)),
+    assert.equal(rendered[rel], read(rel),
       `${rel} is stale — run \`npm run generate-cards\` and commit the result`);
   }
 });
 
-test('generate-cards: the About stats match the data they are drawn from', () => {
+test('generate-cards: the homepage ships the carousel\'s projects statically, and no other', () => {
   const html = read('index.html');
-  const num = (label) => {
-    const m = new RegExp(`<span class="stat-number">(\\d+)</span><span class="stat-label">${label}`).exec(html);
-    assert.ok(m, `index.html has no "${label}" stat — run \`npm run generate-cards\``);
-    return Number(m[1]);
-  };
-
-  /* Exact: neither of these moves unless the data does. The homepage said
-     "30+ Publications" against 37 for long enough that public/llms.txt carried
-     both numbers at once — the generated line said 37, the line lifted from
-     cv.html's hand-written description said 30+. */
-  assert.equal(num('Publications'), PUBLICATIONS.length,
-    'the Publications stat disagrees with data/publications.js');
-  assert.equal(num('Countries'), COUNTRIES.lived.length,
-    'the Countries stat disagrees with data/countries.js (lived-in countries)');
-
-  const expected = new Date().getUTCFullYear() - careerStartYear(CV_CAREER);
-  const committed = num('Years Exp\\.');
-  assert.ok(committed <= expected && expected - committed <= 1,
-    `the Years Exp. stat is ${committed} but the career starts in `
-    + `${careerStartYear(CV_CAREER)}, so it should be ${expected} (a one-year lag is `
-    + 'tolerated for the January rollover). Run `npm run generate-cards`.');
-});
-
-test('generate-cards: the homepage ships every project statically, as the carousel\'s no-JS fallback', () => {
-  const html = read('index.html');
-  for (const p of PROJECTS) {
-    assert.ok(html.includes(`href="${p.url}"`), `index.html missing static project card: ${p.id}`);
-  }
+  const block = html.split('<!-- generated:project-cards -->')[1].split('<!-- /generated:project-cards -->')[0];
+  assert.deepEqual([...block.matchAll(/<a href="([^"]+)"/g)].map((m) => m[1]), homeProjects(PROJECTS).map((p) => p.url));
 });
 
 /* ── kind ─────────────────────────────────────────────────────────────────
@@ -87,21 +45,6 @@ test('generate-cards: the homepage ships every project statically, as the carous
 
 test('every project declares a valid kind', () => {
   assert.doesNotThrow(() => assertProjectKinds(PROJECTS));
-});
-
-test('generate-cards: personal projects reach the homepage too, and only they are badged', () => {
-  const personal = PROJECTS.filter((p) => p.kind === 'personal');
-  assert.ok(personal.length >= 1, 'expected at least one personal project to guard against');
-  const html = read('index.html');
-  const start = html.indexOf('<!-- generated:project-cards -->');
-  const end = html.indexOf('<!-- /generated:project-cards -->');
-  assert.ok(start !== -1 && end > start, 'index.html: project-cards markers missing');
-  const block = html.slice(start, end);
-  for (const p of personal) {
-    assert.ok(block.includes(`href="${p.url}"`), `index.html does not show personal project "${p.id}"`);
-  }
-  assert.equal((block.match(/class="project-card__kind"/g) || []).length, personal.length,
-    'the homepage should badge exactly the personal projects');
 });
 
 test('generate-cards: projects.html badges the personal projects and only those', () => {

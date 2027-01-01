@@ -264,13 +264,8 @@ for (const rel of allRoutes) {
   });
 }
 
-test('SEO: index.html About stats ship real numbers in the HTML, with no counter machinery', () => {
-  const html = read('index.html');
-  const re = /<span class="stat-number">([^<]*)<\/span>/g;
-  const values = [...html.matchAll(re)].map((m) => m[1].trim());
-  assert.ok(values.length >= 3, `expected at least 3 stats, found ${values.length}`);
-  for (const v of values) assert.match(v, /^[1-9]\d*$/, `stat "${v}" is not a positive integer`);
-  assert.doesNotMatch(html, /data-count=|stat-suffix/, 'the count-up and the "+" suffix are gone');
+test('SEO: About has no counters', () => {
+  assert.doesNotMatch(read('index.html'), /class="stat-|about-stats|data-count=/);
 });
 
 /* The 404 page must NOT carry a canonical.

@@ -54,8 +54,8 @@ The browser suite reads `dist/`: build first, and never rebuild while it runs. F
 | After editing | Run |
 |---|---|
 | `data/cv.yaml` | `generate-cv`, `generate-cards`; `generate-sea-chart` if `places:` or a job changed |
-| `data/locations.yaml` | `generate-locations`, `generate-sea-chart`; for a new country also `generate-countries --refresh`, `generate-cards` |
-| `data/countries.yaml` | `generate-countries`, `generate-cards` |
+| `data/locations.yaml` | `generate-locations`, `generate-sea-chart`; for a new country also `generate-countries --refresh` |
+| `data/countries.yaml` | `generate-countries` |
 | `data/unesco.yaml`, `data/links.yaml` | its own generator, then `generate-cards` |
 | `data/projects.js` | `generate-thumbs`, `generate-cards`, `generate-project-og`, `generate-llms`, `generate-feed`, `generate-sitemap`; and the `ItemList` in `projects.html` by hand |
 | `data/publications.js` | `generate-cards`, `generate-llms` |
@@ -161,8 +161,8 @@ screen as what it titles; one progress bar.
   its name.
 - **Carousel.** The bend depends on screen x only, and the centre card is flat. The link over the
   centre card needs `draggable="false"`. It fits its own height under the section's header and re-fits when
-  the caption changes. Autoplay stays off (WCAG 2.2.2). Every project: `LEAD_PROJECT`
-  (`js/render-cards.js`) opens it, the rest newest first.
+  the caption changes. Autoplay stays off (WCAG 2.2.2). Five projects, chosen and ordered by Stefano:
+  `HOME_PROJECTS` (`js/render-cards.js`). All of them are on Projects.
 
 ## The other pages
 

@@ -92,7 +92,7 @@ export function projectViewerLines(project, career) {
   ];
 }
 
-/* Previous and next in the carousel's own order (looping). */
+/* Previous and next in the order of projects.html (looping). */
 export function neighbours(project, all) {
   const items = carouselItems(all);
   const i = items.findIndex((it) => it.id === project.id);

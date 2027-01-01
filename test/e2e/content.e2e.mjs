@@ -20,7 +20,7 @@ import {
   VIEWPORTS, allPages, blockExternalRequests, launchBrowser, newPage, scrollThrough, settleReveal, startServer,
 } from './harness.mjs';
 import { PROJECTS } from '../../data/projects.js';
-import { carouselItems } from '../../js/render-cards.js';
+import { carouselItems, homeProjects } from '../../js/render-cards.js';
 
 let server, browser;
 
@@ -200,27 +200,6 @@ describe('content: the sections that carry the substance are populated', () => {
     } finally { await page.close(); }
   });
 
-  /* The stats used to be zeroed at DOMContentLoaded so the count-up had a
-     starting point, and only restored when the observer fired at 60%
-     visibility. Printing scrolls nothing, so Ctrl+P on a freshly-landed page
-     printed "0 Countries / 0+ Publications / 0+ Years Exp." — the same shape as
-     the reveal-on-print bug the CSS already guards, but on textContent, which
-     no stylesheet can restore. Asserted without scrolling, which is the whole
-     point: scrolling first would fire the observer and hide the bug. */
-  test('the About stats never show zero, even unscrolled (print path)', async () => {
-    const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop });
-    try {
-      await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
-      await page.emulateMedia({ media: 'print' });
-      await page.waitForTimeout(300);
-      const values = await page.$$eval('.stat-number', (els) =>
-        els.map((e) => ({ shown: e.textContent.trim(), want: e.textContent.trim() })));
-      assert.ok(values.length >= 3, `expected 3 stats, got ${values.length}`);
-      for (const { shown, want } of values) {
-        assert.equal(shown, want, `a stat printed as "${shown}" instead of "${want}"`);
-      }
-    } finally { await page.close(); }
-  });
 });
 
 /* ─── Scroll-driven animations ────────────────────────────────────────────
@@ -718,7 +697,7 @@ describe('projects: the media bin', () => {
     const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop });
     try {
       await page.goto(server.base + '/index.html', { waitUntil: 'networkidle' });
-      for (const item of carouselItems(PROJECTS)) {
+      for (const item of carouselItems(homeProjects(PROJECTS))) {
         const res = await page.request.get(server.base + item.img);
         assert.equal(res.status(), 200, `${item.img} is not served`);
         assert.match(res.headers()['content-type'] || '', /image\/webp/, `${item.img} is not an image`);
@@ -866,7 +845,7 @@ describe('now: the intro reads differently from the update', () => {
 describe('type roles: chrome is never set in the prose face', () => {
   const CHROME = [
     'nav', '.site-footer', '.skip-link', '#cmd-overlay', 'button', 'select', 'label', '.btn',
-    '.cv-back-link', '.hero-location', '.stat-item', '.contact-card',
+    '.cv-back-link', '.hero-location', '.contact-card',
     '.gl-item', '.post-meta', '.unesco-name', '.post h2', '.post h3',
   ].join(', ');
   /* 'Archivo Display' is not a fourth face: it is the Archivo file under a
