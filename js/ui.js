@@ -1,4 +1,4 @@
-import { prefersReducedMotion, escapeHtml, rafThrottle } from './utils.js';
+import { prefersReducedMotion, escapeHtml, rafThrottle, glide } from './utils.js';
 import { CONTACT_EMAIL } from './contact.js';
 
 /* Register listeners and observers with the teardown bag for page disposal. */
@@ -119,7 +119,7 @@ export function initBackToTop() {
   }), { passive: true });
 
   bag.on(btn, 'click', () => {
-    window.scrollTo({ top: top(), behavior: 'smooth' });
+    window.scrollTo({ top: top(), behavior: glide() });
   });
 
   return bag.teardown;
@@ -293,7 +293,7 @@ export function initCommandPalette() {
      already handling the movement — letting focus() scroll too lands the page
      instantly and cancels the animation. */
   function focusSection(el) {
-    el.scrollIntoView({ behavior: 'smooth' });
+    el.scrollIntoView({ behavior: glide() });
     if (typeof el.focus !== 'function') return;
     const hadTabindex = el.hasAttribute('tabindex');
     if (!hadTabindex) el.setAttribute('tabindex', '-1');
@@ -364,7 +364,9 @@ export function initCommandPalette() {
       <span class="cmd-item-label">${escapeHtml(item.label)}</span>
       <span class="cmd-item-hint">${escapeHtml(item.hint || '')}</span>
     `;
-    bag.on(li, 'mouseenter', () => { setActive(i); });
+    /* Moves, not enters: a list that opens or scrolls under a resting pointer
+       enters a row too, and Enter would run that one. */
+    bag.on(li, 'mousemove', (e) => { if (e.movementX || e.movementY) setActive(i); });
     bag.on(li, 'click', () => { execute(item); });
     listEl.appendChild(li);
     itemEls[i] = li;
@@ -464,6 +466,8 @@ export function initCommandPalette() {
 
   function open() {
     if (overlay.open) return;
+    const burger = document.getElementById('nav-toggle');
+    if (burger?.classList?.contains('open')) burger.click();
     input.value = '';
     applyFilter('');
     if (supportsModal) {

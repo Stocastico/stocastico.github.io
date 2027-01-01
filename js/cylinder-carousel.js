@@ -77,7 +77,7 @@ export class CylinderCarousel {
     this._on(root, 'pointerdown', (e) => this._down(e));
     this._on(root, 'pointermove', (e) => this._move(e));
     this._on(root, 'pointerup', (e) => this._up(e));
-    this._on(root, 'pointercancel', (e) => this._up(e));
+    this._on(root, 'pointercancel', (e) => this._up(e, true));
     this._on(root, 'wheel', (e) => this._wheel(e), { passive: false });
     this._on(root, 'keydown', (e) => this._key(e));
     this._on(root, 'pointerenter', () => (this._hover = true));
@@ -503,7 +503,7 @@ export class CylinderCarousel {
     while (this._samples.length > 2 && e.timeStamp - this._samples[0].t > 120) this._samples.shift();
   }
 
-  _up(e) {
+  _up(e, cancelled = false) {
     const p = this._press;
     if (!p || e.pointerId !== p.id) return;
     this._press = null;
@@ -524,6 +524,8 @@ export class CylinderCarousel {
       setTimeout(() => (this._dragged = false), 0);
       return;
     }
+    // the browser took the gesture to scroll the page: that was no tap
+    if (cancelled) return;
     // a tap on a card beside the centre brings it to the centre
     const rect = this.root.getBoundingClientRect();
     const s = this._sAt(e.clientX - rect.left - this.W / 2);
@@ -572,6 +574,7 @@ export class CylinderCarousel {
   }
 
   _key(e) {
+    if (e.altKey || e.ctrlKey || e.metaKey) return; // Back, Forward, tabs
     if (e.key === 'ArrowLeft') this.go(-1);
     else if (e.key === 'ArrowRight') this.go(1);
     else return;

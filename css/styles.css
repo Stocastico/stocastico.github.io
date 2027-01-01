@@ -1383,8 +1383,8 @@ body::before,
 .sea-chart-tip {
   position: absolute;
   z-index: 3;
-  transform: translate(14px, -50%);
-  max-width: 22rem;
+  width: max-content;
+  max-width: min(36rem, 100% - 1rem);
   padding: 0.35rem 0.6rem;
   border-radius: var(--r-sm);
   background: var(--bg);
@@ -1393,12 +1393,7 @@ body::before,
   font-size: 0.85rem;
   font-weight: 600;
   color: var(--text);
-  white-space: nowrap;
   pointer-events: none;
-
-  &.is-left {
-    transform: translate(calc(-100% - 14px), -50%);
-  }
 
   &[hidden] {
     display: none;
@@ -2230,10 +2225,20 @@ a.edit-clip-body:focus-visible {
     line-height: 1.15;
   }
 
+  /* The swipe opens on the present: a clip that began long before it keeps its
+     name on screen. `clip`, because `hidden` would be the scroller it sticks to. */
   .edit-clip-body {
     padding-inline: 0.35rem;
+    align-items: flex-start;
+    overflow: clip;
   }
 
+  .edit-clip-title,
+  .edit-clip-meta {
+    position: sticky;
+    left: 0.35rem;
+    max-width: 100%;
+  }
 }
 
 /* ─── Career timeline: pinned and scrubbed (desktop) ────────
@@ -3850,6 +3855,8 @@ a.edit-clip-body:focus-visible {
   width: 100%;
   height: 100%;
   cursor: grab;
+  /* A vertical swipe scrolls the page; a horizontal one turns the globe. */
+  touch-action: pan-y;
   display: block;
   will-change: transform;
   /* Three.js WebGL canvas */
@@ -4896,6 +4903,7 @@ a.edit-clip-body:focus-visible {
   align-items: center;
   gap: 0.35rem;
   width: max-content;
+  max-width: 100%;
   margin: 0;
   padding: 0.7em 1.4em;
   background: var(--bg);
@@ -5184,6 +5192,7 @@ a.edit-clip-body:focus-visible {
   }
 
   #navbar,
+  .skip-link,
   .reading-progress,
   .back-to-top,
   .cmd-overlay,
@@ -5194,6 +5203,15 @@ a.edit-clip-body:focus-visible {
   .nav-toggle,
   .cmd-trigger-hint {
     display: none !important;
+  }
+
+  /* Paper does not swipe. */
+  .edit {
+    min-width: 0;
+  }
+
+  .cyl-host:not(.cyl) {
+    flex-wrap: wrap;
   }
 
   .section,

@@ -118,6 +118,9 @@ export function escapeHtml(raw) {
     .replaceAll("'", '&#39;');
 }
 
+/* For scrollTo/scrollIntoView: a script's 'smooth' ignores the setting. */
+export const glide = () => (prefersReducedMotion() ? 'instant' : 'smooth');
+
 export function fragmentTarget() {
   const raw = location.hash.slice(1);
   if (!raw) return null;
