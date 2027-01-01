@@ -5214,6 +5214,11 @@ a.edit-clip-body:focus-visible {
     flex-wrap: wrap;
   }
 
+  .cyl-host:not(.cyl) > .project-card {
+    flex-basis: 45%;
+    break-inside: avoid;
+  }
+
   .section,
   .section-alt {
     background: white;
