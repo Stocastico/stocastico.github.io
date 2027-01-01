@@ -100,9 +100,18 @@ export function initBackToTop() {
   /* Behind the TV intro the page's top is the hero, not the room above it
      (js/tv-intro.js writes where that is). */
   const top = () => Number(document.documentElement?.dataset?.homeTop) || 0;
+  /* Wide enough, the button has the margin to itself: --container and 80px a
+     side. Narrower it would cover the text, so it is there only on the way up
+     and at the end of the page, where the footer leaves it room. */
+  const beside = typeof window.matchMedia === 'function' ? window.matchMedia('(min-width: 1340px)') : { matches: true };
+  const wanted = (up) => beside.matches || up
+    || window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 8;
+  let _lastY = window.scrollY;
   let _lastVisible = false;
   bag.on(window, 'scroll', rafThrottle(() => {
-    const visible = window.scrollY > top() + window.innerHeight * 0.6;
+    const y = window.scrollY;
+    const visible = y > top() + window.innerHeight * 0.6 && wanted(y < _lastY || (y === _lastY && _lastVisible));
+    _lastY = y;
     if (visible !== _lastVisible) {
       _lastVisible = visible;
       btn.classList.toggle('visible', visible);

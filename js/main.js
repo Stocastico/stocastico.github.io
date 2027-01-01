@@ -167,9 +167,19 @@ if (typeof document !== 'undefined') {
     initialTarget.id !== 'hero' && performance.getEntriesByType('navigation')[0]?.type === 'navigate';
   const interrupt = () => { restoreAnchor = false; };
   const gestures = ['pointerdown', 'wheel', 'touchstart', 'keydown'];
+  let anchorHold;
   if (restoreAnchor) {
     for (const type of gestures) addEventListener(type, interrupt, { passive: true });
+    /* As it changes, not only at the end: `load` can be seconds away, and a
+       touch before it would leave the page on the wrong place. */
+    if (typeof ResizeObserver === 'function') {
+      anchorHold = new ResizeObserver(() => {
+        if (restoreAnchor && location.hash === initialHash) keepAnchor(() => {});
+      });
+      anchorHold.observe(document.body);
+    }
     _pushTeardown(() => {
+      anchorHold?.disconnect();
       interrupt();
       for (const type of gestures) removeEventListener(type, interrupt);
     });
@@ -302,6 +312,7 @@ if (typeof document !== 'undefined') {
       requestAnimationFrame(() => requestAnimationFrame(() => {
         if (restoreAnchor && location.hash === initialHash) keepAnchor(() => {});
         for (const type of gestures) removeEventListener(type, interrupt);
+        anchorHold?.disconnect();
         restoreAnchor = false;
       }));
     });

@@ -41,6 +41,44 @@ export class TvIntro {
     if (this.mq.matches) this._build();
     if (this.land && this.pin) scrollTo({ top: this._heroTop(), behavior: 'instant' });
     this.land = false;
+    this._keepEntry();
+  }
+
+  /* Back, or a reload, to a homepage the browser did not keep in memory: it
+     restores the scroll before the pin is there, or goes to the #anchor again.
+     So each history entry remembers the section on screen and where it was. */
+  _keepEntry() {
+    const parts = () => [this.pin, ...document.querySelectorAll('main > section')].filter(Boolean);
+    const saved = history.state?.place;
+    const again = performance.getEntriesByType('navigation')[0]?.type !== 'navigate'; // Back, Forward, a reload
+    if (this.pin && again && saved?.w === innerWidth) {
+      const put = () => {
+        const el = parts()[saved.i];
+        if (el) scrollTo({ top: scrollY + el.getBoundingClientRect().top - saved.top, behavior: 'instant' });
+      };
+      let moved = false;
+      const gestures = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+      const stop = () => { moved = true; };
+      for (const g of gestures) addEventListener(g, stop, { passive: true, once: true });
+      put();
+      const settle = () => requestAnimationFrame(() => {
+        if (!moved) put();
+        for (const g of gestures) removeEventListener(g, stop);
+      });
+      if (document.readyState === 'complete') settle();
+      else addEventListener('load', settle, { once: true });
+    }
+    this._onPlace = () => {
+      clearTimeout(this._placeT);
+      this._placeT = setTimeout(() => {
+        if (!this.pin) return;
+        const all = parts();
+        const i = all.findIndex((el) => el.getBoundingClientRect().bottom > 100);
+        if (i < 0) return;
+        history.replaceState({ ...history.state, place: { i, top: all[i].getBoundingClientRect().top, w: innerWidth } }, '');
+      }, 150);
+    };
+    addEventListener('scroll', this._onPlace, { passive: true });
   }
 
   /* Where the zoom is done (tvFrame, p = 0.85) and the hero fills the window. */
@@ -237,6 +275,8 @@ export class TvIntro {
   }
 
   destroy() {
+    removeEventListener('scroll', this._onPlace);
+    clearTimeout(this._placeT);
     this._unbuild();
     document.removeEventListener('click', this._onHome);
     this.mq.removeEventListener('change', this._onMq);

@@ -83,11 +83,11 @@
   color-scheme: dark;
 
   /* Archivo serves both headings and UI. Keep their width and loading strategies independent. */
-  --font-prose: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+  --font-prose: 'Source Serif 4', 'Prose Fallback', 'Prose Fallback Android', Georgia, 'Times New Roman', serif;
   /* 'Archivo Display' is the same file as 'Archivo' with font-display: block
      (css/fonts.css): a condensed line in a wide fallback is worse than a
      blank one for the moment the font takes to arrive. */
-  --font-display: 'Archivo Display', 'Archivo', 'Arial Narrow', system-ui, sans-serif;
+  --font-display: 'Archivo Display', 'Archivo', 'Archivo Fallback', 'Arial Narrow', system-ui, sans-serif;
   --font-ui: 'Archivo', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
@@ -671,13 +671,18 @@ body::before,
 
 /* Mobile hamburger */
 .nav-toggle {
+  /* A 44px target (WCAG 2.5.5) around 24px bars. */
   display: none;
   flex-direction: column;
+  align-items: center;
+  justify-content: center;
   gap: 5px;
+  width: 44px;
+  height: 44px;
   background: none;
   border: none;
   cursor: pointer;
-  padding: 4px;
+  padding: 0;
 
   span {
     display: block;
@@ -3774,8 +3779,8 @@ a.edit-clip-body:focus-visible {
 
   .nav-toggle {
     display: flex;
-    /* Push the hamburger to the right-hand edge. */
-    margin-left: auto;
+    /* The bars, not the target around them, end on the content's edge. */
+    margin-inline: auto -10px;
   }
 
 }
@@ -3809,11 +3814,6 @@ a.edit-clip-body:focus-visible {
 @media (pointer: coarse) {
   .btn {
     min-height: 48px;
-  }
-
-  .nav-toggle {
-    min-width: 44px;
-    min-height: 44px;
   }
 
   .nav-links a {

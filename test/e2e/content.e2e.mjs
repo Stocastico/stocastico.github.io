@@ -1678,6 +1678,33 @@ describe('The intro plays once a visit', () => {
       assert.ok(top > 60 && top < 500, `the title is at ${top}`);
     } finally { await page.close(); }
   });
+
+  /* The web fonts make About taller after the jump. The page's `load` can be
+     seconds away by then, and a touch before it called the correction off. */
+  for (const id of ['about', 'contact']) {
+    test(`phone: a link to #${id} is still on it once the fonts arrive, before the page has loaded`, async () => {
+      const page = await newPage(browser, server, { viewport: VIEWPORTS.mobile });
+      let release;
+      const held = new Promise((resolve) => { release = resolve; });
+      try {
+        await page.route('**/*.woff2', async (route) => { await new Promise((r) => setTimeout(r, 1500)); await route.continue(); });
+        /* One image that does not arrive keeps the page from loading. */
+        await page.route('**/held.png', async (route) => { await held; await route.abort(); });
+        await page.addInitScript(() => { window.__held = new Image(); window.__held.src = '/held.png'; });
+        await page.goto(`${server.base}/index.html#${id}`, { waitUntil: 'commit' });
+        await page.waitForFunction(() => document.fonts.size && document.fonts.status === 'loaded'
+          && document.fonts.check('16px "Source Serif 4"') && document.querySelector('#hero.is-drawn'));
+        await page.waitForTimeout(800);
+        const r = await page.evaluate((h) => ({
+          state: document.readyState,
+          top: Math.round(document.getElementById(h).getBoundingClientRect().top),
+          nav: Math.round(parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)),
+        }), id);
+        assert.notEqual(r.state, 'complete', 'the page had loaded: this measured nothing');
+        assert.ok(Math.abs(r.top - r.nav) <= 2, `#${id} starts at ${r.top}px, under a ${r.nav}px navbar`);
+      } finally { release(); await page.close(); }
+    });
+  }
 });
 
 describe('TV intro: the glass (B2)', () => {
