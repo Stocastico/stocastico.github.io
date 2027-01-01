@@ -2217,3 +2217,54 @@ describe('end of transmission (D4)', () => {
   });
 });
 
+
+describe('mobile intro', () => {
+  for (const late of [false, true]) {
+    test(late ? 'after the fallback the name stays clear' : 'snow precedes the whole hero', async () => {
+      const page = await newPage(browser, server, { viewport: VIEWPORTS.mobile });
+      const gate = Promise.withResolvers();
+      try {
+        await page.route('**/assets/hero-grid*.js', async route => {
+          await gate.promise;
+          await route.continue();
+        });
+        await page.goto(server.base + '/', { waitUntil: 'domcontentloaded' });
+        await page.waitForSelector('#hero');
+        const opacity = () => page.$eval('#hero', el => getComputedStyle(el).opacity);
+        if (late) {
+          await page.waitForFunction(() => getComputedStyle(document.querySelector('#hero')).opacity === '1', null, { timeout: 4000 });
+        } else {
+          await page.waitForTimeout(300);
+          assert.equal(await opacity(), '0');
+        }
+        gate.resolve();
+        await page.waitForSelector('#hero.is-drawn');
+        assert.equal(await opacity(), '1');
+        assert.equal(await page.locator('.hero-snow').isVisible(), !late);
+      } finally { gate.resolve(); await page.close(); }
+    });
+  }
+
+  test('turning on reduced motion stops active snow immediately', async () => {
+    const page = await newPage(browser, server, { viewport: VIEWPORTS.mobile });
+    try {
+      await page.goto(server.base + '/', { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#hero.is-drawn .hero-snow');
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.waitForSelector('#hero.is-resolved', { timeout: 800 });
+      assert.equal(await page.locator('.hero-snow').isVisible(), false);
+    } finally { await page.close(); }
+  });
+
+  test('rotation never hides the hero or navbar waiting for an unloaded TV', async () => {
+    const page = await newPage(browser, server, { viewport: VIEWPORTS.mobile });
+    try {
+      await page.goto(server.base + '/', { waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('#hero.is-drawn');
+      await page.setViewportSize({ width: 844, height: 390 });
+      await page.waitForTimeout(150);
+      assert.ok(await page.locator('#hero .field').isVisible());
+      assert.ok(await page.locator('#navbar').isVisible());
+    } finally { await page.close(); }
+  });
+});
