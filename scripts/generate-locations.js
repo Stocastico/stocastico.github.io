@@ -281,8 +281,7 @@ async function main() {
      which OS last ran the generator. The committed file carried
      "data\locations.yaml" from a Windows run, and re-running on Linux or in CI
      produced a one-line diff every time — noise in exactly the file nobody is
-     supposed to hand-edit. Same treatment in generate-countries /
-     generate-links / generate-unesco, which bake the same header. */
+     supposed to hand-edit. Same treatment in generate-links / generate-unesco, which bake the same header. */
   const sourcePath = toPosix(path.relative(process.cwd(), inputPath));
   const compiled = await compileLocations(source, {
     ...options,

@@ -8,8 +8,7 @@ test that fails with the command that fixes it.
 | Source | Generator | Then |
 |---|---|---|
 | [`data/cv.yaml`](#datacvyaml) | `generate-cv` | `generate-cards`, and `generate-sea-chart` if `places:` or a career entry changed |
-| [`data/locations.yaml`](#datalocationsyaml) | `generate-locations` | `generate-sea-chart`; if countries changed, `generate-countries --refresh` + `generate-cards` |
-| [`data/countries.yaml`](#datacountriesyaml) | `generate-countries` | `generate-cards` |
+| [`data/locations.yaml`](#datalocationsyaml) | `generate-locations` | `generate-sea-chart` |
 | [`data/unesco.yaml`](#dataunescoyaml) | `generate-unesco` | `generate-cards` |
 | [`data/links.yaml`](#datalinksyaml) | `generate-links` | `generate-cards` |
 | [`data/projects.js`](#dataprojectsjs) / [`data/publications.js`](#datapublicationsjs) | (edited directly) | `generate-cards`, and for projects `generate-llms`, `generate-feed` |
@@ -172,20 +171,6 @@ Highlighted discs: `name` (geocoded), `radius` (degrees, default 1), `info`, `co
 `#ff8c42`). The file currently has none.
 
 ---
-
-## `data/countries.yaml`
-
-**Generator:** `npm run generate-countries` → `data/countries.js`, then `npm run generate-cards`
-(the homepage's Countries stat counts the `lived` ones).
-
-Derived from `locations.yaml` on first run, then **hand-editable**; your edits survive later runs
-(`--refresh` re-derives). One entry per country:
-
-```yaml
-countries:
-  - name: Germany
-    status: lived      # lived | visited
-```
 
 ## `data/unesco.yaml`
 

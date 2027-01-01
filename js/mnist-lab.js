@@ -91,7 +91,6 @@ export class MnistLab {
        band of layers: one committed test digit, run at once, not announced
        (a screen reader should not hear about a digit nobody drew). */
     this.loadExample({ quiet: true });
-    this._preloaded = this._dirty;
   }
 
   /* Pick, for each accent, whichever shade contrasts more against the current
@@ -132,7 +131,8 @@ export class MnistLab {
 
     const down = (e) => {
       if (e.button !== undefined && e.button !== 0) return;
-      /* The digit shown on arrival is ours, not the visitor's: the first
+      if (this._drawing) return; // one pen: a second finger is a resting hand
+      /* An example is ours, not the visitor's: the first
          stroke starts on a clean canvas instead of drawing over it. */
       if (this._preloaded) {
         this._preloaded = false;
@@ -140,6 +140,7 @@ export class MnistLab {
         this._hasResult = false;
       }
       this._drawing = true;
+      this._pen = e.pointerId;
       this._last = pos(e);
       /* A tap with no movement should still leave a dot. */
       this.dctx.beginPath();
@@ -153,7 +154,7 @@ export class MnistLab {
     };
 
     const move = (e) => {
-      if (!this._drawing) return;
+      if (!this._drawing || e.pointerId !== this._pen) return;
       const p = pos(e);
       this.dctx.beginPath();
       this.dctx.moveTo(this._last.x, this._last.y);
@@ -167,8 +168,8 @@ export class MnistLab {
       e.preventDefault();
     };
 
-    const up = () => {
-      if (!this._drawing) return;
+    const up = (e) => {
+      if (!this._drawing || e.pointerId !== this._pen) return;
       this._drawing = false;
       this._last = null;
       /* Final pass, animated if this is the first result since a clear —
@@ -235,7 +236,7 @@ export class MnistLab {
      what a "well-formed" digit looks like. */
   loadExample({ quiet = false } = {}) {
     if (!this.samples.length) return;
-    this._preloaded = false;
+    this._preloaded = true;
     this._sampleCursor = (this._sampleCursor + 1) % this.samples.length;
     const sample = this.samples[this._sampleCursor];
     const pixels = decodeBase64(sample.pixels);

@@ -10,23 +10,26 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { carouselItems, thumbUrl } from '../js/render-cards.js';
+import { carouselItems, homeProjects, thumbUrl } from '../js/render-cards.js';
 import { PROJECTS } from '../data/projects.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
-test('carouselItems: opens on the lead project, then every other one in the data order', () => {
-  const ids = carouselItems(PROJECTS).map((i) => i.id);
-  assert.equal(ids[0], 'gaussian-nerf');
-  assert.deepEqual(ids.slice(1), PROJECTS.map((p) => p.id).filter((id) => id !== 'gaussian-nerf'));
+test('homeProjects: the owner\'s five, in the owner\'s order', () => {
+  assert.deepEqual(homeProjects(PROJECTS).map((p) => p.id),
+    ['ufc-fighter-tracking', 'mpi-brain-research', 'brand-stadium', 'clear-architecture', 'traction']);
+});
+
+test('homeProjects: a project that is gone fails the build instead of leaving a hole', () => {
+  assert.throws(() => homeProjects(PROJECTS.filter((p) => p.id !== 'traction')), /traction/);
 });
 
 test('the no-JS row on the homepage has the carousel\'s order, and the copy does not claim another', () => {
   const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const block = html.slice(html.indexOf('<!-- generated:project-cards -->'), html.indexOf('<!-- /generated:project-cards -->'));
   const urls = [...block.matchAll(/<a href="([^"]+)"[^>]*class="project-card/g)].map((m) => '/' + m[1].replace(/^\//, ''));
-  assert.deepEqual(urls, carouselItems(PROJECTS).map((i) => i.url));
+  assert.deepEqual(urls, carouselItems(homeProjects(PROJECTS)).map((i) => i.url));
   assert.doesNotMatch(html, /side projects, newest first/);
 });
 
@@ -68,14 +71,6 @@ const indexBlock = () => {
   assert.ok(a !== -1 && b > a, 'index.html: project-cards markers missing');
   return html.slice(a, b);
 };
-
-test('index.html: the no-JS fallback holds every project, including the personal ones', () => {
-  const block = indexBlock();
-  for (const p of PROJECTS) {
-    assert.ok(block.includes(p.title.replace(/&/g, '&amp;')) || block.includes(p.title), `fallback is missing "${p.id}"`);
-    assert.ok(block.includes(`href="${p.url}"`), `fallback does not link "${p.id}" (${p.url})`);
-  }
-});
 
 test('index.html: the cards sit inside the carousel host, which is what the script finds', () => {
   const html = read('index.html');

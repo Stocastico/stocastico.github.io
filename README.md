@@ -97,7 +97,7 @@ which is the authoritative reference for flags — this table is only a map.
 | Group | Scripts |
 |---|---|
 | Build | `dev`, `build`, `preview` |
-| Content | `generate-thumbs`, `generate-cv`, `generate-locations`, `generate-countries`, `generate-sea-chart`, `generate-unesco`, `generate-links`, `generate-cards`, `new-project` |
+| Content | `generate-thumbs`, `generate-cv`, `generate-locations`, `generate-sea-chart`, `generate-unesco`, `generate-links`, `generate-cards`, `new-project` |
 | Theme | `generate-theme`, `generate-favicons`, `generate-og`, `generate-project-og`, `generate-mnist-og` (the cards render in headless Chromium) |
 | SEO / metadata | `generate-sitemap`, `generate-llms`, `generate-feed`, `generate-project-jsonld`, `generate-csp-meta`, `generate-analytics`, `generate-speculation-rules` |
 | ML pipeline | `train-cnn`, `generate-lenet-weights` |

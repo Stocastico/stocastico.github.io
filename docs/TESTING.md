@@ -35,7 +35,7 @@ Node's built-in runner, 1,300+ assertions, runs in about three seconds. Zero tes
 - **Static analysis over source.** SEO tags, CSP hashes, the analytics pixel,
   speculation rules, `var(--x)` resolution, heading ranks, the licence footer,
   sentence-case headings, no `console.log` in `js/`.
-- **Drift guards.** Every generated artefact (CV, locations, countries, UNESCO,
+- **Drift guards.** Every generated artefact (CV, locations, UNESCO,
   links, LeNet weights, theme, world map, sea chart, the baked card/timeline
   blocks, CSP hashes, `llms.txt`, sitemap) is regenerated in memory and compared
   with what is committed; the failure message is the command that fixes it.
@@ -80,6 +80,7 @@ module loading, the CSP `<meta>` and relative URLs behave as in production.
 | `test/e2e/pages.e2e.mjs` | Every page loads clean: no console errors, no uncaught exceptions, no 404s, unique titles, one `<h1>`, a `<main>` landmark. No element pushed outside the viewport at 375/390/768px (asked of each element, not of the document — `overflow-x: clip` makes the document-level check always pass), with a canary that plants a 3000px element. No text clipped out of its box. |
 | `test/e2e/content.e2e.mjs` | The largest file. **The reveal invariant**: nothing on screen may be invisible, after scrolling, after landing on an anchor, after clicking each nav link, at three widths. The degraded paths: JS disabled, reduced motion, print. Plus the layout the stylesheet promises: the hero filling the first screen and its grid aligned with the `<h1>`, the TV intro, the pinned career timeline, the home page scrolling straight down, masonry without holes, computed font faces, footer wrapping, the `/now` lead. |
 | `test/e2e/interaction.e2e.mjs` | Links resolve, anchors have targets, mobile menu, ⌘K opens and closes **on every page in `dist/`**, a stale `theme`/`palette` in `localStorage` is ignored, the page-to-page view transition (and its reduced-motion absence), and the **bfcache round trip** with the back/forward cache switched on. |
+| `test/e2e/gestures.e2e.mjs` | Swipes that must scroll the page (carousel, globe), a tap on the travel chart, the ⌘K palette against the pointer, the menu and modifier keys, one pen on the MNIST canvas, print, the timeline on a phone, text at 200%. |
 | `test/e2e/carousel.e2e.mjs` | The homepage projects carousel: flat middle and curved edges from what the canvas painted, keyboard, drag, wheel, fit at four window sizes, no-JS row, phone, reduced motion. |
 | `test/e2e/mnist.e2e.mjs` | The lab classifies real pointer strokes; stable across digit size; clearing resets; no other page downloads the weights chunk. |
 | `test/e2e/ssr-adopt.e2e.mjs` | The client adopts the server-rendered cards and sections instead of replacing them (served node kept, data chunk not fetched, filters still work). |

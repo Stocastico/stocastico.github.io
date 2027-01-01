@@ -772,10 +772,13 @@ export class Globe3D {
         this._hoveredMesh.scale.setScalar(1);
         this._hoveredMesh = null;
       }
+      this.canvas.style.cursor = '';
       this.tooltip?.classList.remove('visible');
     };
+    /* touch-action: pan-y — a vertical swipe is the page's, and arrives here
+       as a touchcancel. */
     this._onTouchStart  = (e) => start(e.touches[0].clientX, e.touches[0].clientY);
-    this._onTouchMove   = (e) => { e.preventDefault(); move(e.touches[0].clientX, e.touches[0].clientY); };
+    this._onTouchMove   = (e) => { move(e.touches[0].clientX, e.touches[0].clientY); };
     this._onTouchEnd    = end;
     this._onScroll      = () => { this._rect = null; }; /* invalidate cached rect */
     this._onResize      = () => {
@@ -795,8 +798,9 @@ export class Globe3D {
     this._addListener(cv, 'mouseenter', this._onMouseEnter);
     this._addListener(cv, 'mouseleave', this._onMouseLeave);
     this._addListener(cv, 'touchstart', this._onTouchStart, { passive: true });
-    this._addListener(cv, 'touchmove', this._onTouchMove, { passive: false });
+    this._addListener(cv, 'touchmove', this._onTouchMove, { passive: true });
     this._addListener(cv, 'touchend', this._onTouchEnd);
+    this._addListener(cv, 'touchcancel', this._onTouchEnd);
     this._addListener(window, 'resize', this._onResize);
     this._addListener(window, 'scroll', this._onScroll, { passive: true });
   }
@@ -1123,6 +1127,7 @@ export class GlobeFallback2D {
       this._prevX = e.touches[0].clientX;
     }, { passive: true });
     this._addListener(this.canvas, 'touchend', () => { this._drag = false; });
+    this._addListener(this.canvas, 'touchcancel', () => { this._drag = false; });
     this._addListener(window, 'resize', () => this._resize());
   }
 

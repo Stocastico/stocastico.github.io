@@ -22,14 +22,13 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import {
-  projectCardHtml, carouselOrder, publicationsListLines, assertProjectKinds,
+  projectCardHtml, homeProjects, publicationsListLines, assertProjectKinds,
 } from '../js/render-cards.js';
 import {
   cvTimelineLines, cvSkillsLines, unescoAccordionLines, unescoTotalLines, linksGridLines,
-  projectFilterLines, contactEmailLines, aboutStatsLines, careerStartYear,
+  projectFilterLines, contactEmailLines,
 } from '../js/render-page.js';
 import { CONTACT_EMAIL } from '../js/contact.js';
-import { COUNTRIES } from '../data/countries.js';
 import { PROJECT_TAGS } from '../js/project-tags.js';
 import { PROJECTS } from '../data/projects.js';
 import { PUBLICATIONS } from '../data/publications.js';
@@ -96,32 +95,18 @@ function publicationsJsonLd() {
 /* file → { markerName: () => string[] } */
 const TARGETS = {
   'index.html': {
-    /* Every project, in the carousel's order: the no-JS and crawler fallback for the
+    /* The carousel's projects, in its order: the no-JS and crawler fallback for the
        homepage carousel, which js/main.js builds from the same data
        (carouselItems) and which replaces these cards on load. They are real
        links, so a visitor without JavaScript gets a scroll-snap row of them. */
     'generated:project-cards': () =>
-      carouselOrder(PROJECTS).map((p, i) => projectCardHtml(p, i, { animate: false })),
+      homeProjects(PROJECTS).map((p, i) => projectCardHtml(p, i, { animate: false })),
     'generated:contact-email': () => contactEmailLines(CONTACT_EMAIL),
-    /* The three About numbers. `Years Exp.` is the one input here that moves on
-       its own — it is (this year - 2008) — so the committed HTML goes one year
-       stale each January until someone regenerates. The drift guard in
-       test/generate-cards.test.mjs therefore allows the years figure to lag by
-       at most one, and pins the other two exactly. A guard that demanded
-       equality would red the build on 1 January for a number that is still
-       true; one that only checked "not overstated" would have passed the 15+
-       this replaced, which was three years and seven papers light. */
     /* The career timeline (#191) — every role, degree, project, paper and
        place on one edit. Build-time only; see scripts/lib/career-edit.mjs. */
     'generated:career-edit': () => careerEditLines({
       career: CV_CAREER, education: CV_EDUCATION, places: CV_PLACES, timelineProjects: CV_TIMELINE_PROJECTS,
       projects: PROJECTS, publications: PUBLICATIONS,
-    }),
-    'generated:about-stats': () => aboutStatsLines({
-      countries: COUNTRIES.lived.length,
-      publications: PUBLICATIONS.length,
-      careerStartYear: careerStartYear(CV_CAREER),
-      now: new Date(),
     }),
   },
   'projects.html': {

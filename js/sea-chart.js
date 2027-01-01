@@ -8,8 +8,7 @@
 
    The chart is role="img" with a full <desc>, so a screen reader already
    gets the route, the counts and the tours; the tooltip is for the pointer.
-   Listeners live on the chart's own element, not on document or window, so
-   destroy() is all a bfcache teardown needs. */
+   destroy() removes every listener. */
 export function initSeaChartTips(svg) {
   const frame = svg.parentElement;
   const tip = document.createElement('div');
@@ -23,12 +22,15 @@ export function initSeaChartTips(svg) {
     const box = frame.getBoundingClientRect();
     const x = e.clientX - box.left;
     const y = e.clientY - box.top;
-    /* Flip to the left of the pointer past the frame's midline, so a name
-       near the right edge never runs off it. */
-    const left = x > box.width / 2;
-    tip.style.left = `${x}px`;
-    tip.style.top = `${y}px`;
-    tip.classList.toggle('is-left', left);
+    const [w, h] = [tip.offsetWidth, tip.offsetHeight];
+    /* Beside the pointer, towards the middle of the chart; above it (or below,
+       at the top) when there is no room beside, as on a phone. */
+    const beside = x > box.width / 2 ? x - 14 - w : x + 14;
+    const fits = beside >= 4 && beside + w <= box.width - 4;
+    const left = fits ? beside : Math.max(4, Math.min(x - w / 2, box.width - w - 4));
+    const top = fits ? y - h / 2 : y - h - 18 < 0 ? y + 18 : y - h - 18;
+    tip.style.left = `${left}px`;
+    tip.style.top = `${top}px`;
   };
   const over = (e) => {
     const mark = e.target.closest('[data-tip]');
@@ -39,19 +41,23 @@ export function initSeaChartTips(svg) {
     place(e);
   };
   const move = (e) => { if (current) place(e); };
+  const hide = () => { current = null; tip.hidden = true; };
   const out = (e) => {
-    if (!current) return;
+    /* A finger leaves as soon as it has tapped: its name stays until the next tap. */
+    if (!current || e.pointerType === 'touch') return;
     const to = e.relatedTarget && e.relatedTarget.closest ? e.relatedTarget.closest('[data-tip]') : null;
     if (to === current) return;
-    current = null;
-    tip.hidden = true;
+    hide();
   };
+  const elsewhere = (e) => { if (current && !e.target.closest?.('[data-tip]')) hide(); };
 
+  document.addEventListener('pointerdown', elsewhere);
   svg.addEventListener('pointerover', over);
   svg.addEventListener('pointermove', move);
   svg.addEventListener('pointerout', out);
   return {
     destroy() {
+      document.removeEventListener('pointerdown', elsewhere);
       svg.removeEventListener('pointerover', over);
       svg.removeEventListener('pointermove', move);
       svg.removeEventListener('pointerout', out);

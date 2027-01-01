@@ -1383,8 +1383,8 @@ body::before,
 .sea-chart-tip {
   position: absolute;
   z-index: 3;
-  transform: translate(14px, -50%);
-  max-width: 22rem;
+  width: max-content;
+  max-width: min(36rem, 100% - 1rem);
   padding: 0.35rem 0.6rem;
   border-radius: var(--r-sm);
   background: var(--bg);
@@ -1393,12 +1393,7 @@ body::before,
   font-size: 0.85rem;
   font-weight: 600;
   color: var(--text);
-  white-space: nowrap;
   pointer-events: none;
-
-  &.is-left {
-    transform: translate(calc(-100% - 14px), -50%);
-  }
 
   &[hidden] {
     display: none;
@@ -1851,50 +1846,6 @@ body::before,
   object-position: center top;
 }
 
-.stats-row {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 1rem;
-  margin-top: 1.5rem;
-}
-
-.stat-item {
-  /* One size, read by number and "+": the suffix is the number's sibling,
-     not its child, so it cannot size itself in em off it. */
-  --stat-size: 2.5rem;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--r-md);
-  padding: 1.25rem 0.75rem;
-  text-align: center;
-  transition: border-color var(--t-med), background var(--t-med);
-}
-
-.stat-item:hover {
-  border-color: var(--border-hov);
-  background: var(--bg-card-hov);
-}
-
-/* `.stat-label` is display:block, so it keeps its own line under the number. */
-.stat-number {
-  display: inline-block;
-  font-family: var(--font-display);
-  font-stretch: 62%;
-  font-weight: 800;
-  font-size: var(--stat-size);
-  letter-spacing: var(--tracking-display);
-  line-height: 1;
-  color: var(--accent);
-}
-
-.stat-label {
-  display: block;
-  font-family: var(--font-ui);
-  font-size: 0.68rem;
-  color: var(--text-muted);
-  margin-top: 0.4rem;
-}
-
 .about-text-col p {
   color: var(--text-muted);
   margin-bottom: 1.1rem;
@@ -2274,10 +2225,20 @@ a.edit-clip-body:focus-visible {
     line-height: 1.15;
   }
 
+  /* The swipe opens on the present: a clip that began long before it keeps its
+     name on screen. `clip`, because `hidden` would be the scroller it sticks to. */
   .edit-clip-body {
     padding-inline: 0.35rem;
+    align-items: flex-start;
+    overflow: clip;
   }
 
+  .edit-clip-title,
+  .edit-clip-meta {
+    position: sticky;
+    left: 0.35rem;
+    max-width: 100%;
+  }
 }
 
 /* ─── Career timeline: pinned and scrubbed (desktop) ────────
@@ -2503,15 +2464,15 @@ a.edit-clip-body:focus-visible {
    its title and what it titles are on screen together. */
 @media (min-width: 1100px) and (min-height: 600px) {
   /* About on one screen, down to a 640px-tall laptop window: the
-     title, photo and stats stack in a narrow left column, and the bio has
+     title and photo stack in a narrow left column, and the bio has
      the whole right side to itself. Everything that has a height is sized
      off the viewport's height (svh), because height is the constraint here —
      a short window shrinks the photo and the type a little rather than
-     pushing the stats off the bottom of a screen. */
+     pushing anything off the bottom of a screen. */
   #about > .container {
     display: grid;
     grid-template-columns: clamp(180px, 30svh, 260px) minmax(0, 1fr);
-    grid-template-rows: auto auto 1fr;
+    grid-template-rows: auto 1fr;
     column-gap: clamp(2rem, 4vw, 4.5rem);
     align-items: start;
     width: 100%;
@@ -2535,21 +2496,9 @@ a.edit-clip-body:focus-visible {
       grid-row: 2;
     }
 
-    .stats-row {
-      grid-column: 1;
-      grid-row: 3;
-      gap: 0.35rem;
-      margin-top: 0.6rem;
-    }
-
-    .stat-item {
-      --stat-size: clamp(1.5rem, 3.4svh, 2rem);
-      padding: 0.5rem 0.2rem;
-    }
-
     .about-text-col {
       grid-column: 2;
-      grid-row: 1 / 4;
+      grid-row: 1 / 3;
       align-self: center;
       font-size: clamp(0.9rem, 2.15svh, 1.05rem);
     }
@@ -3814,16 +3763,6 @@ a.edit-clip-body:focus-visible {
     justify-content: center;
   }
 
-  /* Three short numbers fit side by side on a phone; stacked, they were
-     three full-width cards and a screenful of scrolling for 3, 37 and 18+. */
-  .stats-row {
-    gap: 0.5rem;
-  }
-
-  .stat-item {
-    --stat-size: 2rem;
-    padding: 0.85rem 0.25rem;
-  }
 }
 
 /* Touch targets: ensure interactive elements meet 44 px minimum (WCAG 2.5.5) */
@@ -3916,6 +3855,8 @@ a.edit-clip-body:focus-visible {
   width: 100%;
   height: 100%;
   cursor: grab;
+  /* A vertical swipe scrolls the page; a horizontal one turns the globe. */
+  touch-action: pan-y;
   display: block;
   will-change: transform;
   /* Three.js WebGL canvas */
@@ -4962,6 +4903,7 @@ a.edit-clip-body:focus-visible {
   align-items: center;
   gap: 0.35rem;
   width: max-content;
+  max-width: 100%;
   margin: 0;
   padding: 0.7em 1.4em;
   background: var(--bg);
@@ -5250,6 +5192,7 @@ a.edit-clip-body:focus-visible {
   }
 
   #navbar,
+  .skip-link,
   .reading-progress,
   .back-to-top,
   .cmd-overlay,
@@ -5260,6 +5203,20 @@ a.edit-clip-body:focus-visible {
   .nav-toggle,
   .cmd-trigger-hint {
     display: none !important;
+  }
+
+  /* Paper does not swipe. */
+  .edit {
+    min-width: 0;
+  }
+
+  .cyl-host:not(.cyl) {
+    flex-wrap: wrap;
+  }
+
+  .cyl-host:not(.cyl) > .project-card {
+    flex-basis: 45%;
+    break-inside: avoid;
   }
 
   .section,

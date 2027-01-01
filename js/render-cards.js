@@ -5,18 +5,20 @@ import { tagSlugsFor } from './project-tags.js';
 /* Research and professional projects share the work category. */
 export const PROJECT_KINDS = ['work', 'personal'];
 
-/* The project the homepage opens on: what the owner does now, with a picture
-   that says so without words. The rest follow in the data order (newest
-   first), as they do on projects.html, where nothing leads. */
-export const LEAD_PROJECT = 'gaussian-nerf';
+/* "Selected work" on the homepage: the owner's choice, in the owner's order.
+   Every project is on projects.html, newest first. */
+const HOME_PROJECTS = ['ufc-fighter-tracking', 'mpi-brain-research', 'brand-stadium', 'clear-architecture', 'traction'];
 
-export function carouselOrder(projects) {
-  const all = projects || [];
-  return [...all.filter((p) => p && p.id === LEAD_PROJECT), ...all.filter((p) => !p || p.id !== LEAD_PROJECT)];
+export function homeProjects(projects) {
+  return HOME_PROJECTS.map((id) => {
+    const project = projects.find((p) => p.id === id);
+    if (!project) throw new Error(`js/render-cards.js: HOME_PROJECTS names "${id}", which is not in data/projects.js`);
+    return project;
+  });
 }
 
-/* What the homepage carousel draws, one item per project, in carouselOrder().
-   Pure and shared with the build-time test so the carousel and
+/* What the homepage carousel and the previous/next links draw, one item per
+   project, in the order given. Pure and shared with the build-time test so the carousel and
    its no-JS fallback cannot disagree about which projects exist.
 
    `url` is made root-absolute: the carousel's link is built in JS on a page
@@ -25,7 +27,7 @@ export function carouselOrder(projects) {
    is left out here; the build refuses such an entry elsewhere (every project
    has a thumbnail, test/project-thumbs.test.mjs). */
 export function carouselItems(projects) {
-  return carouselOrder(projects)
+  return (projects || [])
     .filter((p) => p && thumbUrl(p))
     .map((p) => ({
       id: p.id,
