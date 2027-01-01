@@ -54,8 +54,7 @@ The browser suite reads `dist/`: build first, and never rebuild while it runs. F
 | After editing | Run |
 |---|---|
 | `data/cv.yaml` | `generate-cv`, `generate-cards`; `generate-sea-chart` if `places:` or a job changed |
-| `data/locations.yaml` | `generate-locations`, `generate-sea-chart`; for a new country also `generate-countries --refresh` |
-| `data/countries.yaml` | `generate-countries` |
+| `data/locations.yaml` | `generate-locations`, `generate-sea-chart` |
 | `data/unesco.yaml`, `data/links.yaml` | its own generator, then `generate-cards` |
 | `data/projects.js` | `generate-thumbs`, `generate-cards`, `generate-project-og`, `generate-llms`, `generate-feed`, `generate-sitemap`; and the `ItemList` in `projects.html` by hand |
 | `data/publications.js` | `generate-cards`, `generate-llms` |

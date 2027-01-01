@@ -26,7 +26,7 @@ attribution: no non-commercial clause, no share-alike, no no-derivatives.
   sources in `drafts/`.
 - The project documentation in `README.md`, `CLAUDE.md` and `docs/*.md`.
 - The hand-curated data: `data/cv.yaml`, `data/locations.yaml`,
-  `data/unesco.yaml`, `data/links.yaml`, `data/countries.yaml`,
+  `data/unesco.yaml`, `data/links.yaml`,
   `data/projects.js` and `data/publications.js` — the text and the selection,
   as a compilation.
 

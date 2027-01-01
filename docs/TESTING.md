@@ -35,7 +35,7 @@ Node's built-in runner, 1,300+ assertions, runs in about three seconds. Zero tes
 - **Static analysis over source.** SEO tags, CSP hashes, the analytics pixel,
   speculation rules, `var(--x)` resolution, heading ranks, the licence footer,
   sentence-case headings, no `console.log` in `js/`.
-- **Drift guards.** Every generated artefact (CV, locations, countries, UNESCO,
+- **Drift guards.** Every generated artefact (CV, locations, UNESCO,
   links, LeNet weights, theme, world map, sea chart, the baked card/timeline
   blocks, CSP hashes, `llms.txt`, sitemap) is regenerated in memory and compared
   with what is committed; the failure message is the command that fixes it.
