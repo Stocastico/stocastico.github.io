@@ -47,12 +47,17 @@ export function snowDensity(t, T, hold = DENOISE.hold) {
 }
 
 /* One frame of salt-and-pepper into a 32-bit pixel buffer: each pixel is,
-   with probability `density`, salt or pepper (even odds), else transparent. */
+   with probability `density`, salt or pepper (even odds), else transparent.
+   An xorshift seeded once per frame: a call to `rand` for each of 140,000
+   pixels took twice as long. */
 export function saltPepper(buf, density, rand, salt, pepper) {
-  const half = density / 2;
+  const lit = density * 2 ** 32;
+  const half = lit / 2;
+  let s = (rand() * 2 ** 32) | 1;
   for (let i = 0; i < buf.length; i++) {
-    const r = rand();
-    buf[i] = r < half ? salt : r < density ? pepper : 0;
+    s ^= s << 13; s ^= s >>> 17; s ^= s << 5;
+    const r = s >>> 0;
+    buf[i] = r < half ? salt : r < lit ? pepper : 0;
   }
   return buf;
 }
@@ -152,7 +157,8 @@ export class HeroGrid {
     this._theme = getTheme();
     const { accent, accent2, pins } = this._theme;
     this._colors = [accent, accent2, pins.lived, pins.holiday, pins.current, pins.worktrip];
-    this._onReady = typeof onReady === 'function' ? onReady : null;
+    this._inks = new Map(); // alpha -> the text colour at it
+    this._onReady = typeof onReady === 'function' ? onReady : () => {};
     this._words = (root.querySelector('h1')?.textContent || 'Stefano Masneri').trim().split(/\s+/);
 
     /* Born from the snow, except under reduced motion or back in the same visit
@@ -329,7 +335,7 @@ export class HeroGrid {
   /* A burst has no timer or drawing work while the hero cannot be seen. */
   _schedule(range) {
     this._stopBursts();
-    if (this._canBurst()) this._next = this._burstLater(() => this._burst(), this._between(range));
+    if (this._canBurst()) this._burstLater(() => this._burst(), this._between(range));
   }
 
   _burst() {
@@ -402,7 +408,12 @@ export class HeroGrid {
     const { text } = this._theme;
     const gap = Math.max(1, cell * 0.14);
     const s = cell - gap;
-    const empty = rgba(text, 0.07);
+    const ink = (a) => {
+      let c = this._inks.get(a);
+      if (!c) this._inks.set(a, c = rgba(text, a));
+      return c;
+    };
+    const empty = ink(0.07);
     const rand = this._random;
 
     /* The denoise is the plain frame with every cell pulled from snow. */
@@ -419,7 +430,13 @@ export class HeroGrid {
       }
       dnT = this._dn.start == null ? 0 : performance.now() - this._dn.start;
     }
-    if (dnT != null) this._paintSnow(snowDensity(dnT, DENOISE.ms));
+    if (dnT != null) {
+      const density = snowDensity(dnT, DENOISE.ms);
+      this._paintSnow(density);
+      /* Total snow hides the grid, so only its first frame is painted: that
+         one is what hands over from the <h1>. */
+      if (density >= 1 && !this._onReady) return;
+    }
     /* The grid stays pure noise while the snow over it is total, then
        settles in the time the snow takes to clear. */
     const gT = dnT == null ? null : Math.max(0, dnT - DENOISE.hold * DENOISE.ms);
@@ -435,20 +452,20 @@ export class HeroGrid {
         let fill = empty;
         if (dnT != null) {
           const v = denoiseCell(grid[y * cols + x], rand() * DENOISE.snow, gT, gSpan);
-          fill = rgba(text, Math.max(0.07, Math.round(v * 20) / 20));
+          fill = ink(Math.max(0.07, Math.round(v * 20) / 20));
         } else if (!b) {
           const v = grid[y * cols + x];
-          if (v > INK) fill = rgba(text, v);
+          if (v > INK) fill = ink(v);
         } else if (b.tint) {
           /* Two ghosts of the row, slipped opposite ways: each in its own
              colour, white where they overlap — a mis-registered print. */
           const a = sampleShifted(grid, cols, x, y, b.dx) > INK;
           const c = sampleShifted(grid, cols, x, y, -b.dx) > INK;
-          if (a && c) fill = rgba(text, 1);
+          if (a && c) fill = ink(1);
           else if (a) fill = rgba(b.tint[0], 1);
           else if (c) fill = rgba(b.tint[1], 1);
         } else if (sampleShifted(grid, cols, x, y, b.dx) > INK) {
-          fill = rgba(text, 1);
+          fill = ink(1);
         }
         /* Snow: the odd lit cell where a torn row has nothing to show. */
         if (b && fill === empty && rand() < 0.05) fill = rgba(text, 0.3 + rand() * 0.3);
