@@ -9,7 +9,6 @@
    convert to the formats each layer needs:
      int(hex)        → 0xRRGGBB integer   (Three.js Color / material colours)
      rgba(hex, a)    → 'rgba(r, g, b, a)' (Canvas2D fill/stroke styles)
-     glvec(hex)      → [r, g, b] 0..1     (GLSL vec3 literals / uniforms)
 ------------------------------------------------------------------------------ */
 
 export const THEME = {
@@ -42,14 +41,6 @@ export const THEME = {
     land: '#3d4146',
     landEurope: '#3d4146',
     coast: '#3fc4cd',
-    coastBright: '#c9c7c1',
-    ambient: '#1d2025',
-    keyLight: '#3b414b',
-    rimLight: '#3fc4cd',
-    fillLight: '#ddd23f',
-    atmInner: '#3fc4cd',
-    atmShell: '#25414a',
-    atmHalo: '#202328',
     grid: '#4a6f78',
     gridBright: '#7fdbe1',
     stars: '#ece9e2',
@@ -75,11 +66,4 @@ export function int(hex) {
 export function rgba(hex, alpha = 1) {
   const n = int(hex);
   return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
-}
-
-/* '#rrggbb' → [r, g, b] floats 0..1, rounded for tidy GLSL source. */
-export function glvec(hex) {
-  const n = int(hex);
-  const f = (c) => Math.round((c / 255) * 1e4) / 1e4;
-  return [f((n >> 16) & 255), f((n >> 8) & 255), f(n & 255)];
 }

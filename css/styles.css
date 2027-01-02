@@ -60,7 +60,6 @@
   --accent-glow: #dad25e55;
   --accent2: oklch(75.28% 0.0964 202.154);
   --accent2-rgb: 89 193 201;
-  --accent2-hi: oklch(83.713% 0.0762 201.041);
   --accent2-glow: #59c1c944;
   --accent-text: oklch(86.667% 0.1461 104.767);
   --accent2-text: oklch(80.905% 0.0942 201.467);
@@ -3579,10 +3578,12 @@ a.edit-clip-body:focus-visible {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 0 1rem;
   padding: 0.7rem 0;
   border-bottom: 1px solid var(--border);
 }
+
+.lang-item { flex-wrap: wrap; }
 
 .lang-name,
 .skill-item-name {
@@ -3904,11 +3905,6 @@ a.edit-clip-body:focus-visible {
   font-weight: 600;
   color: var(--text);
   line-height: 1.3;
-}
-
-.gt-info {
-  font-size: 0.77rem;
-  color: var(--text-muted);
 }
 
 /* Legend */
@@ -4355,11 +4351,6 @@ a.edit-clip-body:focus-visible {
   /* Set with .post h2 — it is a section heading in the flow of the article,
      it just happens to introduce a widget rather than a paragraph. */
   margin: 0 0 0.75rem;
-}
-
-/* Replaced by the widget once js/mnist-lab.js has attached. */
-.mnist-lab.is-ready .mnist-lab__fallback {
-  display: none;
 }
 
 /* `.post figure figcaption` italicises captions for prose images and centres

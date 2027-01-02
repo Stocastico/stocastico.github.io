@@ -152,7 +152,7 @@ test('project-filter: a card built without JS is identical to the one shipped', 
   /* Same builder both sides — the chips are the only new markup, and they are
      inert without JS, which is correct: the full list is what a no-JS visitor
      should see and the chips only ever remove entries from it. */
-  const built = projectCardHtml(PROJECTS[0], 0, { level: 2 });
+  const built = projectCardHtml(PROJECTS[0], 0, { level: 2, eager: true });
   assert.ok(projectsHtml.includes(built),
     'the committed card markup has drifted from projectCardHtml() — run `npm run generate-cards`');
 });

@@ -198,3 +198,18 @@ describe('mnist: the demo is on the first screen', () => {
     });
   }
 });
+
+test('mnist: nothing moves when the lab takes over from the page that was served', async () => {
+  const page = await newPage(browser, server, { viewport: VIEWPORTS.mobile });
+  try {
+    await page.addInitScript(() => {
+      window.__cls = 0;
+      new PerformanceObserver((l) => l.getEntries().forEach((e) => { window.__cls += e.value; })).observe({ type: 'layout-shift', buffered: true });
+    });
+    await page.goto(server.base + LAB, { waitUntil: 'networkidle' });
+    await page.waitForSelector('.mnist-lab.is-ready');
+    await page.waitForTimeout(300);
+    const cls = await page.evaluate(() => window.__cls);
+    assert.ok(cls < 0.01, `layout shift ${cls.toFixed(3)}`);
+  } finally { await page.close(); }
+});

@@ -1,7 +1,7 @@
 /* ─────────────────────────────────────────────────────────────────────────────
    Tests for renderCV and renderSkills.
    TDD: these tests are written before (or alongside) the implementation.
-   Run:  npm run test:cv
+   Run:  node --test test/cv.test.mjs
 ──────────────────────────────────────────────────────────────────────────────*/
 import test   from 'node:test';
 import assert from 'node:assert/strict';

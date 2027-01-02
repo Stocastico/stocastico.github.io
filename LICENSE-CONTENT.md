@@ -42,7 +42,7 @@ reserved. None of it is covered by either licence here:
 - **The publications themselves.** `data/publications.js` lists papers whose
   copyright sits with their publishers; the entries here are metadata and
   links, not the papers.
-- **Living room photograph** — `public/img/tv-room.webp` is by
+- **Living room photograph** — `public/img/tv-room.avif` is by
   [mdreza jalali](https://unsplash.com/photos/living-room-with-vintage-television-and-orange-curtains-UFb9vfOm170),
   from Unsplash, under the [Unsplash licence][un]. Free to use, and not the
   author's to relicense.

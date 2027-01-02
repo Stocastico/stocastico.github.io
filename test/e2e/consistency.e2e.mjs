@@ -98,3 +98,19 @@ test('390px: the count stands clear of the cards, the end title is on one line',
     assert.deepEqual(lines, lines.map(() => 1));
   } finally { await page.close(); }
 });
+
+/* WCAG 1.4.4. `html` clips, so what runs off the right edge cannot be reached. */
+test('with the browser text at 200% nothing runs off a phone', async () => {
+  const page = await newPage(browser, server, { viewport: VIEWPORTS.mobile });
+  try {
+    for (const path of ['/projects/traction.html', '/projects/audience-engagement.html', '/cv.html', '/publications.html', '/now.html']) {
+      await page.goto(server.base + path);
+      await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+      const off = await page.evaluate(() => [...document.querySelectorAll('main *, footer *')]
+        .filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim()) && e.checkVisibility()
+          && !e.closest('svg, .visually-hidden, pre') && e.getBoundingClientRect().right > innerWidth + 1)
+        .map((e) => `${e.className} "${e.textContent.trim().slice(0, 30)}"`));
+      assert.deepEqual(off, [], path);
+    }
+  } finally { await page.close(); }
+});

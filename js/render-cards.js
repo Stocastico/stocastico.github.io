@@ -66,6 +66,8 @@ export function thumbUrl(project) {
 /* One project card. `i` only drives the staggered reveal delay. `animate: false`
    leaves the reveal attributes off: the homepage's no-JS fallback is a row of
    cards that has to be visible without waiting for a scroll observer. */
+/* `eager` is for the one picture on the first screen of projects.html: lazy, it
+   waits for the layout and arrives half a second later on a phone. */
 /* `level` sets the card title's heading rank, and it has to vary by page.
    These titles were a <span>, which left projects.html with exactly one
    heading — <h1> Portfolio — for fourteen projects, and the homepage with an
@@ -77,7 +79,7 @@ export function thumbUrl(project) {
    <h2> section title and want h3, while projects.html goes straight from
    <h1> Portfolio to the grid and wants h2. Hardcoding either one skips a level
    somewhere, which is its own failure. */
-export function projectCardHtml(project, i = 0, { level = 3, animate = true } = {}) {
+export function projectCardHtml(project, i = 0, { level = 3, animate = true, eager = false } = {}) {
   const tagsHtml = (project.tags || [])
     .map((t) => '<span class="project-tag">' + escapeHtml(t) + '</span>')
     .join('');
@@ -99,7 +101,7 @@ export function projectCardHtml(project, i = 0, { level = 3, animate = true } = 
      side by side from being two identical frames. aria-hidden: it is the id,
      and the title below already says it properly. */
   const picture = src
-    ? '<img src="' + escapeHtml(src) + '" width="' + THUMB_W + '" height="' + THUMB_H + '" loading="lazy" decoding="async" alt="">'
+    ? '<img src="' + escapeHtml(src) + '" width="' + THUMB_W + '" height="' + THUMB_H + '"' + (eager ? '' : ' loading="lazy"') + ' decoding="async" alt="">'
     : '<span class="project-card__slate" aria-hidden="true">' + escapeHtml(project.id || '') + '</span>';
   const thumbHtml = '<div class="project-card__thumb' + (src ? '' : ' project-card__thumb--bars') + '">' +
       picture +
@@ -131,9 +133,8 @@ export function projectCardHtml(project, i = 0, { level = 3, animate = true } = 
 
 /* One publication item. Renders an <a> when a url is present, otherwise a
    non-interactive <div> (many older papers have no canonical link). */
-export function publicationItemHtml(pub, i = 0, { hideYear = false } = {}) {
+function publicationItemHtml(pub, i = 0) {
   const inner =
-    (hideYear ? '' : '<div class="pub-year">' + escapeHtml(pub.year) + '</div>') +
     '<h3 class="pub-title">' + escapeHtml(pub.title) + '</h3>' +
     '<div class="pub-meta">' +
       escapeHtml(pub.authors) + ' &nbsp;·&nbsp; ' +
@@ -150,14 +151,10 @@ export function publicationItemHtml(pub, i = 0, { hideYear = false } = {}) {
 }
 
 /* Build the publication list as an array of HTML lines (one element per line,
-   so the static generator can indent them). When `grouped` is true (the full
-   publications.html list) papers are split into year sections with an <h2>
-   heading; otherwise it's a flat list. Shared by
-   js/main.js and scripts/generate-cards.mjs so SSR and client output match. */
-export function publicationsListLines(publications, { grouped = false } = {}) {
-  if (!grouped) {
-    return publications.map((pub, i) => publicationItemHtml(pub, i));
-  }
+   so the static generator can indent them), split into year sections with an
+   <h2> heading. Shared by js/page-sections.js and scripts/generate-cards.mjs so
+   SSR and client output match. */
+export function publicationsListLines(publications) {
   const lines = [];
   let year = null;
   let i = 0;
@@ -169,7 +166,7 @@ export function publicationsListLines(publications, { grouped = false } = {}) {
       lines.push('<h2 class="pub-year-heading" id="papers-' + escapeHtml(year) + '">' + escapeHtml(year) + '</h2>');
       lines.push('<div class="pub-year-group" role="list" aria-label="Publications from ' + escapeHtml(year) + '">');
     }
-    lines.push(publicationItemHtml(pub, i, { hideYear: true }));
+    lines.push(publicationItemHtml(pub, i));
     i += 1;
   }
   if (year !== null) lines.push('</div>', '</section>');

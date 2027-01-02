@@ -18,22 +18,6 @@ import {
   initPaperTips,
 } from './ui.js';
 
-/* Format YYYY-MM-DD without timezone shifts in local browsers */
-function formatIsoDate(iso) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
-  if (!m) return iso || '';
-  const y = parseInt(m[1], 10);
-  const mo = parseInt(m[2], 10);
-  const d = parseInt(m[3], 10);
-  const utcDate = new Date(Date.UTC(y, mo - 1, d));
-  return utcDate.toLocaleDateString('en-GB', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-    timeZone: 'UTC',
-  });
-}
-
 /* Select the address for manual copying when clipboard access fails. */
 function selectEmailText(button) {
   if (typeof window === 'undefined' || typeof window.getSelection !== 'function') return false;
@@ -116,7 +100,6 @@ export function initLifecycleCleanup(disposables) {
 /* Re-exported for the tests. The canvas classes are not: naming them here would
    link them into every page. */
 export {
-  formatIsoDate,
   setFooterYear,
   initNavbar,
   initMobileMenu,

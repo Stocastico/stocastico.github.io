@@ -1,109 +1,13 @@
-/* The maths behind the cylindrical carousel (js/cylinder.js).
-
-   The picture is the inside of a cylinder seen from its axis: a strip at arc
-   length s sits at angle θ = s / R, lands on screen at x = f·tan θ, and is
-   1 / cos θ taller than the strip straight ahead. Pure functions, so the
+/* The maths behind the project carousel (js/cylinder.js). Pure functions, so the
    invariants that make it look like a curve and not a mess are checked here
    without a browser. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cylinderX, cylinderScale, stripSpans, MAX_ANGLE } from '../js/cylinder.js';
+import { stripSpans, bendParams, bendScale, easeStep, momentumTarget } from '../js/cylinder.js';
 
-const R = 900;
-const F = 900;
 const near = (a, b, eps = 1e-9) => assert.ok(Math.abs(a - b) <= eps, `${a} vs ${b}`);
 
-test('straight ahead: no offset, no growth', () => {
-  near(cylinderX(0, R, F), 0);
-  near(cylinderScale(0, R), 1);
-});
-
-test('x follows f·tan(θ) and is odd', () => {
-  const s = 400;
-  near(cylinderX(s, R, F), F * Math.tan(s / R));
-  near(cylinderX(-s, R, F), -cylinderX(s, R, F));
-});
-
-test('height grows as 1/cos(θ), symmetric, and never shrinks below 1', () => {
-  const s = 500;
-  near(cylinderScale(s, R), 1 / Math.cos(s / R));
-  near(cylinderScale(-s, R), cylinderScale(s, R));
-  for (let i = -20; i <= 20; i++) assert.ok(cylinderScale(i * 50, R) >= 1);
-});
-
-test('x is strictly increasing in s across the visible arc, so a card can never fold over itself', () => {
-  let prev = -Infinity;
-  const limit = Math.floor(R * MAX_ANGLE) - 1; // beyond it x is clamped, by design
-  for (let s = -limit; s <= limit; s += 10) {
-    const x = cylinderX(s, R, F);
-    assert.ok(x > prev, `not increasing at s=${s}`);
-    prev = x;
-  }
-});
-
-test('the angle is clamped: nothing is projected past MAX_ANGLE', () => {
-  assert.ok(MAX_ANGLE < Math.PI / 2);
-  const huge = cylinderX(1e6, R, F);
-  assert.ok(Number.isFinite(huge));
-  near(huge, F * Math.tan(MAX_ANGLE));
-  assert.ok(Number.isFinite(cylinderScale(1e6, R)));
-});
-
-test('strips tile the card without a gap or an overlap', () => {
-  const spans = stripSpans({ width: 760, step: 4, offset: -300, radius: R, focal: F });
-  assert.equal(spans.length, 190);
-  assert.equal(spans[0].sx, 0);
-  for (let i = 1; i < spans.length; i++) {
-    near(spans[i].sx, spans[i - 1].sx + spans[i - 1].sw);
-    near(spans[i].dx, spans[i - 1].dx + spans[i - 1].dw); // contiguous on screen
-  }
-  const last = spans[spans.length - 1];
-  near(last.sx + last.sw, 760);
-});
-
-test('the strip straight ahead is not stretched; the far ones are', () => {
-  const spans = stripSpans({ width: 760, step: 4, offset: -380, radius: R, focal: F });
-  const mid = spans[Math.floor(spans.length / 2)];
-  near(mid.scale, 1, 1e-3);
-  assert.ok(spans[0].scale > mid.scale);
-  assert.ok(spans[spans.length - 1].scale > mid.scale);
-});
-
-test('a card entirely off the visible arc yields no strips', () => {
-  const spans = stripSpans({ width: 760, step: 4, offset: 1e6, radius: R, focal: F });
-  assert.equal(spans.length, 0);
-});
-
-/* The reference keeps its cards' width and its gaps almost unstretched while
-   their height grows, which is the equidistant mapping (x = f·θ), not the
-   rectilinear one (x = f·tan θ), whose side cards fatten. Both are offered so
-   the look can be chosen by eye. */
-import { cylinderS } from '../js/cylinder.js';
-
-test('equidistant mapping: x is linear in the angle, height unchanged', () => {
-  near(cylinderX(300, R, F, 'equidistant'), F * (300 / R));
-  near(cylinderX(-300, R, F, 'equidistant'), -cylinderX(300, R, F, 'equidistant'));
-  near(cylinderScale(300, R), 1 / Math.cos(300 / R));
-});
-
-test('cylinderS inverts cylinderX in both mappings, inside the visible arc', () => {
-  for (const mode of ['tan', 'equidistant']) {
-    for (const s of [-800, -250, 0, 40, 500, 900]) {
-      near(cylinderS(cylinderX(s, R, F, mode), R, F, mode), s, 1e-6);
-    }
-  }
-});
-
-test('stripSpans takes the mapping too and still tiles contiguously', () => {
-  const spans = stripSpans({ width: 760, step: 4, offset: -300, radius: R, focal: F, mode: 'equidistant' });
-  for (let i = 1; i < spans.length; i++) near(spans[i].dx, spans[i - 1].dx + spans[i - 1].dw);
-  // linear mapping, f = R: a 4px strip is 4px wide on screen
-  near(spans[10].dw, 4);
-});
-
 /* Where a release settles: the nearest card to where its speed would carry it. */
-import { momentumTarget } from '../js/cylinder.js';
-
 test('momentumTarget: a slow release settles on the nearest card, a flick carries on', () => {
   assert.equal(momentumTarget(2.4, 0.1), 2);
   assert.equal(momentumTarget(2.6, -0.1), 3);
@@ -122,13 +26,14 @@ test('momentumTarget never jumps more than a few cards, however hard the flick',
    for one and the other way for its neighbour: a one-pixel gap (a dark line
    through the card) or overlap. So a strip must hand over its right edge, and
    the next strip's left edge must be that very number. */
-test('a strip\'s right edge is exactly the next strip\'s left edge', () => {
-  for (const mode of ['tan', 'equidistant']) {
-    for (const offset of [-300, -299.5, -123.25, 0.5, 17.1]) {
-      const spans = stripSpans({ width: 760, step: 4, offset, radius: R, focal: F, mode });
-      for (let i = 1; i < spans.length; i++) {
-        assert.equal(spans[i].dx, spans[i - 1].dx2, `gap at strip ${i}, offset ${offset}, ${mode}`);
-      }
+test('a strip\'s right edge is exactly the next strip\'s left edge, and they tile the card', () => {
+  const bend = bendParams({ halfWidth: 720, flat: 400, edgeScale: 1.35 });
+  for (const offset of [-300, -299.5, -123.25, 0.1, 17.3]) {
+    const spans = stripSpans({ width: 700, step: 4, offset, bend });
+    assert.equal(spans[0].sx, 0);
+    for (let i = 1; i < spans.length; i++) {
+      assert.equal(spans[i].dx, spans[i - 1].dx2, `gap at strip ${i}, offset ${offset}`);
+      near(spans[i].sx, spans[i - 1].sx + spans[i - 1].sw);
     }
   }
 });
@@ -140,7 +45,6 @@ test('a strip\'s right edge is exactly the next strip\'s left edge', () => {
    which card is passing: the same heights were read at the same x after
    dragging. Horizontally nothing is compressed (cards and the 27px gap keep
    their flat width). So it is not a cylinder: it is a flat middle and a hyperbola. */
-import { bendParams, bendScale, easeStep } from '../js/cylinder.js';
 
 const MITO = bendParams({ halfWidth: 720, flat: 407, edgeScale: 581 / 430 });
 
@@ -181,15 +85,26 @@ test('edgeScale 1 is flat everywhere, and a card that fills the screen has nothi
 });
 
 test('bend strips: linear in x, contiguous to the bit, flat inside the flat zone', () => {
-  const spans = stripSpans({ width: 760, step: 4, offset: -380, radius: 1, focal: 1, mode: 'bend', bend: MITO });
+  const spans = stripSpans({ width: 760, step: 4, offset: -380, bend: MITO });
   for (let i = 1; i < spans.length; i++) assert.equal(spans[i].dx, spans[i - 1].dx2);
-  for (const sp of spans) near(sp.dw, sp.sw, 1e-9); // widths never compressed
+  for (const sp of spans) near(sp.dx2 - sp.dx, sp.sw, 1e-9); // widths never compressed
   for (const sp of spans.filter((s) => Math.abs(s.dx) < 400)) near(sp.scale, 1);
 });
 
 test('bend strips: a card far beyond the screen edge yields none', () => {
-  assert.equal(stripSpans({ width: 760, step: 4, offset: 5000, radius: 1, focal: 1, mode: 'bend', bend: MITO }).length, 0);
-  assert.equal(stripSpans({ width: 760, step: 4, offset: -5800, radius: 1, focal: 1, mode: 'bend', bend: MITO }).length, 0);
+  assert.equal(stripSpans({ width: 760, step: 4, offset: 5000, bend: MITO }).length, 0);
+  assert.equal(stripSpans({ width: 760, step: 4, offset: -5800, bend: MITO }).length, 0);
+});
+
+/* Every strip is a drawImage, per card and per frame. */
+test('what is flat is one strip: the centre card, and everything where nothing bends', () => {
+  const centre = stripSpans({ width: 760, step: 2, offset: -380, bend: MITO });
+  assert.deepEqual(centre, [{ sx: 0, sw: 760, dx: -380, dx2: 380, scale: 1 }]);
+  const phone = bendParams({ halfWidth: 195, flat: 300, edgeScale: 1 });
+  assert.equal(stripSpans({ width: 289, step: 2, offset: 120, bend: phone }).length, 1);
+  const beside = stripSpans({ width: 760, step: 2, offset: 300, bend: MITO });
+  assert.equal(beside[0].dx2, 407, 'the flat part of a card that leaves the centre');
+  assert.ok(beside.length > 100, 'the curved part is still cut finely');
 });
 
 /* The reference's motion, measured by sampling the transform every frame: from
@@ -212,6 +127,12 @@ test('easeStep never overshoots and survives a huge frame time', () => {
   near(p, 3, 1e-6);
   near(easeStep(0, 3, 100, 0.22), 3, 1e-9);
   near(easeStep(5, 3, 0.1, 0.22), 3 + 2 * Math.exp(-0.1 / 0.22), 1e-12); // from the other side too
+});
+
+/* requestAnimationFrame passes the time its frame began, which can be before the
+   input that asked for it. */
+test('easeStep: a frame that began before the move was asked for does not go backwards', () => {
+  assert.equal(easeStep(0, 1, -0.01, 0.22), 0);
 });
 
 test('easeStep at the reference: 99% of a move in about a second', () => {
