@@ -1,7 +1,7 @@
 'use strict';
 /* ─────────────────────────────────────────────────────────────────────────────
    Tests for scripts/generate-theme.js
-   Run:  npm run test:generate-theme
+   Run:  node --test test/generate-theme.test.js
 ──────────────────────────────────────────────────────────────────────────────*/
 const test   = require('node:test');
 const assert = require('node:assert/strict');
@@ -29,9 +29,7 @@ function paletteBody(overrides = {}) {
     pins: { lived: '#6db088', current: '#e8c468', worktrip: '#4a9e8f', holiday: '#d98e54' },
     globe: {
       ocean: '#07140d', land: '#13251a', landEurope: '#2e3d1c',
-      coast: '#2f8f6e', coastBright: '#b8e8cf',
-      ambient: '#10241a', keyLight: '#2f5a3e', rimLight: '#6db088', fillLight: '#c8a44d',
-      atmInner: '#6db088', atmShell: '#1f4a33', atmHalo: '#c8a44d',
+      coast: '#2f8f6e',
       grid: '#3f8f72', gridBright: '#6dd0a8', stars: '#e8eee5',
       fallback1: '#46785a', fallback2: '#163424', fallback3: '#08140d',
     },
@@ -170,14 +168,13 @@ test('tameAccent: tames only the accent family, leaving bg/text/pins intact', ()
 
 // ─── generateThemeJs ─────────────────────────────────────────────────────────
 
-test('generateThemeJs: emits a THEME object plus int/rgba/glvec helpers', () => {
+test('generateThemeJs: emits a THEME object plus int/rgba helpers', () => {
   const js = generateThemeJs(samplePalette(), 'test');
   assert.match(js, /export const THEME = \{/);
   assert.match(js, /id: 'test'/);
   assert.match(js, /accent: '#c8a44d'/);
   assert.match(js, /export function int\(/);
   assert.match(js, /export function rgba\(/);
-  assert.match(js, /export function glvec\(/);
   assert.match(js, /pins: \{/);
   assert.match(js, /globe: \{/);
   /* heroGradFrom/To and the noise block fed the gradient headings and the
@@ -206,14 +203,11 @@ test('generateThemeJs: the emitted helpers behave correctly', () => {
   const body = generateThemeJs(samplePalette(), 'test').replace(/export /g, '');
   const sandbox = {};
   const vm = require('node:vm');
-  vm.runInNewContext(body + '\nthis.THEME = THEME; this.int = int; this.rgba = rgba; this.glvec = glvec;', sandbox);
+  vm.runInNewContext(body + '\nthis.THEME = THEME; this.int = int; this.rgba = rgba;', sandbox);
 
   assert.equal(sandbox.THEME.accent, '#c8a44d');
   assert.equal(sandbox.int('#6db088'), 0x6db088);
   assert.equal(sandbox.rgba('#6db088', 0.5), 'rgba(109, 176, 136, 0.5)');
-  /* Array.from — the vm sandbox returns cross-realm arrays. */
-  assert.deepEqual(Array.from(sandbox.glvec('#ffffff')), [1, 1, 1]);
-  assert.deepEqual(Array.from(sandbox.glvec('#000000')), [0, 0, 0]);
 });
 
 // ─── faviconDataUri ──────────────────────────────────────────────────────────

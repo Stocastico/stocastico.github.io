@@ -1,7 +1,7 @@
 'use strict';
 /* ─────────────────────────────────────────────────────────────────────────────
    Tests for scripts/lib/yaml.js and scripts/generate-cv.js
-   Run:  npm run test:generate-cv
+   Run:  node --test test/generate-cv.test.js
 ──────────────────────────────────────────────────────────────────────────────*/
 const test   = require('node:test');
 const assert = require('node:assert/strict');

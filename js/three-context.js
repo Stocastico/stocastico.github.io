@@ -25,7 +25,6 @@
    ───────────────────────────────────────────────────────────────────────── */
 import {
   WebGLRenderer, Scene, PerspectiveCamera,
-  AmbientLight, DirectionalLight, PointLight,
   Group, Mesh,
   SphereGeometry, RingGeometry,
   MeshBasicMaterial, LineBasicMaterial, PointsMaterial,
@@ -40,7 +39,6 @@ import {
 
 const _THREE_NPM = {
   WebGLRenderer, Scene, PerspectiveCamera,
-  AmbientLight, DirectionalLight, PointLight,
   Group, Mesh,
   SphereGeometry, RingGeometry,
   MeshBasicMaterial, LineBasicMaterial, PointsMaterial,

@@ -166,3 +166,10 @@ test('thumbCrop anchors the crop, and the MPI card keeps the head (left)', async
   const diff = src.reduce((s, v, i) => s + Math.abs(v - out[i]), 0) / src.length;
   assert.ok(diff < 20, `the thumbnail's left edge is not the photo's left edge (mean diff ${diff.toFixed(1)})`);
 });
+
+test('projects.html: only the first picture is not lazy, for it is the largest thing on a phone', () => {
+  const imgs = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8').match(/<img src="\/img\/thumbs\/[^>]*>/g);
+  const [first, ...rest] = imgs('projects.html');
+  assert.doesNotMatch(first, /loading=/);
+  for (const img of [...rest, ...imgs('index.html')]) assert.match(img, /loading="lazy"/);
+});

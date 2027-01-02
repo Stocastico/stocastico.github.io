@@ -67,7 +67,6 @@ export class MnistLab {
     this._sampleCursor = -1;
     this._hasResult = false;
     this._revealT0 = 0;
-    this._animating = false;
     this._dpr = Math.min(window.devicePixelRatio || 1, 2);
 
     this.drawCanvas = root.querySelector('[data-mnist="draw"]');
@@ -301,7 +300,6 @@ export class MnistLab {
 
   _startAnimation() {
     this._stopAnimation();
-    this._animating = true;
     this._revealT0 = performance.now();
     /* +2 stages: the 28×28 preview leads the strip and the verdict trails it. */
     const total = (LAYER_VIEWS.length + 2) * REVEAL_STEP + REVEAL_RAMP;
@@ -309,7 +307,7 @@ export class MnistLab {
       const elapsed = performance.now() - this._revealT0;
       this._render(elapsed / total >= 1 ? 1 : elapsed);
       if (elapsed < total) this._raf = requestAnimationFrame(tick);
-      else { this._raf = null; this._animating = false; this._render(1); }
+      else { this._raf = null; this._render(1); }
     };
     this._raf = requestAnimationFrame(tick);
   }
@@ -317,7 +315,6 @@ export class MnistLab {
   _stopAnimation() {
     if (this._raf) cancelAnimationFrame(this._raf);
     this._raf = null;
-    this._animating = false;
   }
 
   /* `t` is either 1 (fully revealed) or elapsed milliseconds. */

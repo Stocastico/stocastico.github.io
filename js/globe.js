@@ -17,7 +17,6 @@ const THEME = getTheme();
    here, so Rollup can tree-shake the library down to only what
    three-context.js explicitly imports. */
 let WebGLRenderer, Scene, PerspectiveCamera,
-  AmbientLight, DirectionalLight, PointLight,
   Group, Mesh,
   SphereGeometry, RingGeometry,
   MeshBasicMaterial, LineBasicMaterial, PointsMaterial,
@@ -32,7 +31,6 @@ let WebGLRenderer, Scene, PerspectiveCamera,
 onChange((t) => {
   ({
     WebGLRenderer, Scene, PerspectiveCamera,
-    AmbientLight, DirectionalLight, PointLight,
     Group, Mesh,
     SphereGeometry, RingGeometry,
     MeshBasicMaterial, LineBasicMaterial, PointsMaterial,
@@ -179,20 +177,6 @@ export class Globe3D {
       return;
     }
 
-    this.PIN_COLORS = {
-      lived:    int(THEME.pins.lived),
-      current:  int(THEME.pins.current),
-      worktrip: int(THEME.pins.worktrip),
-      holiday:  int(THEME.pins.holiday),
-    };
-    this.TT_COLOR = {
-      lived:    THEME.pins.lived,
-      current:  THEME.pins.current,
-      worktrip: THEME.pins.worktrip,
-      holiday:  THEME.pins.holiday,
-      trip:     THEME.text,
-    };
-
     this.canvas = canvasEl;
     this.parent = canvasEl.parentElement;
     this.tooltip = document.getElementById('globe-tooltip');
@@ -211,7 +195,6 @@ export class Globe3D {
     /* Performance: cache tooltip child refs (avoids querySelector every frame) */
     this._ttType = this.tooltip?.querySelector('.gt-type') || null;
     this._ttName = this.tooltip?.querySelector('.gt-name') || null;
-    this._ttInfo = this.tooltip?.querySelector('.gt-info') || null;
 
     /* Performance: skip raycasting when the cursor is outside the canvas */
     this._mouseOver = false;
@@ -237,21 +220,15 @@ export class Globe3D {
     this._minFrameTime = 1 / (this._isLowPower ? 30 : 45);
     this._lastDrawTime = 0;
 
-    this.visibleTypes = new Set(['lived', 'current', 'worktrip', 'holiday']);
-
     this._resize();
     this._initScene();
     this._buildGlobe();
-    this._buildAtmosphere();
     this._buildStars();
     this._buildGrid();
     this._buildMarkers();
     this._buildTrips();
     this._bindEvents();
     this._animate();
-
-    /* Store reference on canvas for external access (filtering) */
-    this.canvas._globe = this;
 
     /* Pause when canvas is out of the viewport */
     this._ioGlobe = new IntersectionObserver(([e]) => {
@@ -306,21 +283,6 @@ export class Globe3D {
       this._addListener(this.canvas, 'webglcontextlost', this._onContextLost, false);
       this._addListener(this.canvas, 'webglcontextrestored', this._onContextRestored, false);
     }
-
-    /* Ambient: cool fill — keeps the dark ocean dark */
-    this.scene.add(new AmbientLight(int(THEME.globe.ambient), 1.2));
-    /* Key light — replaces the warm sun (no longer needed without photo texture) */
-    const key = new DirectionalLight(int(THEME.globe.keyLight), 0.55);
-    key.position.set(4, 2, 3);
-    this.scene.add(key);
-    /* Accent rim on the opposite side — complements the neon style */
-    const rim = new PointLight(int(THEME.globe.rimLight), 0.9, 14);
-    rim.position.set(-4, 1, -2);
-    this.scene.add(rim);
-    /* Secondary fill from below — adds depth */
-    const fill = new PointLight(int(THEME.globe.fillLight), 0.45, 12);
-    fill.position.set(2, -2, -3);
-    this.scene.add(fill);
 
     this.pivot = new Group();
     this.pivot.rotation.x = this.rotX;
@@ -570,9 +532,6 @@ export class Globe3D {
     }
   }
 
-  /* No atmosphere: the chart has no glow, so neither does the globe (C3). */
-  _buildAtmosphere() {}
-
   _buildStars() {
     /* Distribute stars on a large sphere around the scene */
     const COUNT = this._starCount;
@@ -636,7 +595,7 @@ export class Globe3D {
         return true;
       })
       .forEach(loc => {
-      const hex = this.PIN_COLORS[loc.type] || 0xffffff;
+      const hex = Globe3D.PIN_COLORS[loc.type] || 0xffffff;
       const color = new Color(hex);
       const pos = this._ll(loc.lat, loc.lon, 1.008);
       const isHome = (loc.type === 'lived' || loc.type === 'current');   /* bigger, pulsing — "I live/lived here" */
@@ -668,7 +627,7 @@ export class Globe3D {
         new MeshBasicMaterial({ visible: false }),
       );
       hitArea.position.copy(pos);
-      hitArea.userData = { name: loc.name, info: loc.info, type: loc.type };
+      hitArea.userData = { name: loc.name, type: loc.type };
       this.pivot.add(hitArea);
       this.markerMeshes.push(hitArea);
     });
@@ -726,7 +685,7 @@ export class Globe3D {
           new MeshBasicMaterial({ visible: false }),
         );
         cHit.position.copy(cpos);
-        cHit.userData = { name: city.name, info: trip.name, type: 'trip' };
+        cHit.userData = { name: city.name, type: 'trip' };
         this.pivot.add(cHit);
         this.markerMeshes.push(cHit);
       });
@@ -847,15 +806,14 @@ export class Globe3D {
           this._hoveredMesh = hit;
           this.canvas.style.cursor = 'pointer';
         }
-        const { name, info, type } = hit.userData;
+        const { name, type } = hit.userData;
         /* Guard the cached child refs: if the tooltip markup is ever altered
            (CSS reset, external DOM surgery) these can be null, and writing
            .textContent on null would throw every frame inside the RAF loop. */
-        if (this.tooltip && this._ttType && this._ttName && this._ttInfo) {
+        if (this.tooltip && this._ttType && this._ttName) {
           this._ttType.textContent = Globe3D.TT_LABEL[type] || type;
-          this._ttType.style.color = this.TT_COLOR[type] || THEME.text;
+          this._ttType.style.color = Globe3D.TT_COLOR[type] || THEME.text;
           this._ttName.textContent = name;
-          this._ttInfo.textContent = '';
           let tx = this._mpos.x + 18, ty = this._mpos.y - 14;
           if (tx + 220 > this.w) tx = this._mpos.x - 228;
           if (ty + 90 > this.h) ty = this._mpos.y - 96;
@@ -930,7 +888,6 @@ export class Globe3D {
     this.scene = null;
     this.renderer = null;
     this.markerMeshes = [];
-    if (this.canvas) delete this.canvas._globe;
   }
 }
 
@@ -944,13 +901,6 @@ export class GlobeFallback2D {
   };
 
   constructor(canvasEl) {
-    /* Pin colours from the palette. */
-    this.PIN_COLORS = {
-      lived:    THEME.pins.lived,
-      current:  THEME.pins.current,
-      worktrip: THEME.pins.worktrip,
-      holiday:  THEME.pins.holiday,
-    };
     this.canvas = canvasEl;
     this.parent = canvasEl.parentElement;
     this.ctx = canvasEl.getContext('2d', { alpha: true });
@@ -1198,7 +1148,7 @@ export class GlobeFallback2D {
     this._points.forEach((pt) => {
       const p = this._project(pt.lat, pt.lon);
       if (p.z <= 0.02) return;
-      const col = this.PIN_COLORS[pt.type] || THEME.text;
+      const col = GlobeFallback2D.PIN_COLORS[pt.type] || THEME.text;
       /* The chart's symbols (C3): ring and dot for a home, a diamond for a
          worktrip, a dot for a holiday. */
       const home = pt.type === 'lived' || pt.type === 'current';

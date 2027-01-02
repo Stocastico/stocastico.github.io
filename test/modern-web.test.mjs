@@ -32,8 +32,6 @@ test('generate-locations: a geocoding failure keeps the original error as its ca
 test('no copy-then-sort or copy-then-reverse where the scan found one', () => {
   /* Only the arrays the scan flagged. `[...map.entries()].sort(` in the same
      file spreads an iterator, which has no toSorted(), so it stays. */
-  assert.doesNotMatch(read('js/cylinder-carousel.js'), /\[\.\.\.this\._frames\]\.sort\(/);
   assert.doesNotMatch(read('scripts/lib/career-edit.mjs'), /\[\.\.\.items\]\.sort\(/);
-  assert.match(read('js/cylinder-carousel.js'), /\.toSorted\(/);
   assert.match(read('scripts/lib/career-edit.mjs'), /\.toSorted\(/);
 });

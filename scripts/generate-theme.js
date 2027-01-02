@@ -72,9 +72,7 @@ const REQUIRED_KEYS = [
 ];
 const REQUIRED_PINS  = ['lived', 'current', 'worktrip', 'holiday'];
 const REQUIRED_GLOBE = [
-  'ocean', 'land', 'landEurope', 'coast', 'coastBright',
-  'ambient', 'keyLight', 'rimLight', 'fillLight',
-  'atmInner', 'atmShell', 'atmHalo',
+  'ocean', 'land', 'landEurope', 'coast',
   'grid', 'gridBright', 'stars',
   'fallback1', 'fallback2', 'fallback3',
 ];
@@ -285,7 +283,6 @@ function cssVarLines(p, indent) {
     `${I}--accent-glow: ${p.accent}55;`,
     `${I}--accent2: ${ok(p.accent2)};`,
     `${I}--accent2-rgb: ${ch(p.accent2)};`,
-    `${I}--accent2-hi: ${ok(p.accent2Hi)};`,
     `${I}--accent2-glow: ${p.accent2}44;`,
     /* Accent shades that clear WCAG AA as small text on a card. The brand
        accents above are held to the 3:1 non-text floor and are used for
@@ -383,7 +380,6 @@ function generateThemeJs(p, id) {
    convert to the formats each layer needs:
      int(hex)        → 0xRRGGBB integer   (Three.js Color / material colours)
      rgba(hex, a)    → 'rgba(r, g, b, a)' (Canvas2D fill/stroke styles)
-     glvec(hex)      → [r, g, b] 0..1     (GLSL vec3 literals / uniforms)
 ${'-'.repeat(78)} */
 
 export const THEME = ${themeObj};
@@ -404,13 +400,6 @@ export function int(hex) {
 export function rgba(hex, alpha = 1) {
   const n = int(hex);
   return \`rgba(\${(n >> 16) & 255}, \${(n >> 8) & 255}, \${n & 255}, \${alpha})\`;
-}
-
-/* '#rrggbb' → [r, g, b] floats 0..1, rounded for tidy GLSL source. */
-export function glvec(hex) {
-  const n = int(hex);
-  const f = (c) => Math.round((c / 255) * 1e4) / 1e4;
-  return [f((n >> 16) & 255), f((n >> 8) & 255), f(n & 255)];
 }
 `;
 }

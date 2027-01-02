@@ -114,12 +114,12 @@ const TARGETS = {
     /* level 2, not 3: this page's only other heading is the <h1>, so h3 here
        would skip a rank. index.html above keeps the default 3 because its
        cards sit under an <h2> section title. */
-    'generated:project-cards': () => PROJECTS.map((p, i) => projectCardHtml(p, i, { level: 2 })),
+    'generated:project-cards': () => PROJECTS.map((p, i) => projectCardHtml(p, i, { level: 2, eager: i === 0 })),
   },
   'publications.html': {
     'generated:pub-wave': () => pubWaveLines(PUBLICATIONS),
     'generated:publication-items': () =>
-      publicationsListLines(PUBLICATIONS, { grouped: true }),
+      publicationsListLines(PUBLICATIONS),
     'generated:publications-jsonld': () => publicationsJsonLd(),
   },
   /* The three pages below used to ship as empty <div>s — see the header of

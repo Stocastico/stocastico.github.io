@@ -12,7 +12,6 @@ import {
   renderProjects,
 } from '../js/page-sections.js';
 import {
-  formatIsoDate,
   setFooterYear,
   initNavbar,
   initMobileMenu,
@@ -26,7 +25,7 @@ import {
    dynamically imports them so Three.js is not in the per-page bundle. */
 import { Globe3D, GlobeFallback2D, isEuropeanSecondaryPin } from '../js/globe.js';
 import { hasCoords } from '../js/utils.js';
-import { HeroGrid, glitchBands, RESTYLE_CHECK_MS } from '../js/hero-grid.js';
+import { HeroGrid, glitchBands, DENOISE, RESTYLE_CHECK_MS } from '../js/hero-grid.js';
 import { __setThreeForTests, __resetThreeForTests } from '../js/three-context.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -60,17 +59,6 @@ function loadConstFromScript(relPath, constName) {
   vm.runInContext(`${code}\n;globalThis.__out = ${constName};`, context, { filename: abs });
   return context.__out;
 }
-
-test('formatIsoDate renders ISO date without timezone shift', () => {
-  assert.equal(formatIsoDate('2024-11-20'), '20 November 2024');
-  assert.equal(formatIsoDate('2024-07-18'), '18 July 2024');
-});
-
-test('formatIsoDate gracefully handles invalid values', () => {
-  assert.equal(formatIsoDate(''), '');
-  assert.equal(formatIsoDate('invalid-date'), 'invalid-date');
-  assert.equal(formatIsoDate(undefined), '');
-});
 
 test('isEuropeanSecondaryPin hides the worktrips/holidays the travel chart draws', () => {
   /* Pins inside the nautical chart's frame live on the chart, not the globe. */
@@ -607,24 +595,11 @@ function createMinimalThree() {
     LineBasicMaterial: class { constructor(opts) { Object.assign(this, opts); } },
     LineSegments: class { constructor(geometry, material) { this.geometry = geometry; this.material = material; } },
     CanvasTexture: class { constructor(canvas) { this.canvas = canvas; } },
-    MeshPhongMaterial: class {
-      constructor(opts) {
-        Object.assign(this, opts);
-        if (!this.color || typeof this.color.set !== 'function') {
-          this.color = { set() {} };
-        }
-        this.needsUpdate = false;
-      }
-    },
     MeshBasicMaterial: class { constructor(opts) { Object.assign(this, opts); } },
     Mesh,
     SphereGeometry: class { constructor() { this.type = 'SphereGeometry'; } },
-    CircleGeometry: class { constructor() { this.type = 'CircleGeometry'; } },
     RingGeometry: class { constructor() { this.type = 'RingGeometry'; } },
     Line: class { constructor(geometry, material) { this.geometry = geometry; this.material = material; this.position = new Vector3(); } },
-    AmbientLight: class {},
-    DirectionalLight: class { constructor() { this.position = { set() {} }; } },
-    PointLight: class { constructor() { this.position = { set() {} }; } },
     Group,
     Raycaster,
     TextureLoader,
@@ -1247,6 +1222,22 @@ test('HeroGrid still paints if the display face never arrives', (t) => {
     assert.ok(drawn.fillRect > 0);
     hg.destroy();
   });
+});
+
+/* The snow covers the whole hero while it is total: the grid under it is a few
+   thousand cells nobody can see, twenty times a second. */
+test('HeroGrid: under total snow the grid is left alone', () => {
+  fieldEnv(({ root, drawn }) => {
+    const hg = new HeroGrid(root, null, { random: () => 0.5 });
+    assert.ok(drawn.fillRect > 0, 'the first frame paints, or the <h1> is never replaced');
+    drawn.fillRect = 0;
+    hg._draw(null);
+    assert.equal(drawn.fillRect, 0, 'drawn under snow that hides it');
+    hg._dn.start = -DENOISE.ms / 2;
+    hg._draw(null);
+    assert.ok(drawn.fillRect >= hg.cols * hg.rows, 'painted again once the snow thins');
+    hg.destroy();
+  }, { reduced: false });
 });
 
 test('HeroGrid: a torn frame differs from the plain one, uses palette colours, and the next plain frame restores it', () => {

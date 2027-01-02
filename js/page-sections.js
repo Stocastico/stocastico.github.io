@@ -12,7 +12,7 @@ export function renderPublications(publications) {
 
   /* Only publications.html has the list now (the homepage's "On paper"
      section became the timeline's waveform), and it lists every paper. */
-  list.innerHTML = publicationsListLines(publications, { grouped: true }).join('');
+  list.innerHTML = publicationsListLines(publications).join('');
 }
 
 export function renderProjectCard(project, i, opts) {
@@ -31,7 +31,7 @@ export function renderProjects(projects) {
      page goes <h1> Portfolio → cards, so they are h2. Passing a different one
      here would make the re-render disagree with the served HTML. */
   grid.innerHTML = projects.map(function (p, i) {
-    return renderProjectCard(p, i, { level: 2 });
+    return renderProjectCard(p, i, { level: 2, eager: i === 0 });
   }).join('');
 }
 
