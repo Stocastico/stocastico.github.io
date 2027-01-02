@@ -1878,13 +1878,13 @@ describe('career timeline: company, role and dates scan', () => {
    drawn (#hero.is-drawn), and the "switched-off" grid shows in its box
    meanwhile. If the grid never arrives the name returns by itself. */
 describe('hero: the name is born from the snow (B1)', () => {
-  const frame = (page) => page.evaluate(() => {
-    const c = document.getElementById('field-canvas');
+  const frame = (page, sel = '#field-canvas') => page.evaluate((s) => {
+    const c = document.querySelector(s);
     const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
     let h = 0, lit = 0;
     for (let i = 0; i < d.length; i += 4 * 3) { h = (h * 31 + d[i] + d[i + 3] * 7) | 0; if (d[i + 3] > 200) lit++; }
     return { h, lit, resolved: document.getElementById('hero').classList.contains('is-resolved') };
-  });
+  }, sel);
 
   test('starts as noise, settles on the name in under 2 s, then stays still', async () => {
     const page = await newPage(browser, server, { viewport: VIEWPORTS.desktop });
@@ -1892,10 +1892,10 @@ describe('hero: the name is born from the snow (B1)', () => {
       await page.goto(server.base + '/index.html', { waitUntil: 'domcontentloaded' });
       await page.waitForSelector('#hero.is-drawn', { timeout: 8000 });
       const t0 = Date.now();
-      const first = await frame(page);
+      const first = await frame(page, '.hero-snow');
       assert.equal(first.resolved, false, 'the denoise was skipped');
       await page.waitForTimeout(150);
-      const second = await frame(page);
+      const second = await frame(page, '.hero-snow');
       assert.notEqual(first.h, second.h, 'the snow did not change between frames');
       await page.waitForSelector('#hero.is-resolved', { timeout: 6000 });
       assert.ok(Date.now() - t0 < 4500, 'the denoise took 4.5 s or more');

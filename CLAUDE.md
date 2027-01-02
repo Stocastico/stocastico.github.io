@@ -160,7 +160,7 @@ screen as what it titles; one progress bar.
   its name.
 - **Carousel.** The bend depends on screen x only, and the centre card is flat. The link over the
   centre card needs `draggable="false"`. It fits its own height under the section's header and re-fits when
-  the caption changes. Autoplay stays off (WCAG 2.2.2). Five projects, chosen and ordered by Stefano:
+  the caption changes. No autoplay (WCAG 2.2.2). Five projects, chosen and ordered by Stefano:
   `HOME_PROJECTS` (`js/render-cards.js`). All of them are on Projects.
 
 ## The other pages
