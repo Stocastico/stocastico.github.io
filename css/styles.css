@@ -3578,10 +3578,12 @@ a.edit-clip-body:focus-visible {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 0 1rem;
   padding: 0.7rem 0;
   border-bottom: 1px solid var(--border);
 }
+
+.lang-item { flex-wrap: wrap; }
 
 .lang-name,
 .skill-item-name {

@@ -188,7 +188,8 @@
 }
 
 @media (max-width: 640px) {
-  .project-nav { grid-template-columns: 1fr; }
+  .project-nav { grid-template-columns: minmax(0, 1fr); }
   .project-nav__link--next { flex-direction: row; text-align: left; }
-  .project-nav__link img { width: 5.5rem; }
+  .project-nav__link img { width: min(5.5rem, 30vw); } /* vw: text at 200% */
+  .project-nav__title { overflow-wrap: anywhere; }
 }
