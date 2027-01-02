@@ -9,15 +9,20 @@ import { PHOTO } from '../js/tv-scene.js';
 const read = (rel) => readFileSync(new URL(`../${rel}`, import.meta.url));
 const CREDIT = 'https://unsplash.com/photos/living-room-with-vintage-television-and-orange-curtains-UFb9vfOm170';
 
-/* Width and height from a lossy WebP header. */
 for (const [name, file] of [['room', PHOTO.room], ['close-up', PHOTO.detail]]) {
-  test(`the ${name} file is the size js/tv-scene.js says, and no heavier than 420 KB`, () => {
+  test(`the ${name} file is an AVIF of the size js/tv-scene.js says, and no heavier than 130 KB`, async () => {
     const b = read(`public${file.src}`);
-    assert.equal(b.toString('latin1', 12, 16), 'VP8 ');
-    assert.deepEqual({ w: b.readUInt16LE(26) & 0x3fff, h: b.readUInt16LE(28) & 0x3fff }, { w: file.pw, h: file.ph });
-    assert.ok(b.length <= 420 * 1024, `${Math.round(b.length / 1024)} KB`);
+    assert.equal(b.toString('latin1', 4, 12), 'ftypavif');
+    const { width, height } = await sharp(b).metadata();
+    assert.deepEqual({ w: width, h: height }, { w: file.pw, h: file.ph });
+    assert.ok(b.length <= 130 * 1024, `${Math.round(b.length / 1024)} KB`);
   });
 }
+
+test('the page preloads the room the intro shows', () => {
+  const [link] = read('index.html').toString().match(/<link rel="preload" href="\/img\/[^>]*>/);
+  assert.ok(link.includes(`href="${PHOTO.room.src}"`) && link.includes('type="image/avif"'), link);
+});
 
 test('the close-up is sharper than the room, has its shape, and surrounds the glass', () => {
   const { detail: d, room, screen } = PHOTO;
@@ -44,7 +49,7 @@ test('the glass is four corners inside the photograph, clockwise from the top le
 test('the photographer is credited on the home page and left out of the content licence', () => {
   assert.ok(read('index.html').toString().split('class="site-footer"')[1].includes(CREDIT));
   const licence = read('LICENSE-CONTENT.md').toString();
-  assert.match(licence.split('### What it does not cover')[1], /tv-room\.webp[\s\S]{0,200}mdreza jalali/);
+  assert.match(licence.split('### What it does not cover')[1], /tv-room\.avif[\s\S]{0,200}mdreza jalali/);
 });
 
 /* The original is a high-ISO frame; unfiltered, its grain is what the zoom

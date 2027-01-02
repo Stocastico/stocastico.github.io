@@ -24,7 +24,7 @@ test('a failed shared JS fetch leaves all server-rendered content visible', asyn
 });
 
 test('a failed room photograph restores the full hero, not the cropped inset', async () => {
-  const page = await open((p) => p.route('**/img/tv-room.webp', (r) => r.abort()));
+  const page = await open((p) => p.route('**/img/tv-room.avif', (r) => r.abort()));
   try {
     await page.waitForFunction(() => !document.querySelector('.tv-pin') &&
       document.documentElement.classList.contains('tv-fallback'), null, { timeout: 6000 });

@@ -1943,7 +1943,7 @@ describe('hero: the name is born from the snow (B1)', () => {
       /* Hold the room photograph back: until it is in, nothing of the set may show. */
       let release;
       const gate = new Promise((r) => { release = r; });
-      await page.route('**/img/tv-room.webp', async (route) => { await gate; await route.continue(); });
+      await page.route('**/img/tv-room.avif', async (route) => { await gate; await route.continue(); });
       await page.goto(server.base + '/index.html', { waitUntil: 'domcontentloaded' });
       await page.waitForSelector('#navbar', { state: 'attached' });
       assert.equal(await page.evaluate(() => {
